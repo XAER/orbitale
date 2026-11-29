@@ -1,0 +1,84 @@
+/*
+ * Design tokens. Components use only the semantic layer (--surface-*, --text-*,
+ * --accent, --status-*, --series-*), so a theme only has to redefine it.
+ * Series and status colours come from a palette validated for colour vision
+ * deficiency; status is always paired with an icon and a label.
+ */
+:root {
+  --font-ui: "Inter Variable", Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-num: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, monospace;
+
+  --radius-lg: 16px;
+  --radius-md: 12px;
+  --radius-sm: 8px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+
+  --accent: #9887ef;
+  --accent-ink: #0b0d12;
+  --accent-soft: rgb(152 135 239 / 0.16);
+
+  color-scheme: dark;
+  --surface-0: #0b0d12;
+  --surface-1: #12151c;
+  --surface-2: #1a1e29;
+  --surface-nav: #0d1016;
+  --border: #1f2430;
+  --border-strong: #2b3140;
+  --track: #1d2230;
+  --text-primary: #e8eaf0;
+  --text-secondary: #a3abbd;
+  --text-muted: #8f97aa;
+  --grid: #232836;
+
+  --series-1: #338ced;
+  --series-2: #e76624;
+  --series-3: #00a888;
+  --series-4: #d28e05;
+  --series-5: #e24d8b;
+  --series-6: #0aac23;
+  --series-7: #9887ef;
+  --series-8: #eb6263;
+
+  --status-good: #0aac23;
+  --status-good-ink: #7fdc8c;
+  --status-warning: #fbb315;
+  --status-warning-ink: #fcd06b;
+  --status-critical: #dc3c3d;
+  --status-critical-ink: #ff8a8b;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --surface-0: #f5f6f8;
+  --surface-1: #ffffff;
+  --surface-2: #eef0f4;
+  --surface-nav: #fbfbfc;
+  --border: #e2e5ea;
+  --border-strong: #cdd2da;
+  --track: #eceef2;
+  --text-primary: #191c22;
+  --text-secondary: #4a5160;
+  --text-muted: #5c6370;
+  --grid: #e8eaef;
+  --accent: #6a4ce2;
+  --accent-ink: #ffffff;
+  --accent-soft: rgb(106 76 226 / 0.12);
+
+  --series-1: #257de0;
+  --series-2: #f47230;
+  --series-3: #00b894;
+  --series-4: #f2a600;
+  --series-5: #ee7fac;
+  --series-6: #008a17;
+  --series-7: #6a4ce2;
+  --series-8: #ec4647;
+
+  --status-good-ink: #006c10;
+  --status-warning-ink: #8a5a00;
+  --status-critical-ink: #b42324;
+}

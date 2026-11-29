@@ -1,0 +1,38 @@
+# Portainer stack for the server. The image is built and pushed by the
+# Forgejo Action; Portainer only pulls it.
+services:
+  orbitale:
+    image: git.homelab.local/xaer/orbitale:latest
+    container_name: orbitale
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    environment:
+      # Generate with: openssl rand -hex 24
+      ORBITALE_AGENT_TOKEN: ${ORBITALE_AGENT_TOKEN}
+    volumes:
+      - orbitale-data:/data
+
+  # Agent for the Docker host itself (the VM). Remove if you run it elsewhere.
+  orbitale-agent:
+    image: git.homelab.local/xaer/orbitale:latest
+    container_name: orbitale-agent
+    restart: unless-stopped
+    entrypoint: ["/orbitale-agent"]
+    user: "0:0" # needs to read the Docker socket and host /proc
+    pid: host
+    network_mode: host
+    environment:
+      ORBITALE_SERVER: http://localhost:8080
+      ORBITALE_TOKEN: ${ORBITALE_AGENT_TOKEN}
+      HOST_PROC: /host/proc
+      HOST_SYS: /host/sys
+      HOST_ROOT: /host/root
+    volumes:
+      - /:/host/root:ro
+      - /proc:/host/proc:ro
+      - /sys:/host/sys:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+
+volumes:
+  orbitale-data:

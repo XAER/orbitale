@@ -1,0 +1,177 @@
+import { useEffect, useRef, useState } from "react";
+
+export interface HostInfo {
+  hostname: string;
+  os: string;
+  platform: string;
+  platformVersion: string;
+  kernel: string;
+  arch: string;
+  cpus: number;
+  memTotalBytes: number;
+  bootTime: number;
+  agentVersion: string;
+}
+
+export interface Disk {
+  mount: string;
+  usedBytes: number;
+  totalBytes: number;
+  usedPercent: number;
+}
+
+export interface HostSnapshot {
+  name: string;
+  info: HostInfo;
+  lastSeen: number;
+  online: boolean;
+  cpuPercent: number;
+  load1: number;
+  memUsedBytes: number;
+  memUsedPercent: number;
+  swapUsedBytes: number;
+  netRxBitsPerSec: number;
+  netTxBitsPerSec: number;
+  tempMaxCelsius?: number;
+  uptimeSeconds: number;
+  containersRunning?: number;
+  disks: Disk[];
+}
+
+export interface Point {
+  t: number;
+  v: number;
+  min: number;
+  max: number;
+}
+
+export interface Series {
+  host: string;
+  metric: string;
+  labels?: Record<string, string>;
+  points: Point[] | null;
+}
+
+export interface SeriesResponse {
+  from: number;
+  to: number;
+  resolution: "raw" | "1m" | "1h";
+  series: Series[];
+}
+
+export type RangeKey = "1h" | "6h" | "24h" | "7d" | "30d";
+export const RANGES: RangeKey[] = ["1h", "6h", "24h", "7d", "30d"];
+
+export async function fetchSeries(metric: string, range: RangeKey, signal?: AbortSignal): Promise<SeriesResponse> {
+  const res = await fetch(`/api/v1/series?metric=${encodeURIComponent(metric)}&range=${range}`, { signal });
+  if (!res.ok) {
+    const body = (await res.json().catch(() => ({}))) as { error?: string };
+    throw new Error(body.error ?? `HTTP ${res.status}`);
+  }
+  return (await res.json()) as SeriesResponse;
+}
+
+export type StreamStatus = "connecting" | "live" | "reconnecting";
+
+/**
+ * Subscribes to the server's event stream. The first event is a full
+ * snapshot; later events update one host. EventSource reconnects on its own,
+ * and every reconnect starts with a fresh snapshot.
+ */
+export function useLiveHosts(): { hosts: HostSnapshot[] | null; status: StreamStatus; serverOffset: number } {
+  const [hosts, setHosts] = useState<HostSnapshot[] | null>(null);
+  const [status, setStatus] = useState<StreamStatus>("connecting");
+  const [serverOffset, setServerOffset] = useState(0);
+  const map = useRef(new Map<string, HostSnapshot>());
+
+  useEffect(() => {
+    const es = new EventSource("/api/v1/stream");
+    const publish = () => setHosts([...map.current.values()].sort((a, b) => a.name.localeCompare(b.name)));
+
+    es.addEventListener("snapshot", (e) => {
+      const data = JSON.parse((e as MessageEvent<string>).data) as { hosts: HostSnapshot[]; serverTime: number };
+      map.current = new Map(data.hosts.map((h) => [h.name, h]));
+      setServerOffset(data.serverTime - Date.now() / 1000);
+      setStatus("live");
+      publish();
+    });
+    es.addEventListener("host", (e) => {
+      const h = JSON.parse((e as MessageEvent<string>).data) as HostSnapshot;
+      map.current.set(h.name, h);
+      publish();
+    });
+    es.onerror = () => setStatus(es.readyState === EventSource.CLOSED ? "reconnecting" : "reconnecting");
+    return () => es.close();
+  }, []);
+
+  // Re-evaluate online state when a host stops pushing.
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      const now = Date.now() / 1000 + serverOffset;
+      let changed = false;
+      for (const h of map.current.values()) {
+        const online = now - h.lastSeen <= 35;
+        if (online !== h.online) {
+          map.current.set(h.name, { ...h, online });
+          changed = true;
+        }
+      }
+      if (changed) setHosts([...map.current.values()].sort((a, b) => a.name.localeCompare(b.name)));
+    }, 5000);
+    return () => window.clearInterval(id);
+  }, [serverOffset]);
+
+  return { hosts, status, serverOffset };
+}
+
+/** Polls a metric for a range, refreshing at a rate that fits the range. */
+export function useSeries(metric: string, range: RangeKey): { data: SeriesResponse | null; error: string | null } {
+  const [data, setData] = useState<SeriesResponse | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const ctrl = new AbortController();
+    const refreshMs = range === "1h" ? 10_000 : range === "6h" ? 30_000 : 60_000;
+    let timer = 0;
+    const load = async () => {
+      try {
+        setData(await fetchSeries(metric, range, ctrl.signal));
+        setError(null);
+      } catch (err) {
+        if (!ctrl.signal.aborted) setError(err instanceof Error ? err.message : String(err));
+      } finally {
+        if (!ctrl.signal.aborted) timer = window.setTimeout(load, refreshMs);
+      }
+    };
+    setData(null);
+    void load();
+    return () => {
+      ctrl.abort();
+      window.clearTimeout(timer);
+    };
+  }, [metric, range]);
+
+  return { data, error };
+}
+
+/** Sums every series of a response into one, aligned on timestamps. */
+export function sumByTime(res: SeriesResponse | null): Point[] {
+  if (!res) return [];
+  const acc = new Map<number, number>();
+  for (const s of res.series) for (const p of s.points ?? []) acc.set(p.t, (acc.get(p.t) ?? 0) + p.v);
+  return [...acc.entries()].sort((a, b) => a[0] - b[0]).map(([t, v]) => ({ t, v, min: v, max: v }));
+}
+
+/** Averages every series of a response into one, aligned on timestamps. */
+export function avgByTime(res: SeriesResponse | null): Point[] {
+  if (!res) return [];
+  const acc = new Map<number, { s: number; n: number }>();
+  for (const s of res.series)
+    for (const p of s.points ?? []) {
+      const a = acc.get(p.t) ?? { s: 0, n: 0 };
+      a.s += p.v;
+      a.n += 1;
+      acc.set(p.t, a);
+    }
+  return [...acc.entries()].sort((a, b) => a[0] - b[0]).map(([t, a]) => ({ t, v: a.s / a.n, min: a.s / a.n, max: a.s / a.n }));
+}

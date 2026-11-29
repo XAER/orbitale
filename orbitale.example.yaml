@@ -1,0 +1,15 @@
+# Copy to /data/orbitale.yaml (or set ORBITALE_CONFIG).
+listen: ":8080"
+data_dir: /data
+
+# One token per agent. Use ${env:NAME} to keep secrets out of this file.
+agents:
+  - name: pve-01
+    token: ${env:ORBITALE_TOKEN_PVE01}
+  - name: pve-02
+    token: ${env:ORBITALE_TOKEN_PVE02}
+
+retention:
+  raw: 48h
+  minute: 720h   # 30 days
+  hour: 8760h    # 1 year

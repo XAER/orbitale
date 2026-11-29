@@ -1,0 +1,111 @@
+import { useEffect, useMemo, useRef } from "react";
+import uPlot from "uplot";
+import "uplot/dist/uPlot.min.css";
+import type { Point } from "../api";
+import { locale } from "../i18n";
+
+export interface ChartSeries {
+  name: string;
+  color: string;
+  points: Point[];
+}
+
+interface Props {
+  series: ChartSeries[];
+  /** Formats a value for the axis and the legend. */
+  format: (v: number) => string;
+  /** Fixed y range, e.g. [0, 100] for percentages. */
+  yRange?: [number, number];
+  height?: number;
+  label: string;
+}
+
+const cssVar = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+
+/** Aligns series on a shared, sorted time axis as uPlot expects. */
+function align(series: ChartSeries[]): uPlot.AlignedData {
+  const ts = [...new Set(series.flatMap((s) => s.points.map((p) => p.t)))].sort((a, b) => a - b);
+  const index = new Map(ts.map((t, i) => [t, i]));
+  const cols = series.map((s) => {
+    const col: (number | null)[] = new Array<number | null>(ts.length).fill(null);
+    for (const p of s.points) col[index.get(p.t)!] = p.v;
+    return col;
+  });
+  return [ts, ...cols] as uPlot.AlignedData;
+}
+
+/**
+ * Line chart for time series, rendered on canvas by uPlot so tens of
+ * thousands of points stay cheap on a wall tablet. Hovering shows a
+ * crosshair and the values of every series in the legend.
+ */
+export function TimeChart({ series, format, yRange, height = 260, label }: Props) {
+  const host = useRef<HTMLDivElement>(null);
+  const plot = useRef<uPlot | null>(null);
+  const data = useMemo(() => align(series), [series]);
+  const shape = series.map((s) => `${s.name}:${s.color}`).join("|");
+
+  // (Re)create the chart when the set of series changes.
+  useEffect(() => {
+    const el = host.current;
+    if (!el) return;
+    const axis = cssVar("--text-muted");
+    const grid = cssVar("--grid");
+    const timeFmt = new Intl.DateTimeFormat(locale, { hour: "2-digit", minute: "2-digit" });
+    const dayFmt = new Intl.DateTimeFormat(locale, { day: "numeric", month: "short" });
+    const opts: uPlot.Options = {
+      width: el.clientWidth,
+      height,
+      padding: [8, 8, 0, 0],
+      cursor: { points: { size: 8 }, drag: { x: false, y: false } },
+      legend: { show: true, live: true },
+      scales: { x: { time: true }, y: yRange ? { range: yRange } : { range: (_u, _min, max) => [0, max > 0 ? max * 1.1 : 1] } },
+      axes: [
+        {
+          stroke: axis,
+          grid: { show: false },
+          ticks: { show: false },
+          font: `11px ${cssVar("--font-num")}`,
+          values: (_u, splits) => {
+            const span = (splits.at(-1) ?? 0) - (splits[0] ?? 0);
+            return splits.map((s) => (span > 2 * 86400 ? dayFmt : timeFmt).format(new Date(s * 1000)));
+          },
+        },
+        {
+          stroke: axis,
+          grid: { stroke: grid, width: 1 },
+          ticks: { show: false },
+          size: 56,
+          font: `11px ${cssVar("--font-num")}`,
+          values: (_u, splits) => splits.map(format),
+        },
+      ],
+      series: [
+        { value: (_u, v) => (v == null ? "–" : new Date(v * 1000).toLocaleString(locale)) },
+        ...series.map((s) => ({
+          label: s.name,
+          stroke: s.color,
+          width: 2,
+          points: { show: false },
+          value: (_u: uPlot, v: number | null) => (v == null ? "–" : format(v)),
+        })),
+      ],
+    };
+    plot.current = new uPlot(opts, data, el);
+    const ro = new ResizeObserver(() => plot.current?.setSize({ width: el.clientWidth, height }));
+    ro.observe(el);
+    return () => {
+      ro.disconnect();
+      plot.current?.destroy();
+      plot.current = null;
+    };
+    // data is applied by the effect below; rebuilding on every refresh would lose hover state
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [shape, height, yRange?.[0], yRange?.[1]]);
+
+  useEffect(() => {
+    plot.current?.setData(data);
+  }, [data]);
+
+  return <div ref={host} role="img" aria-label={label} style={{ width: "100%", minHeight: height }} />;
+}

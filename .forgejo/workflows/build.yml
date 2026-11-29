@@ -1,0 +1,42 @@
+name: build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+env:
+  REGISTRY: git.homelab.local
+  IMAGE: git.homelab.local/xaer/orbitale
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Web build
+        working-directory: web
+        run: npm ci && npm run build
+      - name: Go vet and test
+        run: go vet ./... && go test ./...
+
+  image:
+    needs: test
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Log in to the Forgejo registry
+        run: echo "${{ secrets.REGISTRY_TOKEN }}" | docker login "$REGISTRY" -u xaer --password-stdin
+      - name: Build and push
+        run: |
+          SHA="${GITHUB_SHA::7}"
+          docker build --build-arg VERSION="$SHA" -t "$IMAGE:latest" -t "$IMAGE:$SHA" .
+          docker push "$IMAGE:$SHA"
+          docker push "$IMAGE:latest"
