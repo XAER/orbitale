@@ -1,9 +1,10 @@
 import type { HostSnapshot } from "../api";
-import { bitrateText, bytesText, duration, percent } from "../format";
-import { t } from "../i18n";
+import { bitrateText, bytesText, decimal, percent } from "../format";
+import { useDuration, useT } from "../i18n";
+import { Link } from "../router";
 import { CheckIcon, ServerIcon, XIcon } from "./Icons";
 
-function Meter({ label, pct, text }: { label: string; pct: number; text: string }) {
+export function Meter({ label, pct, text }: { label: string; pct: number; text: string }) {
   const warn = pct >= 85;
   return (
     <div style={{ display: "grid", gridTemplateColumns: "48px minmax(0,1fr) 72px", alignItems: "center", gap: 10 }}>
@@ -34,17 +35,19 @@ function Meter({ label, pct, text }: { label: string; pct: number; text: string 
 }
 
 export function HostCard({ host, color, now }: { host: HostSnapshot; color: string; now: number }) {
+  const t = useT();
+  const duration = useDuration();
   const root = host.disks.find((d) => d.mount === "/") ?? host.disks[0];
-  const meta = [host.info.platform && `${host.info.platform} ${host.info.platformVersion}`.trim(), t.cores(host.info.cpus), host.info.memTotalBytes ? bytesText(host.info.memTotalBytes) : null]
+  const meta = [host.info.platform && `${host.info.platform} ${host.info.platformVersion}`.trim(), t("common.cores", { count: host.info.cpus }), host.info.memTotalBytes ? bytesText(host.info.memTotalBytes) : null]
     .filter(Boolean)
     .join(" · ");
   const facts: { k: string; v: string }[] = [
-    { k: t.uptime, v: duration(host.uptimeSeconds) },
-    { k: t.load, v: host.load1.toFixed(2) },
-    { k: "↓ net", v: bitrateText(host.netRxBitsPerSec) },
+    { k: t("metric.uptime"), v: duration(host.uptimeSeconds) },
+    { k: t("metric.load"), v: decimal(host.load1) },
+    { k: `↓ ${t("metric.network")}`, v: bitrateText(host.netRxBitsPerSec) },
   ];
-  if (host.tempMaxCelsius != null) facts.push({ k: t.temp, v: `${Math.round(host.tempMaxCelsius)} °C` });
-  if (host.containersRunning != null) facts.push({ k: t.containers, v: String(host.containersRunning) });
+  if (host.tempMaxCelsius != null) facts.push({ k: t("metric.temp"), v: `${Math.round(host.tempMaxCelsius)} °C` });
+  if (host.containersRunning != null) facts.push({ k: t("metric.containers"), v: String(host.containersRunning) });
 
   return (
     <article
@@ -57,7 +60,11 @@ export function HostCard({ host, color, now }: { host: HostSnapshot; color: stri
           <ServerIcon />
         </span>
         <div style={{ display: "flex", flexDirection: "column", gap: 2, minWidth: 0 }}>
-          <h3 style={{ margin: 0, fontSize: 15, fontWeight: 600 }}>{host.name}</h3>
+          <h3 style={{ margin: 0, fontSize: 15, fontWeight: 600 }}>
+            <Link href={`/hosts/${encodeURIComponent(host.name)}`} className="row-link">
+              {host.name}
+            </Link>
+          </h3>
           <span className="num" style={{ fontSize: 11, color: "var(--text-muted)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
             {meta}
           </span>
@@ -65,19 +72,19 @@ export function HostCard({ host, color, now }: { host: HostSnapshot; color: stri
         {host.online ? (
           <span style={{ marginLeft: "auto", display: "inline-flex", alignItems: "center", gap: 6, fontSize: 12, color: "var(--status-good-ink)" }}>
             <CheckIcon size={14} />
-            {t.online}
+            {t("status.online")}
           </span>
         ) : (
-          <span style={{ marginLeft: "auto", display: "inline-flex", alignItems: "center", gap: 6, fontSize: 12, color: "var(--status-critical-ink)" }} title={t.lastSeen(duration(now - host.lastSeen))}>
+          <span style={{ marginLeft: "auto", display: "inline-flex", alignItems: "center", gap: 6, fontSize: 12, color: "var(--status-critical-ink)" }} title={t("status.lastSeen", { ago: duration(now - host.lastSeen) })}>
             <XIcon size={14} />
-            {t.offline}
+            {t("status.offline")}
           </span>
         )}
       </header>
-      <Meter label="CPU" pct={host.cpuPercent} text={`${percent(host.cpuPercent)}%`} />
-      <Meter label="RAM" pct={host.memUsedPercent} text={bytesText(host.memUsedBytes)} />
-      {root && <Meter label={t.disk} pct={root.usedPercent} text={bytesText(root.usedBytes)} />}
-      <dl style={{ display: "flex", gap: 16, margin: 0, paddingTop: 12, borderTop: "1px solid var(--border)" }}>
+      <Meter label={t("metric.cpu")} pct={host.cpuPercent} text={`${percent(host.cpuPercent)}%`} />
+      <Meter label={t("metric.ram")} pct={host.memUsedPercent} text={bytesText(host.memUsedBytes)} />
+      {root && <Meter label={t("metric.disk")} pct={root.usedPercent} text={bytesText(root.usedBytes)} />}
+      <dl style={{ display: "flex", flexWrap: "wrap", gap: 16, margin: 0, paddingTop: 12, borderTop: "1px solid var(--border)" }}>
         {facts.map((f) => (
           <div key={f.k} style={{ display: "flex", flexDirection: "column-reverse", gap: 2 }}>
             <dd className="num" style={{ margin: 0, fontSize: 13, fontWeight: 500 }}>

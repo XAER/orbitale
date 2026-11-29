@@ -1,88 +1,86 @@
 import type { ReactNode } from "react";
-import { t } from "../i18n";
+import type { StreamStatus } from "../api";
+import { useT, type MessageKey } from "../i18n";
+import { Link, type Route } from "../router";
 import { BoxIcon, CheckCircleIcon, GridIcon, Logo, PlugIcon, PulseIcon, ServerIcon, SettingsIcon } from "./Icons";
 
-function NavItem({ icon, label, current, badge, soon }: { icon: ReactNode; label: string; current?: boolean; badge?: string; soon?: boolean }) {
+interface Item {
+  href: string;
+  label: MessageKey;
+  icon: ReactNode;
+  pages: Route["page"][];
+  planned?: boolean;
+}
+
+const MAIN: Item[] = [
+  { href: "/", label: "nav.overview", icon: <GridIcon />, pages: ["overview"] },
+  { href: "/hosts", label: "nav.hosts", icon: <ServerIcon />, pages: ["hosts", "host"] },
+  { href: "/containers", label: "nav.containers", icon: <BoxIcon />, pages: ["containers"], planned: true },
+  { href: "/services", label: "nav.services", icon: <CheckCircleIcon />, pages: ["services"], planned: true },
+  { href: "/network", label: "nav.network", icon: <PulseIcon />, pages: ["network"] },
+  { href: "/integrations", label: "nav.integrations", icon: <PlugIcon />, pages: ["integrations"], planned: true },
+];
+
+const SETTINGS: Item = { href: "/settings", label: "nav.settings", icon: <SettingsIcon />, pages: ["settings"] };
+
+function NavLink({ item, route, meta }: { item: Item; route: Route; meta?: string }) {
+  const t = useT();
+  const label = t(item.label);
+  const current = item.pages.includes(route.page);
   return (
-    <a
-      href={current ? "/" : undefined}
-      aria-current={current ? "page" : undefined}
-      aria-disabled={soon || undefined}
-      title={soon ? "Coming soon" : undefined}
-      style={{
-        display: "flex",
-        alignItems: "center",
-        gap: 12,
-        padding: "10px 12px",
-        borderRadius: 10,
-        textDecoration: "none",
-        fontWeight: 500,
-        color: current ? "var(--text-primary)" : "var(--text-secondary)",
-        background: current ? "var(--surface-2)" : "transparent",
-        opacity: soon ? 0.55 : 1,
-        cursor: soon ? "default" : "pointer",
-      }}
-    >
-      <span style={{ color: current ? "var(--accent)" : undefined, display: "inline-flex" }}>{icon}</span>
-      {label}
-      {badge && (
-        <span className="num" style={{ marginLeft: "auto", fontSize: 12, color: "var(--text-muted)" }}>
-          {badge}
+    <li>
+      <Link
+        href={item.href}
+        className="nav-item"
+        aria-current={current ? "page" : undefined}
+        title={item.planned ? `${label} · ${t("nav.planned")}` : label}
+      >
+        <span className="nav-icon" aria-hidden="true">
+          {item.icon}
         </span>
-      )}
-    </a>
+        <span className="nav-label">{label}</span>
+        {meta ? (
+          <span className="nav-meta num">{meta}</span>
+        ) : item.planned ? (
+          <span className="nav-dot" aria-hidden="true" />
+        ) : null}
+        {item.planned && <span className="visually-hidden">({t("nav.planned")})</span>}
+      </Link>
+    </li>
   );
 }
 
-export function Sidebar({ hostCount, online, status }: { hostCount: number; online: number; status: string }) {
+export function Sidebar({ route, hostCount, online, status, version }: { route: Route; hostCount: number; online: number; status: StreamStatus; version: string }) {
+  const t = useT();
+  const statusText = status === "live" ? t("status.live") : status === "connecting" ? t("status.connecting") : t("status.reconnecting");
+  const agents = t("status.agents", { count: online });
   return (
-    <nav
-      aria-label="Main"
-      style={{
-        flex: "1 1 232px",
-        maxWidth: "100%",
-        padding: "24px 16px",
-        borderRight: "1px solid var(--border)",
-        background: "var(--surface-nav)",
-        display: "flex",
-        flexDirection: "column",
-        gap: 28,
-      }}
-    >
-      <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "0 8px" }}>
-        <Logo />
-        <span style={{ fontWeight: 700, fontSize: 17, letterSpacing: "-0.01em" }}>Orbitale</span>
-        <span className="num" style={{ marginLeft: "auto", fontSize: 11, color: "var(--text-muted)" }}>
-          v0.1
-        </span>
-      </div>
-      <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
-        <NavItem icon={<GridIcon />} label={t.overview} current />
-        <NavItem icon={<ServerIcon />} label={t.hosts} badge={String(hostCount)} soon />
-        <NavItem icon={<BoxIcon />} label={t.containers} soon />
-        <NavItem icon={<CheckCircleIcon />} label={t.services} soon />
-        <NavItem icon={<PulseIcon />} label={t.network} soon />
-        <NavItem icon={<PlugIcon />} label={t.integrations} soon />
-      </div>
-      <div style={{ marginTop: "auto", display: "flex", flexDirection: "column", gap: 8 }}>
-        <NavItem icon={<SettingsIcon />} label={t.settings} soon />
-        <div className="card" role="status" style={{ display: "flex", alignItems: "center", gap: 10, padding: 12, borderRadius: 12 }}>
-          <span
-            aria-hidden="true"
-            style={{
-              width: 8,
-              height: 8,
-              borderRadius: 4,
-              background: status === "live" ? "var(--status-good)" : "var(--status-warning)",
-              boxShadow: status === "live" ? "0 0 0 4px rgb(10 172 35 / .18)" : "none",
-            }}
-          />
-          <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
-            <span style={{ fontSize: 13, fontWeight: 500 }}>{t.agentsConnected(online)}</span>
-            <span style={{ fontSize: 11, color: "var(--text-muted)" }}>{status === "live" ? t.live : status === "connecting" ? t.connecting : t.reconnecting}</span>
-          </div>
+    <header className="sidebar">
+      <Link href="/" className="brand" aria-label={`Orbitale · ${t("nav.overview")}`}>
+        <Logo size={24} />
+        <span className="brand-name">Orbitale</span>
+        <span className="brand-version num">{version}</span>
+      </Link>
+      <nav aria-label={t("app.mainNav")}>
+        <ul className="nav-list">
+          {MAIN.map((item) => (
+            <NavLink key={item.href} item={item} route={route} meta={item.href === "/hosts" && hostCount > 0 ? String(hostCount) : undefined} />
+          ))}
+        </ul>
+      </nav>
+      <div className="nav-footer">
+        <ul className="nav-list">
+          <NavLink item={SETTINGS} route={route} />
+        </ul>
+        <div className="conn" role="status" title={`${agents} · ${statusText}`}>
+          <span className="conn-dot" data-live={status === "live"} aria-hidden="true" />
+          <span className="conn-text" aria-hidden="true">
+            <span>{agents}</span>
+            <small>{statusText}</small>
+          </span>
+          <span className="visually-hidden">{`${agents}, ${statusText}`}</span>
         </div>
       </div>
-    </nav>
+    </header>
   );
 }

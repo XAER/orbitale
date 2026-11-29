@@ -62,8 +62,10 @@ export interface SeriesResponse {
 export type RangeKey = "1h" | "6h" | "24h" | "7d" | "30d";
 export const RANGES: RangeKey[] = ["1h", "6h", "24h", "7d", "30d"];
 
-export async function fetchSeries(metric: string, range: RangeKey, signal?: AbortSignal): Promise<SeriesResponse> {
-  const res = await fetch(`/api/v1/series?metric=${encodeURIComponent(metric)}&range=${range}`, { signal });
+export async function fetchSeries(metric: string, range: RangeKey, host?: string, signal?: AbortSignal): Promise<SeriesResponse> {
+  const q = new URLSearchParams({ metric, range });
+  if (host) q.set("host", host);
+  const res = await fetch(`/api/v1/series?${q.toString()}`, { signal });
   if (!res.ok) {
     const body = (await res.json().catch(() => ({}))) as { error?: string };
     throw new Error(body.error ?? `HTTP ${res.status}`);
@@ -125,7 +127,7 @@ export function useLiveHosts(): { hosts: HostSnapshot[] | null; status: StreamSt
 }
 
 /** Polls a metric for a range, refreshing at a rate that fits the range. */
-export function useSeries(metric: string, range: RangeKey): { data: SeriesResponse | null; error: string | null } {
+export function useSeries(metric: string, range: RangeKey, host?: string): { data: SeriesResponse | null; error: string | null } {
   const [data, setData] = useState<SeriesResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -135,7 +137,7 @@ export function useSeries(metric: string, range: RangeKey): { data: SeriesRespon
     let timer = 0;
     const load = async () => {
       try {
-        setData(await fetchSeries(metric, range, ctrl.signal));
+        setData(await fetchSeries(metric, range, host, ctrl.signal));
         setError(null);
       } catch (err) {
         if (!ctrl.signal.aborted) setError(err instanceof Error ? err.message : String(err));
@@ -149,7 +151,7 @@ export function useSeries(metric: string, range: RangeKey): { data: SeriesRespon
       ctrl.abort();
       window.clearTimeout(timer);
     };
-  }, [metric, range]);
+  }, [metric, range, host]);
 
   return { data, error };
 }
@@ -174,4 +176,28 @@ export function avgByTime(res: SeriesResponse | null): Point[] {
       acc.set(p.t, a);
     }
   return [...acc.entries()].sort((a, b) => a[0] - b[0]).map(([t, a]) => ({ t, v: a.s / a.n, min: a.s / a.n, max: a.s / a.n }));
+}
+
+/**
+ * One series per host: label series of the same host (network interfaces,
+ * sensors) are combined with fn, aligned on timestamps.
+ */
+export function combineByHost(res: SeriesResponse | null, fn: "sum" | "max" = "sum"): { host: string; points: Point[] }[] {
+  if (!res) return [];
+  const byHost = new Map<string, Map<number, number>>();
+  for (const s of res.series) {
+    const acc = byHost.get(s.host) ?? new Map<number, number>();
+    for (const p of s.points ?? []) {
+      const prev = acc.get(p.t);
+      acc.set(p.t, prev === undefined ? p.v : fn === "sum" ? prev + p.v : Math.max(prev, p.v));
+    }
+    byHost.set(s.host, acc);
+  }
+  return [...byHost.entries()]
+    .sort((a, b) => a[0].localeCompare(b[0]))
+    .map(([host, acc]) => ({
+      host,
+      points: [...acc.entries()].sort((a, b) => a[0] - b[0]).map(([t, v]) => ({ t, v, min: v, max: v })),
+    }))
+    .filter((s) => s.points.length > 0);
 }

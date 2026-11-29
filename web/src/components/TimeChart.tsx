@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef } from "react";
 import uPlot from "uplot";
 import "uplot/dist/uPlot.min.css";
 import type { Point } from "../api";
-import { locale } from "../i18n";
+import { useI18n } from "../i18n";
 
 export interface ChartSeries {
   name: string;
@@ -42,6 +42,7 @@ function align(series: ChartSeries[]): uPlot.AlignedData {
 export function TimeChart({ series, format, yRange, height = 260, label }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const plot = useRef<uPlot | null>(null);
+  const { locale, t } = useI18n();
   const data = useMemo(() => align(series), [series]);
   const shape = series.map((s) => `${s.name}:${s.color}`).join("|");
 
@@ -81,7 +82,7 @@ export function TimeChart({ series, format, yRange, height = 260, label }: Props
         },
       ],
       series: [
-        { value: (_u, v) => (v == null ? "–" : new Date(v * 1000).toLocaleString(locale)) },
+        { label: t("common.time"), value: (_u, v) => (v == null ? "–" : new Date(v * 1000).toLocaleString(locale)) },
         ...series.map((s) => ({
           label: s.name,
           stroke: s.color,
@@ -101,7 +102,7 @@ export function TimeChart({ series, format, yRange, height = 260, label }: Props
     };
     // data is applied by the effect below; rebuilding on every refresh would lose hover state
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [shape, height, yRange?.[0], yRange?.[1]]);
+  }, [shape, height, yRange?.[0], yRange?.[1], locale]);
 
   useEffect(() => {
     plot.current?.setData(data);

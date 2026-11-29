@@ -1,7 +1,28 @@
-import { locale } from "./i18n";
+let current = "en";
+const cache = new Map<string, Intl.NumberFormat>();
 
-const nf = (digits: number) =>
-  new Intl.NumberFormat(locale, { maximumFractionDigits: digits, minimumFractionDigits: digits });
+/** Set by the i18n provider; every formatter below follows it. */
+export function setFormatLocale(code: string) {
+  current = code;
+}
+
+export function formatLocale(): string {
+  return current;
+}
+
+const nf = (digits: number) => {
+  const key = `${current}:${digits}`;
+  let f = cache.get(key);
+  if (!f) {
+    f = new Intl.NumberFormat(current, { maximumFractionDigits: digits, minimumFractionDigits: digits });
+    cache.set(key, f);
+  }
+  return f;
+};
+
+export function decimal(v: number, digits = 2): string {
+  return nf(digits).format(v);
+}
 
 export function percent(v: number): string {
   return nf(0).format(v);
@@ -37,13 +58,4 @@ export function bitrate(v: number): { value: string; unit: string } {
 export function bitrateText(v: number): string {
   const b = bitrate(v);
   return `${b.value} ${b.unit}`;
-}
-
-/** Compact duration: 41d, 5h, 12m, 8s. */
-export function duration(seconds: number): string {
-  const s = Math.max(0, Math.floor(seconds));
-  if (s >= 86400) return `${Math.floor(s / 86400)}d`;
-  if (s >= 3600) return `${Math.floor(s / 3600)}h`;
-  if (s >= 60) return `${Math.floor(s / 60)}m`;
-  return `${s}s`;
 }

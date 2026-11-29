@@ -1,0 +1,139 @@
+import { useMemo, type ReactNode } from "react";
+import { combineByHost, useSeries, type RangeKey } from "../api";
+import { Meter } from "../components/HostCard";
+import { ChartCard, PageHeader, RES_LABEL } from "../components/Page";
+import { TimeChart, type ChartSeries } from "../components/TimeChart";
+import { bitrateText, bytesText, decimal, percent } from "../format";
+import { useDuration, useT } from "../i18n";
+import type { Lab } from "../lab";
+import { Link } from "../router";
+import { StatusPill } from "./Hosts";
+
+function HostChart({ host, metric, range, title, color, format, yRange, combine = "sum" }: { host: string; metric: string; range: RangeKey; title: string; color: string; format: (v: number) => string; yRange?: [number, number]; combine?: "sum" | "max" }) {
+  const res = useSeries(metric, range, host);
+  const series: ChartSeries[] = useMemo(() => combineByHost(res.data, combine).map((s) => ({ name: s.host, color, points: s.points })), [res.data, color, combine]);
+  return (
+    <ChartCard title={title} sub={`${range} · ${res.data ? RES_LABEL[res.data.resolution] : ""}`} error={res.error} empty={!!res.data && series.length === 0}>
+      <TimeChart series={series} format={format} yRange={yRange} height={200} label={title} />
+    </ChartCard>
+  );
+}
+
+function NetChart({ host, range, palette }: { host: string; range: RangeKey; palette: string[] }) {
+  const t = useT();
+  const rx = useSeries("net_rx_bits_per_sec", range, host);
+  const tx = useSeries("net_tx_bits_per_sec", range, host);
+  const series: ChartSeries[] = useMemo(
+    () => [
+      ...combineByHost(rx.data).map((s) => ({ name: `↓ ${t("metric.download")}`, color: palette[0] ?? "", points: s.points })),
+      ...combineByHost(tx.data).map((s) => ({ name: `↑ ${t("metric.upload")}`, color: palette[1] ?? "", points: s.points })),
+    ],
+    [rx.data, tx.data, palette, t],
+  );
+  const title = t("host.netHistory");
+  return (
+    <ChartCard title={title} sub={range} error={rx.error ?? tx.error} empty={!!rx.data && series.length === 0}>
+      <TimeChart series={series} format={bitrateText} height={200} label={title} />
+    </ChartCard>
+  );
+}
+
+export function HostDetail({ lab, name, actions }: { lab: Lab; name: string; actions: ReactNode }) {
+  const t = useT();
+  const duration = useDuration();
+  const host = lab.hosts?.find((h) => h.name === name);
+  const color = lab.colors.get(name) ?? lab.palette[0] ?? "";
+  const back = (
+    <Link href="/hosts" className="crumb">
+      ← {t("nav.hosts")}
+    </Link>
+  );
+
+  if (lab.hosts === null) return <div className="card skeleton" style={{ height: 240 }} />;
+  if (!host) {
+    return (
+      <>
+        <PageHeader title={name} before={back} />
+        <p style={{ color: "var(--text-muted)" }}>{t("host.notFound", { name })}</p>
+      </>
+    );
+  }
+
+  const facts: [string, string][] = [
+    [t("metric.uptime"), duration(host.uptimeSeconds)],
+    [t("metric.load"), decimal(host.load1)],
+    [t("metric.swap"), bytesText(host.swapUsedBytes)],
+    [`↓ ${t("metric.download")}`, bitrateText(host.netRxBitsPerSec)],
+    [`↑ ${t("metric.upload")}`, bitrateText(host.netTxBitsPerSec)],
+  ];
+  if (host.tempMaxCelsius != null) facts.push([t("metric.temp"), `${Math.round(host.tempMaxCelsius)} °C`]);
+  if (host.containersRunning != null) facts.push([t("metric.containers"), String(host.containersRunning)]);
+  facts.push([t("host.kernel"), host.info.kernel], [t("host.arch"), host.info.arch], [t("host.agentVersion"), host.info.agentVersion]);
+
+  const subtitle = [`${host.info.platform} ${host.info.platformVersion}`.trim(), t("common.cores", { count: host.info.cpus }), bytesText(host.info.memTotalBytes)].filter(Boolean).join(" · ");
+
+  return (
+    <>
+      <PageHeader title={host.name} subtitle={subtitle} before={back}>
+        <StatusPill online={host.online} />
+        {actions}
+      </PageHeader>
+
+      <section className="card" style={{ padding: 20, display: "flex", flexDirection: "column", gap: 16 }} aria-label={t("host.details")}>
+        <div style={{ display: "flex", flexDirection: "column", gap: 12, maxWidth: 560 }}>
+          <Meter label={t("metric.cpu")} pct={host.cpuPercent} text={`${percent(host.cpuPercent)}%`} />
+          <Meter label={t("metric.ram")} pct={host.memUsedPercent} text={bytesText(host.memUsedBytes)} />
+        </div>
+        <dl className="dl-grid">
+          {facts.map(([k, v]) => (
+            <div key={k}>
+              <dd className="num">{v || "–"}</dd>
+              <dt>{k}</dt>
+            </div>
+          ))}
+        </dl>
+      </section>
+
+      <div className="grid-charts">
+        <HostChart host={name} metric="cpu_usage_percent" range={lab.range} title={t("host.cpuHistory")} color={color} format={(v) => `${Math.round(v)}%`} yRange={[0, 100]} />
+        <HostChart host={name} metric="mem_used_percent" range={lab.range} title={t("host.memHistory")} color={color} format={(v) => `${Math.round(v)}%`} yRange={[0, 100]} />
+        <NetChart host={name} range={lab.range} palette={lab.palette} />
+        {host.tempMaxCelsius != null && <HostChart host={name} metric="temp_celsius" range={lab.range} title={t("host.tempHistory")} color={lab.palette[1] ?? color} format={(v) => `${Math.round(v)} °C`} combine="max" />}
+      </div>
+
+      {host.disks.length > 0 && (
+        <section className="card table-wrap" aria-labelledby="h-disks">
+          <h2 id="h-disks" className="section-title" style={{ padding: "16px 16px 4px" }}>
+            {t("host.disks")}
+          </h2>
+          <table className="table">
+            <thead>
+              <tr>
+                <th scope="col">{t("host.mount")}</th>
+                <th scope="col" style={{ width: "40%" }}>
+                  {t("host.used")}
+                </th>
+                <th scope="col" className="r">
+                  {t("host.size")}
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {host.disks.map((d) => (
+                <tr key={d.mount}>
+                  <td className="num">{d.mount}</td>
+                  <td>
+                    <Meter label={d.mount} pct={d.usedPercent} text={`${percent(d.usedPercent)}%`} />
+                  </td>
+                  <td className="r num">
+                    {bytesText(d.usedBytes)} / {bytesText(d.totalBytes)}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+      )}
+    </>
+  );
+}

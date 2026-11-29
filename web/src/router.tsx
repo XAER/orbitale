@@ -1,0 +1,65 @@
+import { useEffect, useState, type AnchorHTMLAttributes, type MouseEvent } from "react";
+
+/**
+ * A few routes do not need a router library: the server answers every
+ * unknown path with index.html, and this follows the History API.
+ */
+export type Route =
+  | { page: "overview" }
+  | { page: "hosts" }
+  | { page: "host"; name: string }
+  | { page: "containers" }
+  | { page: "services" }
+  | { page: "network" }
+  | { page: "integrations" }
+  | { page: "settings" }
+  | { page: "notFound" };
+
+export function parseRoute(path: string): Route {
+  const parts = path.replace(/\/+$/, "").split("/").filter(Boolean).map(decodeURIComponent);
+  if (parts.length === 0) return { page: "overview" };
+  const [head, arg] = parts;
+  if (head === "hosts" && arg && parts.length === 2) return { page: "host", name: arg };
+  if (parts.length === 1 && (["hosts", "containers", "services", "network", "integrations", "settings"] as const).includes(head as never)) {
+    return { page: head as Exclude<Route["page"], "overview" | "host" | "notFound"> } as Route;
+  }
+  return { page: "notFound" };
+}
+
+const listeners = new Set<() => void>();
+
+export function navigate(to: string) {
+  if (to === window.location.pathname) return;
+  window.history.pushState(null, "", to);
+  listeners.forEach((l) => l());
+}
+
+export function useRoute(): Route {
+  const [path, setPath] = useState(() => window.location.pathname);
+  useEffect(() => {
+    const update = () => setPath(window.location.pathname);
+    listeners.add(update);
+    window.addEventListener("popstate", update);
+    return () => {
+      listeners.delete(update);
+      window.removeEventListener("popstate", update);
+    };
+  }, []);
+  useEffect(() => {
+    // New page: start at the top and move focus to the main heading for screen readers.
+    window.scrollTo(0, 0);
+    document.getElementById("main")?.focus({ preventScroll: true });
+  }, [path]);
+  return parseRoute(path);
+}
+
+/** An <a> that navigates in place; modified clicks still open a new tab. */
+export function Link({ href, onClick, ...rest }: AnchorHTMLAttributes<HTMLAnchorElement> & { href: string }) {
+  const handle = (e: MouseEvent<HTMLAnchorElement>) => {
+    onClick?.(e);
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    navigate(href);
+  };
+  return <a href={href} onClick={handle} {...rest} />;
+}

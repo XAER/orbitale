@@ -5,8 +5,12 @@ runs the server, the time-series storage and the UI; a small agent on each
 host pushes CPU, memory, disk, network and temperature data every 10 seconds.
 No Prometheus, Grafana or InfluxDB to set up first.
 
-> Status: early development (v0.1). The overview with live host metrics works;
-> integrations, quick links and theming are next.
+> Status: early development (v0.1). Overview, hosts, host detail and network
+> pages work with live metrics; integrations (Proxmox first), quick links and
+> theming are next.
+
+The UI is available in English and Italian and follows the browser language;
+adding a language is one file, see [CONTRIBUTING.md](CONTRIBUTING.md#translations).
 
 ## How it works
 
