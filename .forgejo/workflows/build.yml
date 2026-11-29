@@ -2,41 +2,31 @@ name: build
 
 on:
   push:
-    branches: [main]
+    branches: [master]
   pull_request:
 
 env:
   REGISTRY: git.homelab.local
   IMAGE: git.homelab.local/xaer/orbitale
+  DOCKER_BUILDKIT: "1"
 
 jobs:
-  test:
+  build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
-        with:
-          go-version-file: go.mod
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - name: Web build
-        working-directory: web
-        run: npm ci && npm run build
-      - name: Go vet and test
-        run: go vet ./... && go test ./...
-
-  image:
-    needs: test
-    if: github.event_name == 'push'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - name: Log in to the Forgejo registry
-        run: echo "${{ secrets.REGISTRY_TOKEN }}" | docker login "$REGISTRY" -u xaer --password-stdin
-      - name: Build and push
+      # Tests run inside the Docker build so the runner's layer cache
+      # (npm ci, go mod download, compiled packages) is reused between runs.
+      - name: Test
+        run: docker build --target test .
+      - name: Build image
         run: |
           SHA="${GITHUB_SHA::7}"
           docker build --build-arg VERSION="$SHA" -t "$IMAGE:latest" -t "$IMAGE:$SHA" .
+      - name: Push image
+        if: github.event_name == 'push'
+        run: |
+          echo "${{ secrets.REGISTRY_TOKEN }}" | docker login "$REGISTRY" -u xaer --password-stdin
+          SHA="${GITHUB_SHA::7}"
           docker push "$IMAGE:$SHA"
           docker push "$IMAGE:latest"
