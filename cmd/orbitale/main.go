@@ -48,6 +48,14 @@ func main() {
 		log.Error("cannot create data dir", "dir", cfg.DataDir, "err", err)
 		os.Exit(1)
 	}
+	if f, err := os.CreateTemp(cfg.DataDir, ".write-check-*"); err != nil {
+		log.Error("data dir is not writable; the container runs as uid 65532, so the volume must be writable by it",
+			"dir", cfg.DataDir, "uid", os.Getuid(), "err", err)
+		os.Exit(1)
+	} else {
+		f.Close()
+		os.Remove(f.Name())
+	}
 	st, err := store.Open(filepath.Join(cfg.DataDir, "orbitale.db"))
 	if err != nil {
 		log.Error("cannot open database", "err", err)

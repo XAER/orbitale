@@ -24,13 +24,17 @@ FROM gobase AS build
 ARG VERSION=dev
 RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache/go-build \
     go build -trimpath -ldflags "-s -w -X main.version=${VERSION}" -o /out/orbitale ./cmd/orbitale \
- && go build -trimpath -ldflags "-s -w -X github.com/XAER/orbitale/internal/agent.Version=${VERSION}" -o /out/orbitale-agent ./cmd/orbitale-agent
+ && go build -trimpath -ldflags "-s -w -X github.com/XAER/orbitale/internal/agent.Version=${VERSION}" -o /out/orbitale-agent ./cmd/orbitale-agent \
+ && mkdir -p /out/data
 
 # One image, two binaries: the server is the default entrypoint, the agent
 # runs with --entrypoint /orbitale-agent.
 FROM gcr.io/distroless/static-debian12:nonroot
 COPY --from=build /out/orbitale /orbitale
 COPY --from=build /out/orbitale-agent /orbitale-agent
+# distroless has no /data: create it owned by nonroot so a fresh named volume
+# inherits that ownership instead of root's.
+COPY --from=build --chown=65532:65532 /out/data /data
 ENV ORBITALE_DATA_DIR=/data ORBITALE_CONFIG=/data/orbitale.yaml
 VOLUME /data
 EXPOSE 8080
