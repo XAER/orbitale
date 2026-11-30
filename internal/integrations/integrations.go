@@ -113,6 +113,9 @@ type Result struct {
 	// Assistant entities, numbers read from a JSON API), which widgets show.
 	// nil means the type does not report values.
 	Values []Value
+	// Proxy is the latest state of a reverse proxy (routes and their
+	// certificates), if the type reports one.
+	Proxy *Proxy
 	// Warnings are partial failures (e.g. one node unreadable) shown on the
 	// instance's status without failing the whole poll.
 	Warnings []string
@@ -284,6 +287,62 @@ type MediaTorrent struct {
 	UpBps    float64 `json:"upBps"`
 	ETA      int64   `json:"eta,omitempty"` // seconds, 0 when unknown
 	Size     float64 `json:"size"`
+}
+
+// Proxy is what a reverse proxy reports: the sites it serves and where it
+// sends them.
+type Proxy struct {
+	Instance string       `json:"instance"`
+	Name     string       `json:"name"` // the instance's display name, set by the server
+	Source   string       `json:"source"`
+	App      string       `json:"app"` // product, e.g. "Traefik"
+	Version  string       `json:"version,omitempty"`
+	Routes   []ProxyRoute `json:"routes"`
+	Updated  int64        `json:"updated"`
+}
+
+// ProxyRoute is one site or router of a reverse proxy.
+type ProxyRoute struct {
+	ID string `json:"id"` // unique within the instance
+	// Hosts are the domains the route answers for; empty for catch-all
+	// routes (e.g. a Traefik rule on a path only).
+	Hosts []string `json:"hosts"`
+	Path  string   `json:"path,omitempty"`
+	// Kind is "proxy", "redirect", "files" or "other".
+	Kind string `json:"kind"`
+	// Target is where requests go: upstreams for a proxy, the URL of a
+	// redirect.
+	Upstreams []ProxyUpstream `json:"upstreams,omitempty"`
+	Target    string          `json:"target,omitempty"`
+	TLS       bool            `json:"tls"`
+	// Status is "enabled", "disabled" or "error".
+	Status  string `json:"status"`
+	Problem string `json:"problem,omitempty"`
+	// Provider is where the route comes from, e.g. "docker" or "file" in
+	// Traefik.
+	Provider string     `json:"provider,omitempty"`
+	Cert     *ProxyCert `json:"cert,omitempty"`
+}
+
+// ProxyUpstream is a backend of a route. Status is "up", "down", or empty
+// when the proxy does not check it.
+type ProxyUpstream struct {
+	Address string `json:"address"`
+	Status  string `json:"status,omitempty"`
+}
+
+// ProxyCert is the certificate a route serves.
+type ProxyCert struct {
+	Name     string `json:"name,omitempty"`
+	Issuer   string `json:"issuer,omitempty"`
+	NotAfter int64  `json:"notAfter,omitempty"` // unix seconds, 0 when unknown
+	// Valid is false when the certificate does not verify for the host
+	// (expired, wrong name, unknown CA); nil when it was not checked.
+	Valid *bool `json:"valid,omitempty"`
+	// Reason says why it is not valid: "untrusted" (unknown CA, e.g. a
+	// local CA not added under Settings), "name", "expired" or "other".
+	Reason string `json:"reason,omitempty"`
+	Error  string `json:"error,omitempty"`
 }
 
 // Storage is the volumes and physical disks of one host.

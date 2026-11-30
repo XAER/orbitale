@@ -10,15 +10,13 @@ Proxmox VE, Portainer, Uptime Kuma, AdGuard Home, Synology DSM, Pi-hole v6,
 Docker (socket, socket proxy or TCP), TrueNAS (25.04+, WebSocket API), Unraid
 (7.2+, GraphQL API), and the Media page: Jellyfin (and Emby), Plex, Sonarr,
 Radarr, Lidarr, qBittorrent, Transmission; Home Assistant and generic JSON
-APIs, shown through the Values widget.
+APIs, shown through the Values widget; reverse proxies (Traefik, Caddy, Nginx
+Proxy Manager) on the Services page, with certificate checks.
 
 ## Before the first public release
 
-These cover most homelab screenshots on Reddit and in self-hosted forums.
-
-| Integration | What it adds | Where it shows | Auth |
-| --- | --- | --- | --- |
-| Traefik / Caddy / Nginx Proxy Manager | Routers and certificates expiry | Services page | API / admin endpoint |
+Every integration planned for the first release is done. What is left is
+framework work (see below) and a public container image.
 
 ## Soon after
 
@@ -52,8 +50,8 @@ These cover most homelab screenshots on Reddit and in self-hosted forums.
   events); the host shows uptime, load and disk temperatures.
 - Unraid: field names follow the published GraphQL schema; check them on a
   real 7.2 server before the release.
-- Media page: Jellyfin, Plex and *arr response shapes come from their API
-  docs and fake-server tests, not yet from real servers. No media widgets yet
+- Media page: checked against a real Jellyfin setup; Plex and the apps not
+  tried there rely on their API docs and fake-server tests. No media widgets yet
   (now playing, download speed): they come with "widget from integration".
 - Plex libraries are counted by section and cached for 10 minutes; Jellyfin
   reports totals by type only, without library names.
@@ -64,3 +62,13 @@ These cover most homelab screenshots on Reddit and in self-hosted forums.
   picked from a list.
 - JSON API: GET only, one header; no JSONPath filters, only dotted paths with
   array indexes and `#` for counts.
+- Traefik: HTTP routers only (no TCP or UDP routers); backend health shows
+  only when the service has a health check. Certificates are read with a TLS
+  connection to each host (at most every hour), since the API does not list
+  them.
+- Caddy: needs the admin API reachable from Orbitale (it is read-write; see
+  the README). No version in the API. Upstream health shows only failures
+  counted by passive health checks.
+- Nginx Proxy Manager: proxy and redirection hosts, not streams or 404 hosts;
+  certificate expiry comes from NPM's database, without a TLS check. A user
+  with two-factor authentication cannot be used.

@@ -2,6 +2,7 @@ import { useMemo, useState, type ReactNode } from "react";
 import { useSeries, type Monitor, type Point, type SeriesResponse } from "../api";
 import { CheckCircleIcon, ExternalIcon } from "../components/Icons";
 import { KpiTile } from "../components/KpiTile";
+import { certNeedsCare, ProxyPanel, routeHasIssue } from "../components/ProxyPanel";
 import { PageHeader } from "../components/Page";
 import { Segmented } from "../components/Segmented";
 import { Spark } from "../components/Spark";
@@ -104,16 +105,23 @@ export function Services({ lab, actions }: { lab: Lab; actions: ReactNode }) {
   const respBy = useMemo(() => byMonitor(resp.data), [resp.data]);
 
   const all = useMemo(() => sortMonitors(lab.monitors ?? []), [lab.monitors]);
-  const loading = lab.monitors === null;
+  const proxies = lab.proxies ?? [];
+  const routes = proxies.flatMap((p) => p.routes ?? []);
+  const loading = lab.monitors === null || lab.proxies === null;
   const shown = filter === "issues" ? all.filter((m) => m.status !== "up") : all;
   const upCount = all.filter((m) => m.status === "up").length;
   const downCount = all.filter((m) => m.status === "down").length;
   const times = all.filter((m) => m.status === "up" && m.responseMs !== undefined).map((m) => m.responseMs!);
   const avg = times.length ? times.reduce((a, v) => a + v, 0) / times.length : null;
-  const expiring = all.filter((m) => m.certValid === false || (m.certDays !== undefined && m.certDays < CERT_WARN_DAYS));
+  const expiring = [
+    ...all.filter((m) => m.certValid === false || (m.certDays !== undefined && m.certDays < CERT_WARN_DAYS)).map((m) => m.name),
+    ...routes.filter((r) => r.tls && r.status !== "disabled" && certNeedsCare(r.cert, lab.now)).map((r) => r.hosts[0] ?? r.id),
+  ];
+  const expiringNames = [...new Set(expiring)];
+  const routeIssues = routes.filter((r) => routeHasIssue(r, lab.now));
   const color = lab.palette[0] ?? "currentColor";
 
-  if (!loading && all.length === 0) {
+  if (!loading && all.length === 0 && proxies.length === 0) {
     return (
       <>
         <PageHeader title={t("services.title")} />
@@ -122,51 +130,75 @@ export function Services({ lab, actions }: { lab: Lab; actions: ReactNode }) {
     );
   }
 
+  const subtitle = loading
+    ? undefined
+    : [all.length ? t("services.subtitle", { count: all.length }) : "", routes.length ? t("services.proxy.routes", { count: routes.length }) : ""].filter(Boolean).join(" · ");
+  const filterControl = (
+    <Segmented
+      label={t("services.filter")}
+      value={filter}
+      onChange={setFilter}
+      options={[
+        { value: "all", label: t("services.filterAll") },
+        { value: "issues", label: t("services.filterIssues") },
+      ]}
+    />
+  );
+
   return (
     <>
-      <PageHeader title={t("services.title")} subtitle={loading ? undefined : t("services.subtitle", { count: all.length })}>
+      <PageHeader title={t("services.title")} subtitle={subtitle}>
         {actions}
       </PageHeader>
       <section aria-label="KPI" className="grid-kpi">
-        <KpiTile label={t("services.up")} value={`${upCount}/${all.length}`} color={lab.palette[3] ?? ""} loading={loading} />
-        <KpiTile
-          label={t("services.down")}
-          value={String(downCount)}
-          sub={
-            downCount
-              ? all
-                  .filter((m) => m.status === "down")
-                  .map((m) => m.name)
-                  .join(", ")
-              : t("services.noIssues")
-          }
-          color={lab.palette[5] ?? ""}
-          loading={loading}
-        />
-        <KpiTile label={t("services.avgResponse")} value={avg === null ? "–" : percent(avg)} unit={avg === null ? undefined : "ms"} color={color} loading={loading} />
+        {all.length > 0 || loading ? (
+          <>
+            <KpiTile label={t("services.up")} value={`${upCount}/${all.length}`} color={lab.palette[3] ?? ""} loading={loading} />
+            <KpiTile
+              label={t("services.down")}
+              value={String(downCount)}
+              sub={
+                downCount
+                  ? all
+                      .filter((m) => m.status === "down")
+                      .map((m) => m.name)
+                      .join(", ")
+                  : t("services.noIssues")
+              }
+              color={lab.palette[5] ?? ""}
+              loading={loading}
+            />
+            <KpiTile label={t("services.avgResponse")} value={avg === null ? "–" : percent(avg)} unit={avg === null ? undefined : "ms"} color={color} loading={loading} />
+          </>
+        ) : (
+          <>
+            <KpiTile label={t("services.proxy.kpiRoutes")} value={String(routes.filter((r) => r.status !== "disabled").length)} sub={t("services.proxy.kpiProxies", { count: proxies.length })} color={lab.palette[3] ?? ""} />
+            <KpiTile
+              label={t("services.proxy.kpiIssues")}
+              value={String(routeIssues.length)}
+              sub={routeIssues.length ? routeIssues.map((r) => r.hosts[0] ?? r.id).join(", ") : t("services.proxy.noIssues")}
+              color={lab.palette[5] ?? ""}
+            />
+          </>
+        )}
         <KpiTile
           label={t("services.certsExpiring")}
-          value={String(expiring.length)}
-          sub={expiring.length ? expiring.map((m) => m.name).join(", ") : t("services.certsOk", { days: CERT_WARN_DAYS })}
+          value={String(expiringNames.length)}
+          sub={expiringNames.length ? expiringNames.join(", ") : t("services.certsOk", { days: CERT_WARN_DAYS })}
           color={lab.palette[2] ?? ""}
           loading={loading}
         />
       </section>
 
+      {all.length === 0 && !loading && <div className="proxy-filter">{filterControl}</div>}
+
+      {(all.length > 0 || loading) && (
       <section className="card table-wrap" aria-labelledby="h-monitors">
         <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 12, padding: "16px 16px 4px" }}>
           <h2 id="h-monitors" className="section-title">
             {t("services.name")}
           </h2>
-          <Segmented
-            label={t("services.filter")}
-            value={filter}
-            onChange={setFilter}
-            options={[
-              { value: "all", label: t("services.filterAll") },
-              { value: "issues", label: t("services.filterIssues") },
-            ]}
-          />
+          {filterControl}
         </div>
         {loading ? (
           <div className="skeleton" style={{ height: 160, margin: 16 }} />
@@ -245,6 +277,10 @@ export function Services({ lab, actions }: { lab: Lab; actions: ReactNode }) {
           </table>
         )}
       </section>
+      )}
+      {proxies.map((p) => (
+        <ProxyPanel key={p.instance} proxy={p} now={lab.now} issuesOnly={filter === "issues"} />
+      ))}
     </>
   );
 }

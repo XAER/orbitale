@@ -127,3 +127,26 @@ func TestValues(t *testing.T) {
 		t.Fatalf("forgotten instance still listed: %d", n)
 	}
 }
+
+func TestProxies(t *testing.T) {
+	srv, ts := newTestServer(t)
+	srv.state.setName("tr", "Traefik")
+	srv.ApplyResult("tr", "traefik", integrations.Result{Proxy: &integrations.Proxy{Source: "traefik", App: "Traefik", Routes: []integrations.ProxyRoute{
+		{ID: "a@docker", Hosts: []string{"a.lan"}, Kind: "proxy", TLS: true, Status: "enabled"},
+	}}}, time.Now())
+	c := &client{t: t, base: ts.URL, http: http.DefaultClient}
+	_, body := c.do("GET", "/api/v1/proxies", nil, "")
+	list := body["proxies"].([]any)
+	if len(list) != 1 {
+		t.Fatalf("proxies: %v", list)
+	}
+	p := list[0].(map[string]any)
+	if p["name"] != "Traefik" || p["instance"] != "tr" || len(p["routes"].([]any)) != 1 || p["updated"].(float64) == 0 {
+		t.Fatalf("proxy: %v", p)
+	}
+	srv.Forget("tr")
+	_, body = c.do("GET", "/api/v1/proxies", nil, "")
+	if n := len(body["proxies"].([]any)); n != 0 {
+		t.Fatalf("forgotten proxy still listed: %d", n)
+	}
+}

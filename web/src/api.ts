@@ -223,6 +223,51 @@ export interface ValueSet {
   updated: number;
 }
 
+/** A backend of a reverse proxy route; status is empty when the proxy does not check it. */
+export interface ProxyUpstream {
+  address: string;
+  status?: "up" | "down";
+}
+
+/** The certificate a route serves. */
+export interface ProxyCert {
+  name?: string;
+  issuer?: string;
+  /** Unix seconds; absent when unknown. */
+  notAfter?: number;
+  /** False when it does not verify for the host; absent when not checked. */
+  valid?: boolean;
+  /** Why it is not valid; "untrusted" means a CA Orbitale does not know yet. */
+  reason?: "untrusted" | "name" | "expired" | "other";
+  error?: string;
+}
+
+/** One site or router of a reverse proxy. */
+export interface ProxyRoute {
+  id: string;
+  hosts: string[];
+  path?: string;
+  kind: "proxy" | "redirect" | "files" | "other";
+  upstreams?: ProxyUpstream[];
+  target?: string;
+  tls: boolean;
+  status: "enabled" | "disabled" | "error";
+  problem?: string;
+  provider?: string;
+  cert?: ProxyCert;
+}
+
+/** A reverse proxy (Traefik, Caddy, Nginx Proxy Manager) and its routes. */
+export interface Proxy {
+  instance: string;
+  name: string;
+  source: string;
+  app: string;
+  version?: string;
+  routes: ProxyRoute[];
+  updated: number;
+}
+
 /** Everything the server streams; null until the first snapshot. */
 export interface LiveData {
   hosts: HostSnapshot[] | null;
@@ -233,6 +278,7 @@ export interface LiveData {
   storage: Storage[] | null;
   media: Media[] | null;
   values: ValueSet[] | null;
+  proxies: Proxy[] | null;
   status: StreamStatus;
   serverOffset: number;
 }
@@ -318,6 +364,7 @@ export function useLiveHosts(): LiveData {
   const [storage, setStorage] = useState<Storage[] | null>(null);
   const [media, setMedia] = useState<Media[] | null>(null);
   const [values, setValues] = useState<ValueSet[] | null>(null);
+  const [proxies, setProxies] = useState<Proxy[] | null>(null);
   const [status, setStatus] = useState<StreamStatus>("connecting");
   const [serverOffset, setServerOffset] = useState(0);
   const map = useRef(new Map<string, HostSnapshot>());
@@ -336,6 +383,7 @@ export function useLiveHosts(): LiveData {
         storage?: Storage[];
         media?: Media[];
         values?: ValueSet[];
+        proxies?: Proxy[];
         serverTime: number;
       };
       map.current = new Map(data.hosts.map((h) => [h.name, h]));
@@ -346,6 +394,7 @@ export function useLiveHosts(): LiveData {
       setStorage(data.storage ?? []);
       setMedia(data.media ?? []);
       setValues(data.values ?? []);
+      setProxies(data.proxies ?? []);
       setServerOffset(data.serverTime - Date.now() / 1000);
       setStatus("live");
       publish();
@@ -380,6 +429,9 @@ export function useLiveHosts(): LiveData {
     es.addEventListener("values", (e) => {
       setValues((JSON.parse((e as MessageEvent<string>).data) as { values: ValueSet[] }).values);
     });
+    es.addEventListener("proxies", (e) => {
+      setProxies((JSON.parse((e as MessageEvent<string>).data) as { proxies: Proxy[] }).proxies);
+    });
     es.addEventListener("integration", () => {
       window.dispatchEvent(new Event("orbitale:integration"));
     });
@@ -410,7 +462,7 @@ export function useLiveHosts(): LiveData {
     return () => window.clearInterval(id);
   }, [serverOffset]);
 
-  return { hosts, guests, monitors, containers, dns, storage, media, values, status, serverOffset };
+  return { hosts, guests, monitors, containers, dns, storage, media, values, proxies, status, serverOffset };
 }
 
 /** Polls a metric for a range, refreshing at a rate that fits the range. */

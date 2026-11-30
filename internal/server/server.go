@@ -94,6 +94,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /api/v1/containers", s.handleContainers)
 	mux.HandleFunc("GET /api/v1/dns", s.handleDNS)
 	mux.HandleFunc("GET /api/v1/media", s.handleMedia)
+	mux.HandleFunc("GET /api/v1/proxies", s.handleProxies)
 	mux.HandleFunc("GET /api/v1/values", s.handleValues)
 	mux.HandleFunc("GET /api/v1/storage", s.handleStorage)
 

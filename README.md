@@ -1,73 +1,213 @@
+<div align="center">
+
+<img src="docs/logo.svg" width="88" height="88" alt="">
+
 # Orbitale
 
-A self-hosted homelab dashboard. One container runs the server, the
-time-series storage and the UI, and reads your services through integrations
-set up from the UI (Proxmox, Synology, Portainer, Uptime Kuma, AdGuard Home...).
-An optional agent covers hosts no integration can see. No Prometheus, Grafana
-or InfluxDB to set up first.
+**Your whole homelab in one live screen.**<br>
+Proxmox, NAS, containers, services, media and smart home, read from the APIs you already have.<br>
+One container. No Prometheus, no Grafana, no YAML to start.
 
-> Status: early development (v0.1). Overview, hosts, containers, services and
-> network pages work with live data; quick links and the lab's look are
-> editable from the UI, and a widget zone above the links holds weather, clock,
-> notes, search, live values and embedded pages.
+[![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-7c5cff?style=flat-square)](LICENSE)
+[![Go](https://img.shields.io/badge/Go-1.26-00ADD8?style=flat-square&logo=go&logoColor=white)](go.mod)
+[![React](https://img.shields.io/badge/React-TypeScript-3178C6?style=flat-square&logo=react&logoColor=white)](web/)
+[![SQLite](https://img.shields.io/badge/storage-SQLite-003B57?style=flat-square&logo=sqlite&logoColor=white)](#how-it-works)
+[![Docker](https://img.shields.io/badge/one-container-2496ED?style=flat-square&logo=docker&logoColor=white)](#quick-start)
+[![Status](https://img.shields.io/badge/status-early%20v0.1-f59e0b?style=flat-square)](#roadmap)
 
-The UI is available in English and Italian and follows the browser language;
-adding a language is one file, see [CONTRIBUTING.md](CONTRIBUTING.md#translations).
+**English** · [Italiano](README.it.md)
+
+[Features](#features) · [Integrations](#integrations) · [Quick start](#quick-start) · [Screenshots](#screenshots) · [Configuration](#configuration) · [Roadmap](#roadmap) · [Contributing](#contributing)
+
+<br>
+
+<img src="docs/screenshots/hero.webp" alt="Orbitale overview in dark mode on a desktop and a phone: weather, clock, Home Assistant values, quick links, lab KPIs with sparklines" width="100%">
+
+</div>
+
+<br>
+
+## Why Orbitale
+
+Most homelab dashboards are either a page of links or a monitoring stack you
+have to build first. Orbitale sits in between:
+
+- **It reads, it doesn't ask you to export.** Point it at Proxmox, Synology,
+  Portainer, Uptime Kuma, Traefik and friends with a read-only token. No
+  exporters, no scrape configs, no agents to roll out.
+- **Live by default.** Everything streams over Server-Sent Events. CPU, a
+  stream starting on Jellyfin, a backend going down behind Traefik: the screen
+  updates on its own.
+- **History included.** A built-in SQLite time-series store keeps 10-second
+  data for 48 hours, 1-minute data for 30 days and hourly data for a year.
+- **Set up from the UI.** Integrations have a wizard with a connection test,
+  certificate pinning and encrypted secrets. A YAML file exists for the few
+  things that belong in a file.
+- **Made to be looked at.** Light and dark themes, your accent color and font,
+  a layout that works on a desktop, a wall-mounted tablet and a phone.
+
+## Features
+
+<table>
+<tr>
+<td width="50%" valign="top">
+
+### 🖥️ Hosts and guests
+Proxmox nodes, NAS boxes and agent hosts as cards with CPU, memory, disk,
+network, temperatures and uptime. VMs and LXC containers in a table per node,
+each with its own page and charts.
+
+</td>
+<td width="50%" valign="top">
+
+### 📦 Containers
+Every Docker environment from Portainer, or a Docker host directly, grouped
+by stack with state, health, CPU and memory. Search and filter by state.
+
+</td>
+</tr>
+<tr>
+<td valign="top">
+
+### ✅ Services and reverse proxies
+Uptime Kuma monitors with response time, uptime and certificate expiry. Every
+site behind Traefik, Caddy or Nginx Proxy Manager with its backends, their
+health and the certificate it really serves.
+
+</td>
+<td valign="top">
+
+### 🎬 Media
+Who is watching what on Jellyfin, Emby or Plex, with transcoding. Sonarr,
+Radarr and Lidarr queues, upcoming releases and health. qBittorrent and
+Transmission speeds and torrents.
+
+</td>
+</tr>
+<tr>
+<td valign="top">
+
+### 🏠 Widgets
+Weather, a clock with greeting, notes, web search, live metrics, embedded
+pages, and **Values**: any Home Assistant entity (or attribute) or any field
+of a JSON API, with a picker, custom labels and time formats.
+
+</td>
+<td valign="top">
+
+### 🔗 Quick links
+Drag and drop tiles in three sizes, with icons fetched automatically from
+[Dashboard Icons](https://github.com/homarr-labs/dashboard-icons). Open in the
+same tab or a new one.
+
+</td>
+</tr>
+<tr>
+<td valign="top">
+
+### 🛡️ Network and DNS
+Traffic by host, and AdGuard Home or Pi-hole: queries, blocked share,
+hourly chart, top domains and clients.
+
+</td>
+<td valign="top">
+
+### 🎨 Yours
+Accent color, font, corner radius and density from **Settings**, applied
+live. English and Italian, following the browser; a new language is one file.
+
+</td>
+</tr>
+</table>
 
 ## Integrations
 
-Set up from **Integrations** in the UI (admin login); credentials are stored
-encrypted and every integration only reads.
+Set up from **Integrations** in the UI. Credentials are stored encrypted, and
+every integration **only reads**.
 
-| Service | What it adds | Credentials |
-| --- | --- | --- |
-| Proxmox VE | Nodes as hosts, VMs and LXC containers | API token with `PVEAuditor` on `/` |
-| Portainer | **Containers** page: every Docker environment, by stack, with CPU and memory | Access token |
-| TrueNAS (25.04+) | The system as a host (uptime, load, disk temperatures), pool health and usage, active alerts as warnings | A user with the Read-only Administrator role and its API key, over HTTPS |
-| Unraid (7.2+) | The server as a host (CPU, memory, temperatures), array and pool health and usage, parity checks, Docker containers | API key with the Viewer role |
-| Docker | Same **Containers** page for one Docker host, without Portainer | None: a mounted socket (add its group with `group_add`), a socket proxy with `CONTAINERS=1` and `INFO=1`, or a TCP address |
-| Uptime Kuma | **Services** page: monitor status, response time history, certificates | API key (reads `/metrics`) |
-| AdGuard Home | DNS panel on **Network**, blocked share on the overview | Web UI username and password |
-| Pi-hole v6 | Same DNS panel as AdGuard Home | App password (works with 2FA), the web password, or none |
-| Synology DSM | The NAS as a host (CPU, memory, network, temperatures) and volume and disk health, with an overview banner when one is not healthy | A dedicated DSM user in the administrators group, without 2-step verification |
-| Jellyfin / Emby | **Media** page: who is watching what, transcoding, library counts | API key |
-| Plex | **Media** page: active streams with transcoding, size of every library | The owner's `X-Plex-Token` |
-| Sonarr, Radarr, Lidarr | **Media** page: queue with import problems, next 7 days, missing items, health warnings | API key (one integration per app) |
-| qBittorrent | **Media** page: speeds and active torrents | Web UI username and password, or none if Orbitale is whitelisted |
-| Transmission | **Media** page: speeds and active torrents | RPC username and password, if set |
-| Home Assistant | Chosen entities (temperatures, doors, lights, energy) for **Values** widgets; patterns like `sensor.*_temperature` work | Long-lived access token |
-| JSON API | Any value of any HTTP API that answers JSON, picked by path (`Label = data.items.0.value unit`), for **Values** widgets | Optional header (e.g. `Authorization` or `X-Api-Key`) |
+| | Service | What you get | Credentials |
+| :-: | --- | --- | --- |
+| <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/proxmox.png" width="28" alt=""> | **Proxmox VE** | Nodes as hosts, VMs and LXC containers | API token with `PVEAuditor` on `/` |
+| <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/synology.png" width="28" alt=""> | **Synology DSM** | The NAS as a host, volume and disk health, an overview banner when one is not healthy | A dedicated DSM user in the administrators group, without 2-step verification |
+| <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/truenas.png" width="28" alt=""> | **TrueNAS** (25.04+) | The system as a host, pool health and usage, alerts | Read-only Administrator API key, over HTTPS |
+| <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/unraid.png" width="28" alt=""> | **Unraid** (7.2+) | The server as a host, array and pools, parity checks, containers | API key with the Viewer role |
+| <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/portainer.png" width="28" alt=""> | **Portainer** | **Containers** page for every environment, by stack | Access token |
+| <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/docker.png" width="28" alt=""> | **Docker** | The same page for one Docker host, without Portainer | A mounted socket, a socket proxy (`CONTAINERS=1`, `INFO=1`) or a TCP address |
+| <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/uptime-kuma.png" width="28" alt=""> | **Uptime Kuma** | **Services** page: status, response times, certificates | API key (reads `/metrics`) |
+| <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/traefik.png" width="28" alt=""> | **Traefik** (v2, v3) | **Services** page: routers, backends with health, certificates | None, or the dashboard's basic auth |
+| <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/caddy.png" width="28" alt=""> | **Caddy** | **Services** page: every site of the config, upstreams, certificates | None: the admin API, see [below](#caddy-admin-api) |
+| <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/nginx-proxy-manager.png" width="28" alt=""> | **Nginx Proxy Manager** | **Services** page: proxy and redirection hosts, Let's Encrypt expiry | A user's email and password, without 2FA |
+| <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/adguard-home.png" width="28" alt=""> | **AdGuard Home** | DNS panel on **Network**, blocked share on the overview | Web UI username and password |
+| <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/pi-hole.png" width="28" alt=""> | **Pi-hole** v6 | The same DNS panel | App password, the web password, or none |
+| <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/jellyfin.png" width="28" alt=""> | **Jellyfin / Emby** | **Media**: streams with transcoding, library counts | API key |
+| <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/plex.png" width="28" alt=""> | **Plex** | **Media**: streams, size of every library | The owner's `X-Plex-Token` |
+| <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/sonarr.png" width="28" alt=""> | **Sonarr, Radarr, Lidarr** | **Media**: queue with problems, next 7 days, missing, health | API key (one integration per app) |
+| <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/qbittorrent.png" width="28" alt=""> | **qBittorrent** | **Media**: speeds and active torrents | Web UI login, or none if whitelisted |
+| <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/transmission.png" width="28" alt=""> | **Transmission** | **Media**: speeds and active torrents | RPC login, if set |
+| <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/home-assistant.png" width="28" alt=""> | **Home Assistant** | Entities and attributes for **Values** widgets; patterns like `sensor.*_temperature` | Long-lived access token |
+| `{ }` | **JSON API** | Any field of any HTTP API that answers JSON (`Label = data.items.0.value unit`) | Optional header, e.g. `X-Api-Key` |
 
-## How it works
-
-```
-integrations ◀──poll───┐
-                       ├── orbitale server ──SSE──▶ browser
-agent (optional) ─push─┘         ├─ SQLite: raw 10 s (48 h) → 1 min (30 d) → 1 h (1 y)
-                                 └─ embedded React UI
-```
-
-- **Server** (`cmd/orbitale`): Go, single static binary, one port, one `/data` volume.
-- **Agent** (`cmd/orbitale-agent`, optional): Go, about 10 MB, pushes CPU,
-  memory, disk, network and temperature data every 10 seconds and keeps up to
-  one hour in memory if the server is unreachable.
-- **UI** (`web/`): React + TypeScript + Vite, charts with uPlot, served by the server.
+Missing yours? The [roadmap](docs/integrations-roadmap.md) lists what comes
+next, and an integration is one Go package with a fake-server test: see
+[Contributing](#contributing).
 
 ## Quick start
 
+Orbitale ships as one image with the server, the UI and the optional agent.
+There is no public registry image yet, so build it once:
+
 ```sh
-docker run -d --name orbitale -p 8080:8080 -v orbitale-data:/data <image>
+git clone <this repository> orbitale && cd orbitale
+docker build -t orbitale .
+docker run -d --name orbitale --restart unless-stopped \
+  -p 8080:8080 -v orbitale-data:/data orbitale
 ```
 
-Open `http://<server>:8080`, set the admin password with the setup code from
-the container log, then add integrations from **Integrations**.
+Then:
 
-### Optional agent
+1. Open `http://<server>:8080`.
+2. Set the admin password with the **setup code** printed in the container
+   log (`docker logs orbitale`).
+3. Go to **Integrations → Add integration**, pick a service, test the
+   connection and save. Data shows up within seconds.
 
-Use the agent for hosts that no integration covers, for example a bare-metal
-machine whose temperatures you want. Create a token with
-`TOKEN=$(openssl rand -hex 24)`, add `-e ORBITALE_AGENT_TOKEN=$TOKEN` to the
-server, then run the agent on each host with the same token. In Docker:
+<details>
+<summary><b>Docker Compose / Portainer stack</b></summary>
+
+<br>
+
+[`deploy/docker-compose.yml`](deploy/docker-compose.yml) is ready for a
+Portainer stack, with the optional agent commented out:
+
+```yaml
+services:
+  orbitale:
+    image: orbitale:latest # or your registry
+    container_name: orbitale
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    volumes:
+      - orbitale-data:/data
+
+volumes:
+  orbitale-data:
+```
+
+</details>
+
+<details>
+<summary><b>Optional agent</b></summary>
+
+<br>
+
+Use the agent for machines no integration covers, for example a bare-metal
+box whose temperatures you want. It is a 10 MB Go binary that pushes CPU,
+memory, disk, network and temperatures every 10 seconds and buffers up to an
+hour when the server is away.
+
+Create a token with `openssl rand -hex 24`, start the server with
+`-e ORBITALE_AGENT_TOKEN=<token>`, then on each host:
 
 ```sh
 docker run -d --name orbitale-agent --restart unless-stopped \
@@ -75,53 +215,170 @@ docker run -d --name orbitale-agent --restart unless-stopped \
   -v /:/host/root:ro -v /proc:/host/proc:ro -v /sys:/host/sys:ro \
   -v /var/run/docker.sock:/var/run/docker.sock:ro \
   -e HOST_PROC=/host/proc -e HOST_SYS=/host/sys -e HOST_ROOT=/host/root \
-  -e ORBITALE_SERVER=http://<server>:8080 -e ORBITALE_TOKEN=$TOKEN \
-  --entrypoint /orbitale-agent <image>
+  -e ORBITALE_SERVER=http://<server>:8080 -e ORBITALE_TOKEN=<token> \
+  --entrypoint /orbitale-agent orbitale
 ```
 
-On bare metal (for example a Proxmox node), copy the `orbitale-agent` binary
-and use [`deploy/orbitale-agent.service`](deploy/orbitale-agent.service).
-A Portainer stack is in [`deploy/docker-compose.yml`](deploy/docker-compose.yml),
-with the agent commented out. A host whose agent stops shows as offline; an
-admin can remove it, with its history, from its page.
+On bare metal, copy the `orbitale-agent` binary and use
+[`deploy/orbitale-agent.service`](deploy/orbitale-agent.service). A host
+whose agent stops shows as offline, and an admin can remove it with its
+history.
+
+</details>
+
+## Screenshots
+
+<table>
+<tr>
+<td width="50%"><img src="docs/screenshots/overview-light.webp" alt="Overview in light mode: lab KPIs and CPU and memory charts by host"><br><sub><b>Overview</b> · KPIs, charts by host, live host cards</sub></td>
+<td width="50%"><img src="docs/screenshots/proxies.webp" alt="Services page with Caddy and Traefik routes, backends and certificate days"><br><sub><b>Reverse proxies</b> · routes, backend health, certificates</sub></td>
+</tr>
+<tr>
+<td><img src="docs/screenshots/services.webp" alt="Services page with Uptime Kuma monitors"><br><sub><b>Services</b> · monitors, response times, uptime</sub></td>
+<td><img src="docs/screenshots/media.webp" alt="Media page in dark mode with now playing, libraries and qBittorrent"><br><sub><b>Media</b> · now playing, libraries, downloads</sub></td>
+</tr>
+<tr>
+<td><img src="docs/screenshots/containers.webp" alt="Containers page grouped by stack"><br><sub><b>Containers</b> · by environment and stack</sub></td>
+<td><img src="docs/screenshots/network.webp" alt="Network page with traffic by host and the DNS panel"><br><sub><b>Network</b> · traffic and DNS filtering</sub></td>
+</tr>
+<tr>
+<td><img src="docs/screenshots/host.webp" alt="Host detail page in dark mode with CPU, memory, network and temperature charts"><br><sub><b>Host detail</b> · every metric over time</sub></td>
+<td><img src="docs/screenshots/integrations.webp" alt="Integrations catalog with a card per service"><br><sub><b>Integrations</b> · a wizard for every service</sub></td>
+</tr>
+</table>
+
+<sub>Screenshots use fake servers with demo data.</sub>
+
+## How it works
+
+```mermaid
+flowchart LR
+  subgraph lab[Your homelab]
+    PVE[Proxmox · NAS · Docker]
+    SVC[Uptime Kuma · Traefik · Caddy · NPM]
+    MED[Jellyfin · Plex · *arr · torrents]
+    HA[Home Assistant · JSON APIs]
+    AG[Agent, optional]
+  end
+  subgraph orb[Orbitale container]
+    INT[Integrations<br/>poll read-only APIs]
+    API[Go server]
+    DB[(SQLite<br/>10 s → 1 min → 1 h)]
+    UI[React UI]
+  end
+  PVE & SVC & MED & HA --> INT
+  AG -- push --> API
+  INT --> API
+  API <--> DB
+  API -- SSE live --> UI
+  UI --> B[Browser · tablet · phone]
+```
+
+| Part | What it is |
+| --- | --- |
+| **Server** (`cmd/orbitale`) | Go, one static binary, one port, one `/data` volume |
+| **Storage** | SQLite (pure Go): raw 10 s for 48 h, 1 min for 30 days, 1 h for a year |
+| **UI** (`web/`) | React, TypeScript and Vite, charts with uPlot, embedded in the binary |
+| **Agent** (`cmd/orbitale-agent`) | Optional Go binary for hosts no integration sees |
 
 ## Configuration
 
-Everything works from environment variables; a YAML file adds per-agent
-tokens and retention. See [`orbitale.example.yaml`](orbitale.example.yaml).
+Everything works from environment variables. A YAML file adds per-agent
+tokens and retention: see [`orbitale.example.yaml`](orbitale.example.yaml).
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
 | `ORBITALE_LISTEN` | `:8080` | HTTP address |
-| `ORBITALE_DATA_DIR` | `/data` | Database location |
+| `ORBITALE_DATA_DIR` | `/data` | Database and secret key |
 | `ORBITALE_CONFIG` | `/data/orbitale.yaml` | Optional config file |
-| `ORBITALE_AGENT_TOKEN` | – | Single shared token for the optional agent (16+ characters); unset turns the agent endpoint off |
+| `ORBITALE_SECRET_KEY` | generated in `/data/secret.key` | 32-byte key (base64 or hex) that encrypts integration secrets |
+| `ORBITALE_AGENT_TOKEN` | – | Shared token for the optional agent (16+ characters); unset turns the agent endpoint off |
 | `ORBITALE_WEATHER_FORECAST_URL` | Open-Meteo | Forecast API for the weather widget, e.g. a self-hosted Open-Meteo |
 | `ORBITALE_WEATHER_GEOCODING_URL` | Open-Meteo | Place search for the weather widget |
+| `ORBITALE_DEBUG` | – | Any value turns on debug logs |
 
-## API
+### Certificates
 
-| Endpoint | Description |
-| --- | --- |
-| `POST /api/v1/ingest` | Agent push, `Authorization: Bearer <token>`, JSON array of batches, gzip optional |
-| `GET /api/v1/hosts` | Current state of every host |
-| `GET /api/v1/series?metric=cpu_usage_percent&range=24h` | History; `host=` and `label.<k>=` filter, resolution picked from the range |
-| `GET /api/v1/stream` | Server-Sent Events: `snapshot`, then `host` updates |
+Self-signed services work: the wizard shows the certificate's fingerprint and
+pins it. For services behind a private CA (Caddy's `tls internal`, step-ca, a
+homelab root), add the CA once under **Settings → Trusted certificate
+authorities** and every integration, and the reverse proxy certificate checks,
+trust it.
 
-## Development
+### Caddy admin API
 
-Requires Go 1.26+ and Node 22+.
+Caddy's admin API listens on `localhost:2019` and can also change the config,
+so expose it only to Orbitale. For example, with Orbitale on `192.168.1.67`
+and Caddy on `192.168.1.13`:
+
+```caddyfile
+{
+	admin 192.168.1.13:2019 {
+		origins 192.168.1.13:2019
+	}
+}
+```
+
+and allow port 2019 only from Orbitale's address in your firewall.
+
+### Security notes
+
+- Integrations only read, and secrets are encrypted with AES-GCM at rest.
+- Dashboards are readable without login, like most homelab start pages;
+  changing anything needs the admin password. Keep Orbitale on your LAN or
+  behind your reverse proxy's authentication.
+
+## Roadmap
+
+Done: everything in the [integrations table](#integrations), widgets, quick
+links, themes, English and Italian.
+
+Next, from [docs/integrations-roadmap.md](docs/integrations-roadmap.md):
+
+- [ ] Immich, Nextcloud, Paperless-ngx
+- [ ] UniFi, OPNsense, pfSense, Tailscale
+- [ ] Speedtest Tracker, Frigate, Forgejo / Gitea
+- [ ] Prometheus queries, SNMP, NUT for UPS
+- [ ] Media widgets and history charts for any value
+- [ ] Alert rules with ntfy, Gotify or webhooks
+- [ ] A public container image
+
+## Contributing
+
+Issues and pull requests are welcome; for anything larger than a fix, open an
+issue first. [CONTRIBUTING.md](CONTRIBUTING.md) covers translations and the
+checks to run. Development needs Go 1.26+ and Node 22+:
 
 ```sh
 cd web && npm install && npm run build && cd ..   # UI into web/dist
 go test ./...
 ORBITALE_DATA_DIR=./.data ORBITALE_AGENT_TOKEN=dev-token-0123456789 go run ./cmd/orbitale
-ORBITALE_SERVER=http://localhost:8080 ORBITALE_TOKEN=dev-token-0123456789 go run ./cmd/orbitale-agent
-cd web && npm run dev   # UI with hot reload on :5173, API proxied to :8080
+cd web && npm run dev                              # hot reload on :5173, API proxied to :8080
 ```
+
+<details>
+<summary><b>HTTP API</b></summary>
+
+<br>
+
+| Endpoint | Description |
+| --- | --- |
+| `GET /api/v1/stream` | Server-Sent Events: a `snapshot`, then updates (`host`, `guests`, `monitors`, `containers`, `media`, `values`, `proxies`, ...) |
+| `GET /api/v1/hosts` | Current state of every host |
+| `GET /api/v1/series?metric=cpu_usage_percent&range=24h` | History; `host=` and `label.<k>=` filter, resolution from the range |
+| `GET /api/v1/monitors`, `/containers`, `/media`, `/values`, `/proxies` | What the integrations report |
+| `POST /api/v1/ingest` | Agent push, `Authorization: Bearer <token>`, JSON array of batches, gzip optional |
+
+</details>
 
 ## License
 
 [AGPL-3.0](LICENSE). Running Orbitale in your own homelab carries no
-obligations; if you distribute a modified version or offer it as a service,
+obligations. If you distribute a modified version or offer it as a service,
 you must publish your changes under the same license.
+
+<div align="center">
+<br>
+<img src="docs/logo.svg" width="28" height="28" alt=""><br>
+<sub>Made for homelabs.</sub>
+</div>

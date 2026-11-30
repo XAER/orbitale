@@ -70,6 +70,7 @@ type liveState struct {
 	storage    *perInstance[integrations.Storage]
 	media      *perInstance[integrations.Media]
 	values     *perInstance[integrations.ValueSet]
+	proxies    *perInstance[integrations.Proxy]
 
 	mu    sync.RWMutex
 	names map[string]string // instance id -> display name
@@ -106,6 +107,9 @@ func newLiveState() *liveState {
 		values: newPerInstance(func(a, b integrations.ValueSet) bool {
 			return strings.ToLower(a.Name) < strings.ToLower(b.Name)
 		}),
+		proxies: newPerInstance(func(a, b integrations.Proxy) bool {
+			return strings.ToLower(a.Name) < strings.ToLower(b.Name)
+		}),
 		names: map[string]string{},
 	}
 }
@@ -133,6 +137,7 @@ func (s *Server) snapshot() map[string]any {
 		"storage":    s.state.storage.all(),
 		"media":      s.state.media.all(),
 		"values":     s.state.values.all(),
+		"proxies":    s.state.proxies.all(),
 		"serverTime": s.now().Unix(),
 	}
 }
@@ -236,6 +241,17 @@ func (s *Server) ApplyResult(instance, typ string, res integrations.Result, at t
 		s.state.values.set(instance, []integrations.ValueSet{v})
 		s.publishList("values", s.state.values.all())
 	}
+	if res.Proxy != nil {
+		p := *res.Proxy
+		p.Instance = instance
+		p.Name = s.state.name(instance)
+		p.Updated = ts
+		if p.Routes == nil {
+			p.Routes = []integrations.ProxyRoute{}
+		}
+		s.state.proxies.set(instance, []integrations.Proxy{p})
+		s.publishList("proxies", s.state.proxies.all())
+	}
 }
 
 // Forget implements integrations.Sink.
@@ -261,6 +277,9 @@ func (s *Server) Forget(instance string) {
 	if s.state.values.drop(instance) {
 		s.publishList("values", s.state.values.all())
 	}
+	if s.state.proxies.drop(instance) {
+		s.publishList("proxies", s.state.proxies.all())
+	}
 }
 
 func (s *Server) handleGuests(w http.ResponseWriter, _ *http.Request) {
@@ -281,6 +300,10 @@ func (s *Server) handleStorage(w http.ResponseWriter, _ *http.Request) {
 
 func (s *Server) handleMedia(w http.ResponseWriter, _ *http.Request) {
 	writeJSON(w, map[string]any{"media": s.state.media.all()})
+}
+
+func (s *Server) handleProxies(w http.ResponseWriter, _ *http.Request) {
+	writeJSON(w, map[string]any{"proxies": s.state.proxies.all()})
 }
 
 func (s *Server) handleValues(w http.ResponseWriter, _ *http.Request) {
