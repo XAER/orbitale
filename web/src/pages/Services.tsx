@@ -1,0 +1,250 @@
+import { useMemo, useState, type ReactNode } from "react";
+import { useSeries, type Monitor, type Point, type SeriesResponse } from "../api";
+import { CheckCircleIcon, ExternalIcon } from "../components/Icons";
+import { KpiTile } from "../components/KpiTile";
+import { PageHeader } from "../components/Page";
+import { Segmented } from "../components/Segmented";
+import { Spark } from "../components/Spark";
+import { decimal, percent } from "../format";
+import { useT, type MessageKey } from "../i18n";
+import type { Lab } from "../lab";
+import { Link } from "../router";
+
+/** Series of monitors are stored under this pseudo-host on the server. */
+export const MONITOR_HOST = "@monitors";
+/** Certificates closer than this to expiry are flagged. */
+export const CERT_WARN_DAYS = 14;
+
+const ORDER: Record<string, number> = { down: 0, pending: 1, maintenance: 2, up: 3 };
+
+export function sortMonitors(list: Monitor[]): Monitor[] {
+  return [...list].sort((a, b) => (ORDER[a.status] ?? 1) - (ORDER[b.status] ?? 1) || a.name.localeCompare(b.name));
+}
+
+function byMonitor(res: SeriesResponse | null): Map<string, Point[]> {
+  const m = new Map<string, Point[]>();
+  for (const s of res?.series ?? []) if (s.labels?.monitor) m.set(s.labels.monitor, s.points ?? []);
+  return m;
+}
+
+/** Share of up checks in the range, 0–100, or null without data. */
+export function uptimeOf(points: Point[] | undefined): number | null {
+  if (!points || points.length === 0) return null;
+  return (points.reduce((a, p) => a + p.v, 0) / points.length) * 100;
+}
+
+/** 100% only when every check was up: lower values never round up to it. */
+export function uptimeText(v: number): string {
+  if (v >= 100) return "100%";
+  const digits = v >= 99 ? 2 : 1;
+  const f = 10 ** digits;
+  return `${decimal(Math.floor(v * f) / f, digits)}%`;
+}
+
+function isWebURL(s: string): boolean {
+  return /^https?:\/\//i.test(s);
+}
+
+export function MonitorStatus({ status }: { status: string }) {
+  const t = useT();
+  const state = status === "up" ? "online" : status === "down" ? "offline" : status === "maintenance" ? "stopped" : "warning";
+  const known = status in ORDER;
+  return (
+    <span className="pill" data-state={state}>
+      <span aria-hidden="true" className="pill-dot" />
+      {known ? t(`services.state.${status}` as MessageKey) : status}
+    </span>
+  );
+}
+
+function CertCell({ m }: { m: Monitor }) {
+  const t = useT();
+  if (m.certDays === undefined && m.certValid === undefined) return <span className="muted">–</span>;
+  if (m.certValid === false)
+    return (
+      <span className="pill" data-state="offline">
+        {t("services.certInvalid")}
+      </span>
+    );
+  const days = Math.floor(m.certDays ?? 0);
+  if (days <= 0)
+    return (
+      <span className="pill" data-state="offline">
+        {t("services.certExpired")}
+      </span>
+    );
+  return (
+    <span className={days < CERT_WARN_DAYS ? "pill" : "num muted"} data-state={days < CERT_WARN_DAYS ? "warning" : undefined}>
+      {t("services.certDays", { count: days })}
+    </span>
+  );
+}
+
+export function ServicesEmpty({ title, body, cta, icon }: { title: string; body: string; cta: string; icon: ReactNode }) {
+  return (
+    <section className="card" style={{ padding: 28, display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 14, maxWidth: 640 }}>
+      <span style={{ color: "var(--accent)", display: "inline-flex" }}>{icon}</span>
+      <h2 style={{ margin: 0, fontSize: 18 }}>{title}</h2>
+      <p className="muted" style={{ margin: 0 }}>
+        {body}
+      </p>
+      <Link href="/integrations" className="btn btn-primary">
+        {cta}
+      </Link>
+    </section>
+  );
+}
+
+export function Services({ lab, actions }: { lab: Lab; actions: ReactNode }) {
+  const t = useT();
+  const [filter, setFilter] = useState<"all" | "issues">("all");
+  const up = useSeries("monitor_up", lab.range, MONITOR_HOST);
+  const resp = useSeries("monitor_response_ms", lab.range, MONITOR_HOST);
+  const upBy = useMemo(() => byMonitor(up.data), [up.data]);
+  const respBy = useMemo(() => byMonitor(resp.data), [resp.data]);
+
+  const all = useMemo(() => sortMonitors(lab.monitors ?? []), [lab.monitors]);
+  const loading = lab.monitors === null;
+  const shown = filter === "issues" ? all.filter((m) => m.status !== "up") : all;
+  const upCount = all.filter((m) => m.status === "up").length;
+  const downCount = all.filter((m) => m.status === "down").length;
+  const times = all.filter((m) => m.status === "up" && m.responseMs !== undefined).map((m) => m.responseMs!);
+  const avg = times.length ? times.reduce((a, v) => a + v, 0) / times.length : null;
+  const expiring = all.filter((m) => m.certValid === false || (m.certDays !== undefined && m.certDays < CERT_WARN_DAYS));
+  const color = lab.palette[0] ?? "currentColor";
+
+  if (!loading && all.length === 0) {
+    return (
+      <>
+        <PageHeader title={t("services.title")} />
+        <ServicesEmpty title={t("services.emptyTitle")} body={t("services.emptyBody")} cta={t("services.connect")} icon={<CheckCircleIcon size={28} />} />
+      </>
+    );
+  }
+
+  return (
+    <>
+      <PageHeader title={t("services.title")} subtitle={loading ? undefined : t("services.subtitle", { count: all.length })}>
+        {actions}
+      </PageHeader>
+      <section aria-label="KPI" className="grid-kpi">
+        <KpiTile label={t("services.up")} value={`${upCount}/${all.length}`} color={lab.palette[3] ?? ""} loading={loading} />
+        <KpiTile
+          label={t("services.down")}
+          value={String(downCount)}
+          sub={
+            downCount
+              ? all
+                  .filter((m) => m.status === "down")
+                  .map((m) => m.name)
+                  .join(", ")
+              : t("services.noIssues")
+          }
+          color={lab.palette[5] ?? ""}
+          loading={loading}
+        />
+        <KpiTile label={t("services.avgResponse")} value={avg === null ? "–" : percent(avg)} unit={avg === null ? undefined : "ms"} color={color} loading={loading} />
+        <KpiTile
+          label={t("services.certsExpiring")}
+          value={String(expiring.length)}
+          sub={expiring.length ? expiring.map((m) => m.name).join(", ") : t("services.certsOk", { days: CERT_WARN_DAYS })}
+          color={lab.palette[2] ?? ""}
+          loading={loading}
+        />
+      </section>
+
+      <section className="card table-wrap" aria-labelledby="h-monitors">
+        <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 12, padding: "16px 16px 4px" }}>
+          <h2 id="h-monitors" className="section-title">
+            {t("services.name")}
+          </h2>
+          <Segmented
+            label={t("services.filter")}
+            value={filter}
+            onChange={setFilter}
+            options={[
+              { value: "all", label: t("services.filterAll") },
+              { value: "issues", label: t("services.filterIssues") },
+            ]}
+          />
+        </div>
+        {loading ? (
+          <div className="skeleton" style={{ height: 160, margin: 16 }} />
+        ) : shown.length === 0 ? (
+          <p style={{ padding: "8px 16px 16px", margin: 0, color: "var(--text-muted)" }}>{t("services.noIssues")}</p>
+        ) : (
+          <table className="table">
+            <thead>
+              <tr>
+                <th scope="col">{t("services.name")}</th>
+                <th scope="col" className="hide-sm">
+                  {t("services.type")}
+                </th>
+                <th scope="col">{t("services.status")}</th>
+                <th scope="col" className="r">
+                  {t("services.response")}
+                </th>
+                <th scope="col" className="hide-sm">
+                  <span className="visually-hidden">{t("services.responseHistory")}</span>
+                </th>
+                <th scope="col" className="r">
+                  <abbr title={t("services.uptimeHelp")} style={{ textDecoration: "none" }}>
+                    {t("services.uptime")} · {lab.range}
+                  </abbr>
+                </th>
+                <th scope="col">{t("services.cert")}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {shown.map((m) => {
+                const uptime = uptimeOf(upBy.get(m.id));
+                return (
+                  <tr key={m.id}>
+                    <td>
+                      <div style={{ display: "flex", flexDirection: "column", gap: 2, minWidth: 0 }}>
+                        <span style={{ fontWeight: 600 }}>{m.name}</span>
+                        {m.target &&
+                          (isWebURL(m.target) ? (
+                            <a
+                              href={m.target}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="num target-link"
+                              aria-label={`${t("services.open", { name: m.name })} ${t("links.newTab")}`}
+                            >
+                              {m.target}
+                              <ExternalIcon size={12} />
+                            </a>
+                          ) : (
+                            <span className="num" style={{ fontSize: 12, color: "var(--text-muted)" }}>
+                              {m.target}
+                            </span>
+                          ))}
+                      </div>
+                    </td>
+                    <td className="hide-sm">
+                      <span className="muted" style={{ textTransform: "uppercase", fontSize: 11, letterSpacing: ".04em" }}>
+                        {m.type || "–"}
+                      </span>
+                    </td>
+                    <td>
+                      <MonitorStatus status={m.status} />
+                    </td>
+                    <td className="r num">{m.status === "up" && m.responseMs !== undefined ? `${percent(m.responseMs)} ms` : "–"}</td>
+                    <td className="hide-sm">
+                      <Spark points={respBy.get(m.id) ?? []} color={color} label={t("services.responseSpark", { name: m.name })} />
+                    </td>
+                    <td className="r num">{uptime === null ? "–" : uptimeText(uptime)}</td>
+                    <td>
+                      <CertCell m={m} />
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        )}
+      </section>
+    </>
+  );
+}

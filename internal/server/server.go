@@ -45,7 +45,7 @@ type Server struct {
 	auth   *auth.Auth
 	box    *secrets.Box
 	mgr    *integrations.Manager
-	guests *guestState
+	state  *liveState
 	runCtx context.Context
 	icons  *icons.Fetcher
 }
@@ -53,7 +53,7 @@ type Server struct {
 // New builds a server. ui may be nil when the UI is not embedded.
 func New(cfg config.Config, st *store.Store, ui fs.FS, log *slog.Logger) *Server {
 	return &Server{cfg: cfg, store: st, live: NewLive(), hub: NewHub(), ui: ui, log: log, now: time.Now,
-		guests: &guestState{byID: map[string][]integrations.Guest{}}, runCtx: context.Background(), icons: icons.New()}
+		state: newLiveState(), runCtx: context.Background(), icons: icons.New()}
 }
 
 // Prime loads known hosts from the database into the live state.
@@ -80,6 +80,9 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /api/v1/series", s.handleSeries)
 	mux.HandleFunc("GET /api/v1/stream", s.handleStream)
 	mux.HandleFunc("GET /api/v1/guests", s.handleGuests)
+	mux.HandleFunc("GET /api/v1/monitors", s.handleMonitors)
+	mux.HandleFunc("GET /api/v1/containers", s.handleContainers)
+	mux.HandleFunc("GET /api/v1/dns", s.handleDNS)
 
 	mux.HandleFunc("GET /api/v1/auth", s.handleAuthStatus)
 	mux.HandleFunc("POST /api/v1/auth/setup", s.publicAuth(s.handleSetup))
@@ -187,7 +190,7 @@ func (s *Server) handleIngest(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) handleHosts(w http.ResponseWriter, _ *http.Request) {
-	writeJSON(w, map[string]any{"hosts": s.live.Snapshot(), "guests": s.guests.all(), "serverTime": s.now().Unix()})
+	writeJSON(w, s.snapshot())
 }
 
 // parseRange reads either range=24h or from/to (unix seconds).
@@ -295,7 +298,7 @@ func (s *Server) handleStream(w http.ResponseWriter, r *http.Request) {
 	events, unsubscribe := s.hub.Subscribe()
 	defer unsubscribe()
 
-	snap, _ := json.Marshal(map[string]any{"hosts": s.live.Snapshot(), "guests": s.guests.all(), "serverTime": s.now().Unix()})
+	snap, _ := json.Marshal(s.snapshot())
 	writeEvent(w, Event{Name: "snapshot", Data: snap})
 	flusher.Flush()
 

@@ -30,16 +30,18 @@ export function sparkPath(points: Point[], w: number, h: number): { line: string
 }
 
 /** A headline number with a sparkline of its recent history. */
-export function KpiTile({ label, value, unit, sub, color, points = [], loading }: Props) {
-  const spark = sparkPath(points, 240, 52);
+export function KpiTile({ label, value, unit, sub, color, points, loading }: Props) {
+  // Without points there is no chart area: the tile stays compact, and a
+  // grid row still stretches it to match its neighbours.
+  const spark = points ? sparkPath(points, 240, 52) : null;
   return (
-    <div className="card" style={{ padding: "18px 18px 0", display: "flex", flexDirection: "column", gap: 6, overflow: "hidden" }}>
+    <div className="card" style={{ padding: points ? "18px 18px 0" : 18, display: "flex", flexDirection: "column", gap: 6, overflow: "hidden" }}>
       <span style={{ fontSize: 13, color: "var(--text-secondary)", fontWeight: 500 }}>{label}</span>
       {loading ? (
         <div className="skeleton" style={{ height: 38, width: "60%" }} />
       ) : (
         <div style={{ display: "flex", alignItems: "baseline", gap: 6 }}>
-          <span className="num" style={{ fontSize: 32, fontWeight: 600, letterSpacing: "-0.03em" }}>
+          <span className="num kpi-value">
             {value}
           </span>
           {unit && (
@@ -50,14 +52,16 @@ export function KpiTile({ label, value, unit, sub, color, points = [], loading }
         </div>
       )}
       <span style={{ fontSize: 12, color: "var(--text-muted)", minHeight: 16 }}>{sub}</span>
-      <svg viewBox="0 0 240 56" preserveAspectRatio="none" aria-hidden="true" style={{ width: "calc(100% + 36px)", margin: "6px -18px 0", height: 56, display: "block" }}>
-        {spark && (
-          <>
-            <path d={spark.area} style={{ fill: color, opacity: 0.16 }} />
-            <path d={spark.line} vectorEffect="non-scaling-stroke" style={{ fill: "none", stroke: color, strokeWidth: 2, strokeLinejoin: "round" }} />
-          </>
-        )}
-      </svg>
+      {points && (
+        <svg viewBox="0 0 240 56" preserveAspectRatio="none" aria-hidden="true" style={{ width: "calc(100% + 36px)", margin: "6px -18px 0", height: 56, display: "block" }}>
+          {spark && (
+            <>
+              <path d={spark.area} style={{ fill: color, opacity: 0.16 }} />
+              <path d={spark.line} vectorEffect="non-scaling-stroke" style={{ fill: "none", stroke: color, strokeWidth: 2, strokeLinejoin: "round" }} />
+            </>
+          )}
+        </svg>
+      )}
     </div>
   );
 }

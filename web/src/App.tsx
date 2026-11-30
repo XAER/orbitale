@@ -4,14 +4,16 @@ import { AuthProvider } from "./auth";
 import { useLiveHosts, type HostSnapshot } from "./api";
 import { AlertIcon } from "./components/Icons";
 import { RangePicker, ThemeToggle } from "./components/Page";
-import { Sidebar } from "./components/Sidebar";
+import { Sidebar, type NavMeta } from "./components/Sidebar";
 import { I18nProvider, resolveLocale, useT } from "./i18n";
 import type { Lab } from "./lab";
 import { GuestDetail } from "./pages/GuestDetail";
 import { HostDetail } from "./pages/HostDetail";
 import { Integrations } from "./pages/Integrations";
 import { Hosts } from "./pages/Hosts";
-import { NotFound, Planned, SettingsPage } from "./pages/Misc";
+import { Containers } from "./pages/Containers";
+import { NotFound, SettingsPage } from "./pages/Misc";
+import { Services } from "./pages/Services";
 import { Network } from "./pages/Network";
 import { Overview } from "./pages/Overview";
 import { useRoute } from "./router";
@@ -50,7 +52,7 @@ function useHostColors(hosts: HostSnapshot[] | null, palette: string[]): Map<str
 function Shell({ settings, update, theme }: { settings: Settings; update: (p: Partial<Settings>) => void; theme: "dark" | "light" }) {
   const t = useT();
   const route = useRoute();
-  const { hosts, guests, status, serverOffset } = useLiveHosts();
+  const { hosts, guests, monitors, containers, dns, status, serverOffset } = useLiveHosts();
   const now = useNow(serverOffset);
   const palette = useCssColors(SERIES_VARS, theme);
   const colors = useHostColors(hosts, palette);
@@ -62,7 +64,13 @@ function Shell({ settings, update, theme }: { settings: Settings; update: (p: Pa
   const [dragWidth, setDragWidth] = useState<number | null>(null);
   const sidebarWidth = dragWidth ?? settings.sidebarWidth;
 
-  const lab: Lab = { hosts, guests, status, now, colors, palette, range: settings.range, setRange: (range) => update({ range }) };
+  const down = (monitors ?? []).filter((m) => m.status === "down").length;
+  const navMeta: Record<string, NavMeta | undefined> = {
+    "/hosts": list.length > 0 ? { text: String(list.length) } : undefined,
+    "/containers": containers?.length ? { text: String(containers.filter((c) => c.state === "running").length) } : undefined,
+    "/services": down > 0 ? { text: String(down), alert: t("overview.servicesDown", { count: down }) } : monitors?.length ? { text: String(monitors.length) } : undefined,
+  };
+  const lab: Lab = { hosts, guests, monitors, containers, dns, status, now, colors, palette, range: settings.range, setRange: (range) => update({ range }) };
   const actions = (
     <>
       <RangePicker value={settings.range} onChange={lab.setRange} />
@@ -88,8 +96,10 @@ function Shell({ settings, update, theme }: { settings: Settings; update: (p: Pa
       page = <Network lab={lab} actions={actions} />;
       break;
     case "containers":
+      page = <Containers lab={lab} />;
+      break;
     case "services":
-      page = <Planned which={route.page} />;
+      page = <Services lab={lab} actions={actions} />;
       break;
     case "integrations":
       page = <Integrations />;
@@ -124,7 +134,7 @@ function Shell({ settings, update, theme }: { settings: Settings; update: (p: Pa
       </a>
       <Sidebar
         route={route}
-        hostCount={list.length}
+        meta={navMeta}
         online={list.filter((h) => h.online).length}
         status={status}
         version={VERSION}

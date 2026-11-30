@@ -1,5 +1,6 @@
 import { useMemo, type ReactNode } from "react";
 import { combineByHost, useSeries } from "../api";
+import { DNSPanel } from "../components/DNSPanel";
 import { ChartCard, PageHeader, RES_LABEL } from "../components/Page";
 import { TimeChart, type ChartSeries } from "../components/TimeChart";
 import { bitrateText } from "../format";
@@ -30,6 +31,9 @@ export function Network({ lab, actions }: { lab: Lab; actions: ReactNode }) {
           <TimeChart series={txSeries} format={bitrateText} label={t("network.txByHost")} />
         </ChartCard>
       </div>
+      {(lab.dns ?? []).map((d) => (
+        <DNSPanel key={d.instance} dns={d} palette={lab.palette} />
+      ))}
       {list.length > 0 && (
         <section className="card table-wrap" aria-labelledby="h-net-now">
           <h2 id="h-net-now" className="section-title" style={{ padding: "16px 16px 4px" }}>

@@ -99,7 +99,8 @@ CREATE TABLE IF NOT EXISTS links (
   url        TEXT NOT NULL,
   icon_mime  TEXT NOT NULL DEFAULT '',
   icon       BLOB,
-  updated    INTEGER NOT NULL
+  updated    INTEGER NOT NULL,
+  size       TEXT NOT NULL DEFAULT 'm'
 );
 CREATE TABLE IF NOT EXISTS integrations (
   id         TEXT PRIMARY KEY,
@@ -131,7 +132,32 @@ func Open(path string) (*Store, error) {
 		db.Close()
 		return nil, fmt.Errorf("init schema: %w", err)
 	}
+	if err := migrate(db); err != nil {
+		db.Close()
+		return nil, fmt.Errorf("migrate schema: %w", err)
+	}
 	return &Store{db: db, seriesID: map[string]int64{}}, nil
+}
+
+// columns added after a table first shipped; CREATE TABLE IF NOT EXISTS
+// does not touch existing tables, so older databases get them here.
+var columns = []struct{ table, column, def string }{
+	{"links", "size", "TEXT NOT NULL DEFAULT 'm'"},
+}
+
+func migrate(db *sql.DB) error {
+	for _, c := range columns {
+		var n int
+		if err := db.QueryRow(`SELECT COUNT(*) FROM pragma_table_info(?) WHERE name = ?`, c.table, c.column).Scan(&n); err != nil {
+			return err
+		}
+		if n == 0 {
+			if _, err := db.Exec(`ALTER TABLE ` + c.table + ` ADD COLUMN ` + c.column + ` ` + c.def); err != nil {
+				return fmt.Errorf("add %s.%s: %w", c.table, c.column, err)
+			}
+		}
+	}
+	return nil
 }
 
 // Close closes the database.

@@ -34,7 +34,7 @@ interface Integration {
   settings: Record<string, unknown>;
   intervalSeconds: number;
   enabled: boolean;
-  status: { state: State; error?: string; fingerprint?: string; lastPoll?: number; lastSuccess?: number; hosts?: number; guests?: number; warnings?: string[] };
+  status: { state: State; error?: string; fingerprint?: string; lastPoll?: number; lastSuccess?: number; hosts?: number; guests?: number; monitors?: number; containers?: number; warnings?: string[] };
 }
 
 interface TestResponse {
@@ -96,7 +96,7 @@ function IntegrationCard({ item, typeName, onEdit, onChanged }: { item: Integrat
       </header>
       {item.status.state === "ok" && (
         <p className="muted" style={{ margin: 0, fontSize: 13 }}>
-          {t("integrations.lastRead", { hosts: item.status.hosts ?? 0, guests: item.status.guests ?? 0 })}
+          {lastRead(t, item.status)}
         </p>
       )}
       {item.status.state === "ok" &&
@@ -145,15 +145,20 @@ function IntegrationCard({ item, typeName, onEdit, onChanged }: { item: Integrat
   );
 }
 
+/** "Last read: 2 hosts, 14 VMs and containers", from whatever the type reports. */
+function lastRead(t: ReturnType<typeof useT>, st: Integration["status"]): string {
+  const parts: string[] = [];
+  for (const k of ["hosts", "guests", "monitors", "containers"] as const) {
+    const n = st[k] ?? 0;
+    if (n > 0) parts.push(t(`integrations.counts.${k}` as MessageKey, { count: n }));
+  }
+  return parts.length ? t("integrations.lastRead", { what: parts.join(", ") }) : t("integrations.lastReadOk");
+}
+
 // ---------- Wizard ----------
 
 /** Integrations designed but not built yet, shown in the catalog. */
-const PLANNED = [
-  { type: "portainer", name: "Portainer" },
-  { type: "adguard", name: "AdGuard Home" },
-  { type: "uptimekuma", name: "Uptime Kuma" },
-  { type: "synology", name: "Synology DSM" },
-];
+const PLANNED = [{ type: "synology", name: "Synology DSM" }];
 
 function TypeBadge({ name }: { name: string }) {
   return (
@@ -248,7 +253,7 @@ function Field({ type, f, value, onChange, saved, error }: { type: string; f: Fi
 function TestOutcome({ res, onTrust }: { res: TestResponse; onTrust: (fp: string) => void }) {
   const t = useT();
   if (res.ok && res.result) {
-    const order = ["nodes", "vms", "containers"];
+    const order = ["nodes", "vms", "environments", "containers", "monitors", "queries"];
     const counts = Object.entries(res.result.counts ?? {}).sort(([a], [b]) => (order.indexOf(a) + 1 || 99) - (order.indexOf(b) + 1 || 99));
     return (
       <div className="notice" data-tone="good" role="status">

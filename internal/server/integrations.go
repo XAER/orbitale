@@ -24,38 +24,107 @@ const (
 	testTimeout = 20 * time.Second
 )
 
-// guestState holds the latest guests per integration instance.
-type guestState struct {
+// perInstance holds the latest list each integration instance reported.
+type perInstance[T any] struct {
 	mu   sync.RWMutex
-	byID map[string][]integrations.Guest
+	byID map[string][]T
+	less func(a, b T) bool
 }
 
-func (g *guestState) set(instance string, gs []integrations.Guest) {
-	g.mu.Lock()
-	g.byID[instance] = gs
-	g.mu.Unlock()
+func newPerInstance[T any](less func(a, b T) bool) *perInstance[T] {
+	return &perInstance[T]{byID: map[string][]T{}, less: less}
 }
 
-func (g *guestState) drop(instance string) {
-	g.mu.Lock()
-	delete(g.byID, instance)
-	g.mu.Unlock()
+func (p *perInstance[T]) set(instance string, items []T) {
+	p.mu.Lock()
+	p.byID[instance] = items
+	p.mu.Unlock()
 }
 
-func (g *guestState) all() []integrations.Guest {
-	g.mu.RLock()
-	defer g.mu.RUnlock()
-	out := []integrations.Guest{}
-	for _, gs := range g.byID {
-		out = append(out, gs...)
+// drop forgets an instance and reports whether it had reported anything.
+func (p *perInstance[T]) drop(instance string) bool {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	_, ok := p.byID[instance]
+	delete(p.byID, instance)
+	return ok
+}
+
+func (p *perInstance[T]) all() []T {
+	p.mu.RLock()
+	defer p.mu.RUnlock()
+	out := []T{}
+	for _, items := range p.byID {
+		out = append(out, items...)
 	}
-	sort.Slice(out, func(i, j int) bool {
-		if out[i].Node != out[j].Node {
-			return out[i].Node < out[j].Node
-		}
-		return out[i].Name < out[j].Name
-	})
+	sort.SliceStable(out, func(i, j int) bool { return p.less(out[i], out[j]) })
 	return out
+}
+
+// liveState is everything integrations report besides hosts.
+type liveState struct {
+	guests     *perInstance[integrations.Guest]
+	monitors   *perInstance[integrations.Monitor]
+	containers *perInstance[integrations.Container]
+	dns        *perInstance[integrations.DNSStats]
+
+	mu    sync.RWMutex
+	names map[string]string // instance id -> display name
+}
+
+func newLiveState() *liveState {
+	return &liveState{
+		guests: newPerInstance(func(a, b integrations.Guest) bool {
+			if a.Node != b.Node {
+				return a.Node < b.Node
+			}
+			return a.Name < b.Name
+		}),
+		monitors: newPerInstance(func(a, b integrations.Monitor) bool {
+			return strings.ToLower(a.Name) < strings.ToLower(b.Name)
+		}),
+		containers: newPerInstance(func(a, b integrations.Container) bool {
+			if a.Environment != b.Environment {
+				return a.Environment < b.Environment
+			}
+			if a.Stack != b.Stack {
+				return a.Stack < b.Stack
+			}
+			return a.Name < b.Name
+		}),
+		dns:   newPerInstance(func(a, b integrations.DNSStats) bool { return a.Name < b.Name }),
+		names: map[string]string{},
+	}
+}
+
+func (l *liveState) setName(instance, name string) {
+	l.mu.Lock()
+	l.names[instance] = name
+	l.mu.Unlock()
+}
+
+func (l *liveState) name(instance string) string {
+	l.mu.RLock()
+	defer l.mu.RUnlock()
+	return l.names[instance]
+}
+
+// snapshot is what a client needs to draw every page.
+func (s *Server) snapshot() map[string]any {
+	return map[string]any{
+		"hosts":      s.live.Snapshot(),
+		"guests":     s.state.guests.all(),
+		"monitors":   s.state.monitors.all(),
+		"containers": s.state.containers.all(),
+		"dns":        s.state.dns.all(),
+		"serverTime": s.now().Unix(),
+	}
+}
+
+func (s *Server) publishList(name string, items any) {
+	if data, err := json.Marshal(map[string]any{name: items}); err == nil {
+		s.hub.Publish(Event{Name: name, Data: data})
+	}
 }
 
 // EnableAdmin turns on login, encrypted secrets and integrations, and starts
@@ -116,25 +185,55 @@ func (s *Server) ApplyResult(instance, typ string, res integrations.Result, at t
 		}
 	}
 	if res.Guests != nil {
-		s.guests.set(instance, res.Guests)
-		s.publishGuests()
+		s.state.guests.set(instance, res.Guests)
+		s.publishList("guests", s.state.guests.all())
+	}
+	if res.Monitors != nil {
+		s.state.monitors.set(instance, res.Monitors)
+		s.publishList("monitors", s.state.monitors.all())
+	}
+	if res.Containers != nil {
+		s.state.containers.set(instance, res.Containers)
+		s.publishList("containers", s.state.containers.all())
+	}
+	if res.DNS != nil {
+		d := *res.DNS
+		d.Name = s.state.name(instance)
+		s.state.dns.set(instance, []integrations.DNSStats{d})
+		s.publishList("dns", s.state.dns.all())
 	}
 }
 
 // Forget implements integrations.Sink.
 func (s *Server) Forget(instance string) {
-	s.guests.drop(instance)
-	s.publishGuests()
-}
-
-func (s *Server) publishGuests() {
-	if data, err := json.Marshal(map[string]any{"guests": s.guests.all()}); err == nil {
-		s.hub.Publish(Event{Name: "guests", Data: data})
+	if s.state.guests.drop(instance) {
+		s.publishList("guests", s.state.guests.all())
+	}
+	if s.state.monitors.drop(instance) {
+		s.publishList("monitors", s.state.monitors.all())
+	}
+	if s.state.containers.drop(instance) {
+		s.publishList("containers", s.state.containers.all())
+	}
+	if s.state.dns.drop(instance) {
+		s.publishList("dns", s.state.dns.all())
 	}
 }
 
 func (s *Server) handleGuests(w http.ResponseWriter, _ *http.Request) {
-	writeJSON(w, map[string]any{"guests": s.guests.all()})
+	writeJSON(w, map[string]any{"guests": s.state.guests.all()})
+}
+
+func (s *Server) handleMonitors(w http.ResponseWriter, _ *http.Request) {
+	writeJSON(w, map[string]any{"monitors": s.state.monitors.all()})
+}
+
+func (s *Server) handleContainers(w http.ResponseWriter, _ *http.Request) {
+	writeJSON(w, map[string]any{"containers": s.state.containers.all()})
+}
+
+func (s *Server) handleDNS(w http.ResponseWriter, _ *http.Request) {
+	writeJSON(w, map[string]any{"dns": s.state.dns.all()})
 }
 
 // openSettings decrypts secret fields for use by an instance.
@@ -159,6 +258,7 @@ func (s *Server) openSettings(def integrations.Definition, stored map[string]any
 }
 
 func (s *Server) startIntegration(in store.Integration) {
+	s.state.setName(in.ID, in.Name)
 	def, ok := integrations.Lookup(in.Type)
 	if !ok {
 		s.mgr.Fail(in.ID, errors.New("unknown integration type "+in.Type))

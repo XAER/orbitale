@@ -1,32 +1,11 @@
 import type { ReactNode } from "react";
 import { RANGES, type RangeKey } from "../api";
-import { BoxIcon, CheckCircleIcon } from "../components/Icons";
 import type { Appearance } from "../appearance";
 import { AppearanceEditor } from "../components/AppearanceEditor";
 import { PageHeader } from "../components/Page";
 import { LOCALES, browserLocale, useT } from "../i18n";
 import { Link } from "../router";
 import type { Settings as SettingsT, ThemePref } from "../settings";
-
-const PLANNED = {
-  containers: <BoxIcon size={28} />,
-  services: <CheckCircleIcon size={28} />,
-} as const;
-
-/** Honest placeholder for sections that are designed but not built yet. */
-export function Planned({ which }: { which: keyof typeof PLANNED }) {
-  const t = useT();
-  return (
-    <>
-      <PageHeader title={t(`planned.${which}.title`)} />
-      <section className="card" style={{ padding: 28, display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 14, maxWidth: 640 }}>
-        <span style={{ color: "var(--accent)", display: "inline-flex" }}>{PLANNED[which]}</span>
-        <span className="badge">{t("planned.badge")}</span>
-        <p style={{ margin: 0, color: "var(--text-secondary)", lineHeight: 1.6 }}>{t(`planned.${which}.body`)}</p>
-      </section>
-    </>
-  );
-}
 
 export function SettingsPage({ settings, update, version, appearance, setAppearance }: { settings: SettingsT; update: (p: Partial<SettingsT>) => void; version: string; appearance: Appearance; setAppearance: (a: Appearance) => void }) {
   const t = useT();

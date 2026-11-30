@@ -5,12 +5,24 @@ runs the server, the time-series storage and the UI; a small agent on each
 host pushes CPU, memory, disk, network and temperature data every 10 seconds.
 No Prometheus, Grafana or InfluxDB to set up first.
 
-> Status: early development (v0.1). Overview, hosts, host detail and network
-> pages work with live metrics; integrations (Proxmox first), quick links and
-> theming are next.
+> Status: early development (v0.1). Overview, hosts, containers, services and
+> network pages work with live data; quick links and the lab's look are
+> editable from the UI. Synology is the next integration.
 
 The UI is available in English and Italian and follows the browser language;
 adding a language is one file, see [CONTRIBUTING.md](CONTRIBUTING.md#translations).
+
+## Integrations
+
+Set up from **Integrations** in the UI (admin login); credentials are stored
+encrypted and every integration only reads.
+
+| Service | What it adds | Credentials |
+| --- | --- | --- |
+| Proxmox VE | Nodes as hosts, VMs and LXC containers | API token with `PVEAuditor` on `/` |
+| Portainer | **Containers** page: every Docker environment, by stack, with CPU and memory | Access token |
+| Uptime Kuma | **Services** page: monitor status, response time history, certificates | API key (reads `/metrics`) |
+| AdGuard Home | DNS panel on **Network**, blocked share on the overview | Web UI username and password |
 
 ## How it works
 

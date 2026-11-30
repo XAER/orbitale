@@ -15,7 +15,10 @@ import (
 
 	"github.com/XAER/orbitale/internal/auth"
 	"github.com/XAER/orbitale/internal/config"
-	_ "github.com/XAER/orbitale/internal/integrations/proxmox" // registers the Proxmox VE integration
+	_ "github.com/XAER/orbitale/internal/integrations/adguard"    // registers AdGuard Home
+	_ "github.com/XAER/orbitale/internal/integrations/portainer"  // registers Portainer
+	_ "github.com/XAER/orbitale/internal/integrations/proxmox"    // registers Proxmox VE
+	_ "github.com/XAER/orbitale/internal/integrations/uptimekuma" // registers Uptime Kuma
 	"github.com/XAER/orbitale/internal/secrets"
 	"github.com/XAER/orbitale/internal/server"
 	"github.com/XAER/orbitale/internal/store"

@@ -7,8 +7,10 @@ import { ChartCard, PageHeader, RES_LABEL } from "../components/Page";
 import { TimeChart, type ChartSeries } from "../components/TimeChart";
 import { bitrate, bitrateText, bytes, bytesText, percent } from "../format";
 import { AlertIcon } from "../components/Icons";
+import { decimal } from "../format";
 import { useDuration, useT } from "../i18n";
 import type { Lab } from "../lab";
+import { Link } from "../router";
 
 export function toChartSeries(res: SeriesResponse | null, colors: Map<string, string>): ChartSeries[] {
   if (!res) return [];
@@ -44,6 +46,10 @@ export function Overview({ lab, actions }: { lab: Lab; actions: ReactNode }) {
   const { hosts, guests, colors, palette, range, now } = lab;
   const guestList = guests ?? [];
   const guestsUp = guestList.filter((g) => g.status === "running").length;
+  const monitors = lab.monitors ?? [];
+  const servicesDown = monitors.filter((m) => m.status === "down").length;
+  const containers = lab.containers ?? [];
+  const dns = lab.dns?.[0];
   const cpu = useSeries("cpu_usage_percent", range);
   const mem = useSeries("mem_used_percent", range);
   const net = useSeries("net_rx_bits_per_sec", range);
@@ -72,6 +78,7 @@ export function Overview({ lab, actions }: { lab: Lab; actions: ReactNode }) {
         {actions}
       </PageHeader>
       {offline.length > 0 && <OfflineBanners lab={lab} />}
+      <ServicesDownBanner lab={lab} />
       <QuickLinks />
       {!loading && list.length === 0 ? (
         <EmptyState />
@@ -84,6 +91,35 @@ export function Overview({ lab, actions }: { lab: Lab; actions: ReactNode }) {
             <KpiTile label={t("overview.hostsOnline")} value={`${online.length}/${list.length}`} sub={offline.length ? offline.map((h) => h.name).join(", ") : t("status.online")} color={palette[5] ?? ""} loading={loading} />
             {guestList.length > 0 && (
               <KpiTile label={t("overview.guestsRunning")} value={`${guestsUp}/${guestList.length}`} sub={t("overview.guestsSub", { vms: guestList.filter((g) => g.kind === "vm").length, lxc: guestList.filter((g) => g.kind === "lxc").length })} color={palette[3] ?? ""} loading={loading} />
+            )}
+            {monitors.length > 0 && (
+              <KpiTile
+                label={t("overview.servicesUp")}
+                value={`${monitors.filter((m) => m.status === "up").length}/${monitors.length}`}
+                sub={servicesDown ? t("overview.servicesDown", { count: servicesDown }) : t("overview.servicesAllUp")}
+                color={palette[4] ?? ""}
+                loading={loading}
+              />
+            )}
+            {containers.length > 0 && (
+              <KpiTile
+                label={t("overview.containersRunning")}
+                value={`${containers.filter((c) => c.state === "running").length}/${containers.length}`}
+                sub={t("overview.containersSub", { count: new Set(containers.map((c) => c.environment)).size })}
+                color={palette[6] ?? ""}
+                loading={loading}
+              />
+            )}
+            {dns && (
+              <KpiTile
+                label={t("overview.dnsBlocked")}
+                value={decimal(dns.queries > 0 ? (dns.blocked / dns.queries) * 100 : 0, 1)}
+                unit="%"
+                sub={t("overview.dnsBlockedSub", { queries: decimal(dns.queries, 0) })}
+                color={palette[7] ?? ""}
+                points={(dns.hourlyBlocked ?? []).map((v, i) => ({ t: i, v, min: v, max: v }))}
+                loading={loading}
+              />
             )}
           </section>
 
@@ -109,6 +145,24 @@ export function Overview({ lab, actions }: { lab: Lab; actions: ReactNode }) {
         </>
       )}
     </>
+  );
+}
+
+/** One banner for every monitor that is down, linking to the Services page. */
+export function ServicesDownBanner({ lab }: { lab: Lab }) {
+  const t = useT();
+  const down = (lab.monitors ?? []).filter((m) => m.status === "down");
+  if (down.length === 0) return null;
+  return (
+    <div role="alert" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 12, padding: "12px 16px", borderRadius: 12, background: "rgb(220 60 61 / .10)", border: "1px solid rgb(220 60 61 / .35)" }}>
+      <span style={{ color: "var(--status-critical-ink)", display: "inline-flex" }}>
+        <AlertIcon />
+      </span>
+      <strong style={{ fontSize: 14 }}>{t("overview.servicesDownBanner", { count: down.length, names: down.map((m) => m.name).join(", ") })}</strong>
+      <Link href="/services" className="row-link" style={{ fontSize: 13 }}>
+        {t("services.title")}
+      </Link>
+    </div>
   );
 }
 

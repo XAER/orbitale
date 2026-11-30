@@ -11,7 +11,11 @@ export interface QuickLink {
   url: string;
   hasIcon: boolean;
   iconUrl?: string;
+  size?: LinkSize;
 }
+
+export type LinkSize = "s" | "m" | "l";
+const SIZES: LinkSize[] = ["s", "m", "l"];
 
 /** Loads the quick links and follows changes made on other screens. */
 function useLinks(): [QuickLink[] | null, string | null, (l: QuickLink[]) => void, () => Promise<void>] {
@@ -68,6 +72,7 @@ function LinkDialog({ link, onClose, onSaved }: { link: QuickLink | null; onClos
   const [title, setTitle] = useState(link?.title ?? "");
   const [url, setUrl] = useState(link?.url ?? "");
   const [source, setSource] = useState<IconSource>(link ? "keep" : "auto");
+  const [size, setSize] = useState<LinkSize>(link?.size ?? "m");
   const [name, setName] = useState("");
   const [upload, setUpload] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -96,7 +101,7 @@ function LinkDialog({ link, onClose, onSaved }: { link: QuickLink | null; onClos
     setError(null);
     setField(undefined);
     try {
-      const body = { title, url, icon: { source, name, data: upload ?? "" } };
+      const body = { title, url, size, icon: { source, name, data: upload ?? "" } };
       const res = link ? await api<{ iconError?: string }>("PUT", `/api/v1/links/${encodeURIComponent(link.id)}`, body) : await api<{ iconError?: string }>("POST", "/api/v1/links", body);
       onSaved(res.iconError);
     } catch (err) {
@@ -141,6 +146,19 @@ function LinkDialog({ link, onClose, onSaved }: { link: QuickLink | null; onClos
             aria-invalid={field === "title" || undefined}
           />
           <small id="link-title-help">{t("links.titleHelp")}</small>
+        </div>
+        <div className="stack">
+          <span id="link-size-label" style={{ fontWeight: 500 }}>
+            {t("links.size")}
+          </span>
+          <div role="radiogroup" aria-labelledby="link-size-label" aria-describedby="link-size-help" className="segmented" style={{ justifySelf: "start", alignSelf: "flex-start" }}>
+            {SIZES.map((v) => (
+              <button key={v} type="button" role="radio" aria-checked={size === v} aria-pressed={size === v} onClick={() => setSize(v)}>
+                {t(`links.sizes.${v}`)}
+              </button>
+            ))}
+          </div>
+          <small id="link-size-help">{t("links.sizeHelp")}</small>
         </div>
         <fieldset className="stack" style={{ border: 0, padding: 0, margin: 0 }}>
           <legend style={{ fontWeight: 500, marginBottom: 6 }}>{t("links.icon")}</legend>
@@ -237,6 +255,16 @@ export function QuickLinks() {
     );
     setDragId(null);
   };
+  const resize = async (l: QuickLink, size: LinkSize) => {
+    const prev = links;
+    setLinks((links ?? []).map((x) => (x.id === l.id ? { ...x, size } : x)));
+    try {
+      await api("PUT", `/api/v1/links/${encodeURIComponent(l.id)}`, { title: l.title, url: l.url, size, icon: { source: "keep" } });
+    } catch (err) {
+      if (prev) setLinks(prev);
+      setNotice(errorText(err));
+    }
+  };
   const remove = async (id: string) => {
     try {
       await api("DELETE", `/api/v1/links/${encodeURIComponent(id)}`);
@@ -304,6 +332,7 @@ export function QuickLinks() {
                 onDragOver={(e) => editing && e.preventDefault()}
                 onDrop={(e) => onDrop(e, l.id)}
                 data-dragging={dragId === l.id || undefined}
+                data-size={l.size ?? "m"}
               >
                 {editing ? (
                   <div className="link-tile" data-edit>
@@ -324,6 +353,13 @@ export function QuickLinks() {
                       </span>
                     ) : (
                       <span className="link-actions">
+                        <select className="size-select" value={l.size ?? "m"} onChange={(e) => void resize(l, e.target.value as LinkSize)} aria-label={t("links.sizeOne", { name: l.title })} title={t("links.sizeOne", { name: l.title })}>
+                          {SIZES.map((v) => (
+                            <option key={v} value={v}>
+                              {t(`links.sizes.${v}`)}
+                            </option>
+                          ))}
+                        </select>
                         <button
                           type="button"
                           className="icon-btn"
@@ -366,11 +402,11 @@ export function QuickLinks() {
                     )}
                   </div>
                 ) : (
-                  <a className="link-tile" href={l.url} target="_blank" rel="noopener noreferrer">
+                  <a className="link-tile" href={l.url} target="_blank" rel="noopener noreferrer" title={l.size === "s" ? `${l.title} · ${hostOf(l.url)}` : undefined}>
                     <LinkIcon link={l} />
                     <span className="link-text">
                       <strong>{l.title}</strong>
-                      <span>{hostOf(l.url)}</span>
+                      {l.size !== "s" && <span>{hostOf(l.url)}</span>}
                     </span>
                     <span className="visually-hidden">{t("links.newTab")}</span>
                   </a>

@@ -1,0 +1,62 @@
+package server
+
+import (
+	"net/http"
+	"testing"
+	"time"
+
+	"github.com/XAER/orbitale/internal/integrations"
+	"github.com/XAER/orbitale/internal/metrics"
+)
+
+func TestMonitorsContainersDNS(t *testing.T) {
+	srv, ts := newTestServer(t)
+	srv.state.setName("ag", "AdGuard casa")
+	up := 12.0
+	now := time.Now()
+	srv.ApplyResult("uk", "uptimekuma", integrations.Result{
+		Monitors: []integrations.Monitor{{ID: "uk/b", Name: "beta", Status: "down"}, {ID: "uk/a", Name: "Alpha", Status: "up", ResponseMs: &up}},
+		Samples: []integrations.HostSamples{{Host: integrations.MonitorHost, Samples: []metrics.Sample{
+			{Metric: "monitor_up", Labels: map[string]string{"monitor": "uk/a"}, Value: 1},
+		}}},
+	}, now)
+	srv.ApplyResult("pt", "portainer", integrations.Result{Containers: []integrations.Container{{ID: "pt/1/x", Name: "x", Environment: "e"}}}, now)
+	srv.ApplyResult("ag", "adguard", integrations.Result{DNS: &integrations.DNSStats{Instance: "ag", Queries: 10}}, now)
+
+	c := &client{t: t, base: ts.URL, http: http.DefaultClient}
+	_, body := c.do("GET", "/api/v1/hosts", nil, "")
+	mons := body["monitors"].([]any)
+	if len(mons) != 2 || mons[0].(map[string]any)["name"] != "Alpha" {
+		t.Fatalf("monitors sorted by name: %v", mons)
+	}
+	if n := len(body["containers"].([]any)); n != 1 {
+		t.Fatalf("containers: %d", n)
+	}
+	dns := body["dns"].([]any)
+	if len(dns) != 1 || dns[0].(map[string]any)["name"] != "AdGuard casa" {
+		t.Fatalf("dns gets the integration name: %v", dns)
+	}
+	// Monitor history lives under the pseudo-host and is not a machine.
+	_, series := c.do("GET", "/api/v1/series?metric=monitor_up&range=1h&host="+integrations.MonitorHost, nil, "")
+	if s := series["series"].([]any); len(s) != 1 {
+		t.Fatalf("monitor series: %v", series)
+	}
+	if hosts := body["hosts"].([]any); len(hosts) != 0 {
+		t.Fatalf("monitors must not create hosts: %v", hosts)
+	}
+
+	srv.Forget("uk")
+	srv.Forget("ag")
+	_, body = c.do("GET", "/api/v1/monitors", nil, "")
+	if n := len(body["monitors"].([]any)); n != 0 {
+		t.Fatalf("forget monitors: %d", n)
+	}
+	_, body = c.do("GET", "/api/v1/dns", nil, "")
+	if n := len(body["dns"].([]any)); n != 0 {
+		t.Fatalf("forget dns: %d", n)
+	}
+	_, body = c.do("GET", "/api/v1/containers", nil, "")
+	if n := len(body["containers"].([]any)); n != 1 {
+		t.Fatalf("other instances stay: %d", n)
+	}
+}

@@ -94,9 +94,86 @@ type Result struct {
 	Guests []Guest
 	// Samples are extra series, stored under their Host.
 	Samples []HostSamples
+	// Monitors replaces the availability checks reported by this instance
+	// (nil means the type does not report monitors).
+	Monitors []Monitor
+	// Containers replaces the Docker containers reported by this instance.
+	Containers []Container
+	// DNS is the latest DNS filter summary, if the type reports one.
+	DNS *DNSStats
 	// Warnings are partial failures (e.g. one node unreadable) shown on the
 	// instance's status without failing the whole poll.
 	Warnings []string
+}
+
+// MonitorHost is the pseudo-host that monitor series are stored under, so
+// they never show up as machines.
+const MonitorHost = "@monitors"
+
+// Monitor is an availability check of an app or service.
+type Monitor struct {
+	// ID is unique across Orbitale: "<instance>/<native id>".
+	ID     string `json:"id"`
+	Name   string `json:"name"`
+	Type   string `json:"type"`   // "http", "ping", "port", "dns", ...
+	Target string `json:"target"` // URL or host[:port], may be empty
+	// Status is "up", "down", "pending" or "maintenance".
+	Status     string   `json:"status"`
+	ResponseMs *float64 `json:"responseMs,omitempty"`
+	// CertDays is the days left on the TLS certificate, for HTTPS checks.
+	CertDays  *float64 `json:"certDays,omitempty"`
+	CertValid *bool    `json:"certValid,omitempty"`
+	Source    string   `json:"source"`
+	Instance  string   `json:"instance"`
+}
+
+// Container is a Docker container on some environment.
+type Container struct {
+	// ID is unique across Orbitale: "<instance>/<environment id>/<short id>".
+	ID          string `json:"id"`
+	Name        string `json:"name"`
+	Image       string `json:"image"`
+	State       string `json:"state"`  // "running", "exited", "paused", "restarting", ...
+	Status      string `json:"status"` // Docker's text, e.g. "Up 3 hours (healthy)"
+	Health      string `json:"health,omitempty"`
+	Stack       string `json:"stack,omitempty"`
+	Environment string `json:"environment"`
+	Created     int64  `json:"created"`
+
+	CPUPercent    *float64 `json:"cpuPercent,omitempty"`
+	MemUsedBytes  *float64 `json:"memUsedBytes,omitempty"`
+	MemLimitBytes *float64 `json:"memLimitBytes,omitempty"`
+
+	Source   string `json:"source"`
+	Instance string `json:"instance"`
+}
+
+// DNSStats summarises a DNS filter such as AdGuard Home.
+type DNSStats struct {
+	Instance   string `json:"instance"`
+	Name       string `json:"name"`
+	Source     string `json:"source"`
+	Version    string `json:"version,omitempty"`
+	Protection bool   `json:"protection"`
+	// Queries and Blocked over the last 24 hours.
+	Queries float64 `json:"queries"`
+	Blocked float64 `json:"blocked"`
+	AvgMs   float64 `json:"avgMs"`
+	// Hourly counts for the last 24 hours, oldest first.
+	HourlyQueries []float64 `json:"hourlyQueries"`
+	HourlyBlocked []float64 `json:"hourlyBlocked"`
+	// Top lists cover the filter's whole statistics period (PeriodHours).
+	PeriodHours int        `json:"periodHours"`
+	TopBlocked  []TopEntry `json:"topBlocked"`
+	TopQueried  []TopEntry `json:"topQueried"`
+	TopClients  []TopEntry `json:"topClients"`
+	Updated     int64      `json:"updated"`
+}
+
+// TopEntry is one row of a ranking.
+type TopEntry struct {
+	Name  string  `json:"name"`
+	Count float64 `json:"count"`
 }
 
 // HostBatch is a host and its current samples.

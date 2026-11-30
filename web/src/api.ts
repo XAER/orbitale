@@ -37,6 +37,73 @@ export interface Guest {
   tags?: string[];
 }
 
+/** An availability check from an integration such as Uptime Kuma. */
+export interface Monitor {
+  id: string;
+  name: string;
+  type: string;
+  target: string;
+  status: "up" | "down" | "pending" | "maintenance" | string;
+  responseMs?: number;
+  certDays?: number;
+  certValid?: boolean;
+  source: string;
+  instance: string;
+}
+
+/** A Docker container from an integration such as Portainer. */
+export interface Container {
+  id: string;
+  name: string;
+  image: string;
+  state: string;
+  status: string;
+  health?: "healthy" | "unhealthy" | "starting" | string;
+  stack?: string;
+  environment: string;
+  created: number;
+  cpuPercent?: number;
+  memUsedBytes?: number;
+  memLimitBytes?: number;
+  source: string;
+  instance: string;
+}
+
+export interface TopEntry {
+  name: string;
+  count: number;
+}
+
+/** DNS filter summary from an integration such as AdGuard Home. */
+export interface DNSStats {
+  instance: string;
+  name: string;
+  source: string;
+  version?: string;
+  protection: boolean;
+  queries: number;
+  blocked: number;
+  avgMs: number;
+  hourlyQueries: number[] | null;
+  hourlyBlocked: number[] | null;
+  periodHours: number;
+  topBlocked: TopEntry[];
+  topQueried: TopEntry[];
+  topClients: TopEntry[];
+  updated: number;
+}
+
+/** Everything the server streams; null until the first snapshot. */
+export interface LiveData {
+  hosts: HostSnapshot[] | null;
+  guests: Guest[] | null;
+  monitors: Monitor[] | null;
+  containers: Container[] | null;
+  dns: DNSStats[] | null;
+  status: StreamStatus;
+  serverOffset: number;
+}
+
 export interface Disk {
   mount: string;
   usedBytes: number;
@@ -105,9 +172,12 @@ export type StreamStatus = "connecting" | "live" | "reconnecting";
  * snapshot; later events update one host. EventSource reconnects on its own,
  * and every reconnect starts with a fresh snapshot.
  */
-export function useLiveHosts(): { hosts: HostSnapshot[] | null; guests: Guest[] | null; status: StreamStatus; serverOffset: number } {
+export function useLiveHosts(): LiveData {
   const [hosts, setHosts] = useState<HostSnapshot[] | null>(null);
   const [guests, setGuests] = useState<Guest[] | null>(null);
+  const [monitors, setMonitors] = useState<Monitor[] | null>(null);
+  const [containers, setContainers] = useState<Container[] | null>(null);
+  const [dns, setDNS] = useState<DNSStats[] | null>(null);
   const [status, setStatus] = useState<StreamStatus>("connecting");
   const [serverOffset, setServerOffset] = useState(0);
   const map = useRef(new Map<string, HostSnapshot>());
@@ -117,9 +187,12 @@ export function useLiveHosts(): { hosts: HostSnapshot[] | null; guests: Guest[] 
     const publish = () => setHosts([...map.current.values()].sort((a, b) => a.name.localeCompare(b.name)));
 
     es.addEventListener("snapshot", (e) => {
-      const data = JSON.parse((e as MessageEvent<string>).data) as { hosts: HostSnapshot[]; guests?: Guest[]; serverTime: number };
+      const data = JSON.parse((e as MessageEvent<string>).data) as { hosts: HostSnapshot[]; guests?: Guest[]; monitors?: Monitor[]; containers?: Container[]; dns?: DNSStats[]; serverTime: number };
       map.current = new Map(data.hosts.map((h) => [h.name, h]));
       setGuests(data.guests ?? []);
+      setMonitors(data.monitors ?? []);
+      setContainers(data.containers ?? []);
+      setDNS(data.dns ?? []);
       setServerOffset(data.serverTime - Date.now() / 1000);
       setStatus("live");
       publish();
@@ -131,6 +204,15 @@ export function useLiveHosts(): { hosts: HostSnapshot[] | null; guests: Guest[] 
     });
     es.addEventListener("guests", (e) => {
       setGuests((JSON.parse((e as MessageEvent<string>).data) as { guests: Guest[] }).guests);
+    });
+    es.addEventListener("monitors", (e) => {
+      setMonitors((JSON.parse((e as MessageEvent<string>).data) as { monitors: Monitor[] }).monitors);
+    });
+    es.addEventListener("containers", (e) => {
+      setContainers((JSON.parse((e as MessageEvent<string>).data) as { containers: Container[] }).containers);
+    });
+    es.addEventListener("dns", (e) => {
+      setDNS((JSON.parse((e as MessageEvent<string>).data) as { dns: DNSStats[] }).dns);
     });
     es.addEventListener("integration", () => {
       window.dispatchEvent(new Event("orbitale:integration"));
@@ -162,7 +244,7 @@ export function useLiveHosts(): { hosts: HostSnapshot[] | null; guests: Guest[] 
     return () => window.clearInterval(id);
   }, [serverOffset]);
 
-  return { hosts, guests, status, serverOffset };
+  return { hosts, guests, monitors, containers, dns, status, serverOffset };
 }
 
 /** Polls a metric for a range, refreshing at a rate that fits the range. */

@@ -80,7 +80,9 @@ func (s *Server) handleLinkIcon(w http.ResponseWriter, r *http.Request) {
 type linkInput struct {
 	Title string `json:"title"`
 	URL   string `json:"url"`
-	Icon  struct {
+	// Size is "s", "m" (default) or "l".
+	Size string `json:"size"`
+	Icon struct {
 		// Source is auto (the site's favicon), dashboard (by Name), upload
 		// (Data as a data: URL), none, or keep (update only).
 		Source string `json:"source"`
@@ -123,6 +125,11 @@ func (s *Server) resolveIcon(ctx context.Context, in linkInput, target string) (
 }
 
 func cleanLink(in linkInput) (title, target string, err error) {
+	switch in.Size {
+	case "", "s", "m", "l":
+	default:
+		return "", "", &integrations.FieldError{Field: "size", Reason: "must be s, m or l"}
+	}
 	target = strings.TrimSpace(in.URL)
 	if target != "" && !strings.Contains(target, "://") {
 		target = "http://" + target
@@ -168,7 +175,7 @@ func (s *Server) handleLinkSave(w http.ResponseWriter, r *http.Request) {
 		// A missing icon never blocks saving: the UI shows a letter instead.
 		icon = store.IconUpdate{Keep: !creating && in.Icon.Source == "auto"}
 	}
-	l := store.Link{ID: id, Title: title, URL: target, Updated: s.now().UnixMilli()}
+	l := store.Link{ID: id, Title: title, URL: target, Size: in.Size, Updated: s.now().UnixMilli()}
 	if err := s.store.SaveLink(r.Context(), l, icon); err != nil {
 		s.log.Error("save link", "err", err)
 		httpError(w, http.StatusInternalServerError, "could not save")

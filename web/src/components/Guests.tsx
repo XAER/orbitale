@@ -4,7 +4,7 @@ import { bytesText, percent } from "../format";
 import { useDuration, useT, type MessageKey } from "../i18n";
 import { guestHref, Link } from "../router";
 import { BoxIcon, ServerIcon } from "./Icons";
-import { sparkPath } from "./KpiTile";
+import { Spark } from "./Spark";
 
 /** "running" / "stopped" / "paused", with a fallback for other states. */
 export function GuestStatus({ status }: { status: string }) {
@@ -26,15 +26,6 @@ export function GuestKind({ kind }: { kind: string }) {
       {kind === "lxc" ? <BoxIcon size={14} /> : <ServerIcon size={14} />}
       {kind === "lxc" ? t("guests.kind.lxc") : kind === "vm" ? t("guests.kind.vm") : kind}
     </span>
-  );
-}
-
-function Spark({ points, color, label }: { points: Point[]; color: string; label: string }) {
-  const p = sparkPath(points, 96, 24);
-  return (
-    <svg viewBox="0 0 96 28" width="96" height="28" role="img" aria-label={label} style={{ display: "block" }}>
-      {p && <path d={p.line} vectorEffect="non-scaling-stroke" style={{ fill: "none", stroke: color, strokeWidth: 1.5, strokeLinejoin: "round" }} />}
-    </svg>
   );
 }
 

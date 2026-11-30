@@ -1,10 +1,16 @@
-import type { Guest, HostSnapshot, RangeKey, StreamStatus } from "./api";
+import type { Container, DNSStats, Guest, HostSnapshot, Monitor, RangeKey, StreamStatus } from "./api";
 
 /** Live state shared by every page. */
 export interface Lab {
   hosts: HostSnapshot[] | null;
   /** VMs and containers from integrations; null until the first snapshot. */
   guests: Guest[] | null;
+  /** Availability checks (Uptime Kuma). */
+  monitors: Monitor[] | null;
+  /** Docker containers (Portainer). */
+  containers: Container[] | null;
+  /** DNS filters (AdGuard Home). */
+  dns: DNSStats[] | null;
   status: StreamStatus;
   /** Current server time in seconds. */
   now: number;

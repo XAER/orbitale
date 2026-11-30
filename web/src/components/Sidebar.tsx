@@ -16,26 +16,40 @@ interface Item {
 const MAIN: Item[] = [
   { href: "/", label: "nav.overview", icon: <GridIcon />, pages: ["overview"] },
   { href: "/hosts", label: "nav.hosts", icon: <ServerIcon />, pages: ["hosts", "host", "guest"] },
-  { href: "/containers", label: "nav.containers", icon: <BoxIcon />, pages: ["containers"], planned: true },
-  { href: "/services", label: "nav.services", icon: <CheckCircleIcon />, pages: ["services"], planned: true },
+  { href: "/containers", label: "nav.containers", icon: <BoxIcon />, pages: ["containers"] },
+  { href: "/services", label: "nav.services", icon: <CheckCircleIcon />, pages: ["services"] },
   { href: "/network", label: "nav.network", icon: <PulseIcon />, pages: ["network"] },
   { href: "/integrations", label: "nav.integrations", icon: <PlugIcon />, pages: ["integrations"] },
 ];
 
 const SETTINGS: Item = { href: "/settings", label: "nav.settings", icon: <SettingsIcon />, pages: ["settings"] };
 
-function NavLink({ item, route, meta }: { item: Item; route: Route; meta?: string }) {
+/** A count next to a nav item; alert ones are red and keep a dot when collapsed. */
+export interface NavMeta {
+  text: string;
+  /** Screen reader text for an alert, e.g. "2 down". */
+  alert?: string;
+}
+
+function NavLink({ item, route, meta }: { item: Item; route: Route; meta?: NavMeta }) {
   const t = useT();
   const label = t(item.label);
   const current = item.pages.includes(route.page);
   return (
     <li>
-      <Link href={item.href} className="nav-item" aria-current={current ? "page" : undefined} title={item.planned ? `${label} · ${t("nav.planned")}` : label}>
+      <Link href={item.href} className="nav-item" data-alert={meta?.alert ? true : undefined} aria-current={current ? "page" : undefined} title={item.planned ? `${label} · ${t("nav.planned")}` : meta?.alert ? `${label} · ${meta.alert}` : label}>
         <span className="nav-icon" aria-hidden="true">
           {item.icon}
         </span>
         <span className="nav-label">{label}</span>
-        {meta ? <span className="nav-meta num">{meta}</span> : item.planned ? <span className="nav-dot" aria-hidden="true" /> : null}
+        {meta ? (
+          <span className="nav-meta num" data-tone={meta.alert ? "critical" : undefined}>
+            <span aria-hidden={meta.alert ? true : undefined}>{meta.text}</span>
+            {meta.alert && <span className="visually-hidden">{meta.alert}</span>}
+          </span>
+        ) : item.planned ? (
+          <span className="nav-dot" aria-hidden="true" />
+        ) : null}
         {item.planned && <span className="visually-hidden">({t("nav.planned")})</span>}
       </Link>
     </li>
@@ -95,7 +109,7 @@ function ResizeHandle({ width, onResize, onCollapse }: { width: number; onResize
 
 export function Sidebar({
   route,
-  hostCount,
+  meta,
   online,
   status,
   version,
@@ -106,7 +120,8 @@ export function Sidebar({
   onCollapsedChange,
 }: {
   route: Route;
-  hostCount: number;
+  /** Counts shown next to nav items, keyed by href. */
+  meta: Record<string, NavMeta | undefined>;
   online: number;
   status: StreamStatus;
   version: string;
@@ -129,7 +144,7 @@ export function Sidebar({
       <nav aria-label={t("app.mainNav")}>
         <ul className="nav-list">
           {MAIN.map((item) => (
-            <NavLink key={item.href} item={item} route={route} meta={item.href === "/hosts" && hostCount > 0 ? String(hostCount) : undefined} />
+            <NavLink key={item.href} item={item} route={route} meta={meta[item.href]} />
           ))}
         </ul>
       </nav>

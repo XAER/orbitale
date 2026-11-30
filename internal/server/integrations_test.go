@@ -138,7 +138,7 @@ func TestAdminAndIntegrationsFlow(t *testing.T) {
 
 	// The poller ran: host and guest are visible without login.
 	deadline := time.Now().Add(2 * time.Second)
-	for len(srv.guests.all()) == 0 && time.Now().Before(deadline) {
+	for len(srv.state.guests.all()) == 0 && time.Now().Before(deadline) {
 		time.Sleep(10 * time.Millisecond)
 	}
 	anon := &client{t: t, base: ts.URL, http: http.DefaultClient}
@@ -174,7 +174,7 @@ func TestAdminAndIntegrationsFlow(t *testing.T) {
 	if code, _ := c.do("DELETE", "/api/v1/integrations/"+id, nil, ""); code != 204 {
 		t.Fatalf("delete %d", code)
 	}
-	if len(srv.guests.all()) != 0 {
+	if len(srv.state.guests.all()) != 0 {
 		t.Fatal("guests survived delete")
 	}
 	if code, _ := c.do("POST", "/api/v1/auth/logout", nil, ""); code != 204 {

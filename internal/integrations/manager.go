@@ -28,9 +28,11 @@ type Status struct {
 	LastPoll    int64  `json:"lastPoll,omitempty"`
 	LastSuccess int64  `json:"lastSuccess,omitempty"`
 	// Hosts and Guests count what the last successful poll reported.
-	Hosts    int      `json:"hosts"`
-	Guests   int      `json:"guests"`
-	Warnings []string `json:"warnings,omitempty"`
+	Hosts      int      `json:"hosts"`
+	Guests     int      `json:"guests"`
+	Monitors   int      `json:"monitors"`
+	Containers int      `json:"containers"`
+	Warnings   []string `json:"warnings,omitempty"`
 }
 
 // Sink receives poll results.
@@ -172,13 +174,15 @@ func (m *Manager) run(ctx context.Context, id, typ string, inst Instance, interv
 		m.sink.ApplyResult(id, typ, res, at)
 		prev := m.Status(id)
 		if prev.State != StateOK {
-			m.log.Info("integration connected", "id", id, "type", typ, "hosts", len(res.Hosts), "guests", len(res.Guests))
+			m.log.Info("integration connected", "id", id, "type", typ, "hosts", len(res.Hosts), "guests", len(res.Guests),
+				"monitors", len(res.Monitors), "containers", len(res.Containers))
 		}
 		if w := strings.Join(res.Warnings, "; "); w != strings.Join(prev.Warnings, "; ") && w != "" {
 			m.log.Warn("integration poll incomplete", "id", id, "type", typ, "warnings", w)
 		}
 		m.setStatus(id, Status{State: StateOK, LastPoll: at.Unix(), LastSuccess: at.Unix(),
-			Hosts: len(res.Hosts), Guests: len(res.Guests), Warnings: res.Warnings})
+			Hosts: len(res.Hosts), Guests: len(res.Guests), Monitors: len(res.Monitors), Containers: len(res.Containers),
+			Warnings: res.Warnings})
 	}
 	poll()
 	t := time.NewTicker(interval)
