@@ -486,7 +486,7 @@ function MetricWidget({ w, lab }: { w: Extract<Widget, { type: "metric" }>; lab:
 const MAX_VALUE_ITEMS = 12;
 
 /** Device classes whose on/off reads better as open/closed or detected/clear. */
-const STATE_WORDS: Record<string, "open" | "detected"> = {
+const STATE_WORDS: Record<string, "open" | "detected" | "online" | "problem"> = {
   door: "open",
   window: "open",
   garage_door: "open",
@@ -497,6 +497,8 @@ const STATE_WORDS: Record<string, "open" | "detected"> = {
   moisture: "detected",
   smoke: "detected",
   gas: "detected",
+  connectivity: "online",
+  problem: "problem",
 };
 
 function valueDigits(v: Value): number {
@@ -582,7 +584,7 @@ function ValuesWidget({ w, lab }: { w: Extract<Widget, { type: "values" }>; lab:
       <div className="metric-widget values-single">
         <span className="metric-name">{w.config.title || r.label}</span>
         {r.state ? (
-          <span className="values-state" data-state={r.state}>
+          <span className="values-state" data-state={r.state} data-problem={r.v?.deviceClass === "problem" || undefined}>
             <span aria-hidden="true" className="pill-dot" />
             {r.text}
           </span>
@@ -595,7 +597,7 @@ function ValuesWidget({ w, lab }: { w: Extract<Widget, { type: "values" }>; lab:
         {rest.map((x) => (
           <span key={`${x.it.instance}/${x.it.key}`} className="values-caption">
             <span className="muted">{x.label}</span>{" "}
-            <span className={x.state === "on" ? "values-on" : undefined} title={x.title}>
+            <span className={x.state === "on" ? (x.v?.deviceClass === "problem" ? "values-problem" : "values-on") : undefined} title={x.title}>
               {x.text}
             </span>
           </span>
@@ -612,7 +614,7 @@ function ValuesWidget({ w, lab }: { w: Extract<Widget, { type: "values" }>; lab:
             <dt>{r.label}</dt>
             <dd>
               {r.state ? (
-                <span className="values-state" data-state={r.state}>
+                <span className="values-state" data-state={r.state} data-problem={r.v?.deviceClass === "problem" || undefined}>
                   <span aria-hidden="true" className="pill-dot" />
                   {r.text}
                 </span>

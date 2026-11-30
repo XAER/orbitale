@@ -574,6 +574,45 @@ const en = {
           tls_fingerprint: { label: "Trusted certificate", help: "" },
         },
       },
+      forgejo: {
+        description: "Open pull requests and issues, unread notifications and the last Actions run of your repositories, as values for widgets.",
+        help: "In Forgejo or Gitea: Settings → Applications → Generate new token, with read access to repository, issue and notification. Orbitale only reads.",
+        fields: {
+          url: { label: "Server URL", help: "The web address, e.g. https://git.homelab.local." },
+          token: { label: "Access token", help: "Stored encrypted." },
+          repos: { label: "Repositories to watch", help: "Optional. One owner/name per line, e.g. xaer/orbitale: Orbitale shows whether their last Actions run passed. Needs Forgejo 9+ or Gitea 1.22+." },
+          insecure_tls: { label: "Skip certificate checks", help: "Not recommended: test first and trust the certificate instead." },
+          tls_fingerprint: { label: "Trusted certificate", help: "" },
+        },
+      },
+      immich: {
+        description: "Photos, videos and library size, free disk space and background jobs, as values for widgets.",
+        help: "In Immich: Account settings → API keys → New API key. Use an admin's key: library totals are admin-only. Orbitale only reads.",
+        fields: {
+          url: { label: "Immich URL", help: "The web address, e.g. http://192.168.1.30:2283." },
+          api_key: { label: "API key", help: "Stored encrypted." },
+          insecure_tls: { label: "Skip certificate checks", help: "Not recommended: test first and trust the certificate instead." },
+          tls_fingerprint: { label: "Trusted certificate", help: "" },
+        },
+      },
+      speedtest: {
+        description: "Download, upload and ping of the latest Speedtest Tracker run, as values for widgets.",
+        help: "Recent versions need an API token: in Speedtest Tracker open API Tokens and create one with the results:read ability. Older versions answer without one.",
+        fields: {
+          url: { label: "Speedtest Tracker URL", help: "The web address, e.g. http://192.168.1.30:8765." },
+          token: { label: "API token", help: "Optional for older versions. Stored encrypted." },
+          insecure_tls: { label: "Skip certificate checks", help: "Not recommended: test first and trust the certificate instead." },
+          tls_fingerprint: { label: "Trusted certificate", help: "" },
+        },
+      },
+      tailscale: {
+        description: "Devices online, when each was last seen, keys about to expire and pending client updates, as values for widgets.",
+        help: "In the Tailscale admin console: Settings → Keys → Generate access token. Access tokens last 90 days at most; an OAuth client with the devices:core:read scope does not expire.",
+        fields: {
+          api_key: { label: "API access token", help: "Starts with tskey-api-. Stored encrypted." },
+          tailnet: { label: "Tailnet", help: "Leave - for the token's own tailnet, or write its name (e.g. example.com)." },
+        },
+      },
       json: {
         description: "Any value from any HTTP API that answers JSON, for widgets: counters, versions, states.",
         help: "Orbitale reads the address with GET and picks the values by path. Use it for services without their own integration.",
@@ -767,6 +806,8 @@ const en = {
         detected: { on: "Detected", off: "Clear" },
         yes: { on: "Yes", off: "No" },
         lock: { on: "Unlocked", off: "Locked" },
+        online: { on: "Online", off: "Offline" },
+        problem: { on: "Failed", off: "OK" },
       },
     },
   },

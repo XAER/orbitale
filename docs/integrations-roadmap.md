@@ -11,7 +11,8 @@ Docker (socket, socket proxy or TCP), TrueNAS (25.04+, WebSocket API), Unraid
 (7.2+, GraphQL API), and the Media page: Jellyfin (and Emby), Plex, Sonarr,
 Radarr, Lidarr, qBittorrent, Transmission; Home Assistant and generic JSON
 APIs, shown through the Values widget; reverse proxies (Traefik, Caddy, Nginx
-Proxy Manager) on the Services page, with certificate checks.
+Proxy Manager) on the Services page, with certificate checks; Forgejo and
+Gitea, Immich, Speedtest Tracker and Tailscale as values for widgets.
 
 ## Before the first public release
 
@@ -22,12 +23,9 @@ framework work (see below) and a public container image.
 
 | Integration | What it adds |
 | --- | --- |
-| Immich, Nextcloud, Paperless-ngx | Storage use, item counts, background jobs |
+| Nextcloud, Paperless-ngx | Storage use, item counts, background jobs |
 | UniFi Network, OPNsense, pfSense | WAN status, clients, throughput per interface |
-| Tailscale | Devices online, last seen, expiring keys |
-| Speedtest Tracker | Last result and history |
 | Frigate | Cameras online, recent events |
-| Forgejo / Gitea | Failed Actions runs, open PRs |
 | Prometheus (query) | Any PromQL value as a widget, for users who already run it |
 | SNMP | Switches and UPS (battery, load, runtime) |
 | NUT (Network UPS Tools) | UPS state, shown as a banner on power loss |
@@ -72,3 +70,8 @@ framework work (see below) and a public container image.
 - Nginx Proxy Manager: proxy and redirection hosts, not streams or 404 hosts;
   certificate expiry comes from NPM's database, without a TLS check. A user
   with two-factor authentication cannot be used.
+- Forgejo / Gitea: open PRs and issues are counted up to 50 (shown as 50+);
+  Actions runs need the /actions/tasks API (Forgejo 9+, Gitea 1.22+).
+- Immich, Speedtest Tracker, Tailscale: response shapes from API docs and
+  fake-server tests, not yet from real servers. Speedtest Tracker has no
+  history chart yet (it comes with value history).

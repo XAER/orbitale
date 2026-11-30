@@ -570,6 +570,45 @@ const it: Messages = {
           tls_fingerprint: { label: "Certificato attendibile", help: "" },
         },
       },
+      forgejo: {
+        description: "Pull request e issue aperte, notifiche non lette e l'ultima esecuzione di Actions dei tuoi repository, come valori per i widget.",
+        help: "In Forgejo o Gitea: Impostazioni → Applicazioni → Genera nuovo token, con lettura su repository, issue e notifiche. Orbitale legge soltanto.",
+        fields: {
+          url: { label: "URL del server", help: "L'indirizzo web, ad esempio https://git.homelab.local." },
+          token: { label: "Token di accesso", help: "Salvato cifrato." },
+          repos: { label: "Repository da seguire", help: "Facoltativo. Un proprietario/nome per riga, ad esempio xaer/orbitale: Orbitale mostra se l'ultima esecuzione di Actions è andata a buon fine. Serve Forgejo 9+ o Gitea 1.22+." },
+          insecure_tls: { label: "Salta il controllo del certificato", help: "Sconsigliato: meglio provare la connessione e fidarsi del certificato." },
+          tls_fingerprint: { label: "Certificato attendibile", help: "" },
+        },
+      },
+      immich: {
+        description: "Foto, video e spazio della libreria, disco libero e lavori in background, come valori per i widget.",
+        help: "In Immich: Impostazioni account → Chiavi API → Nuova chiave API. Usa la chiave di un amministratore: i totali della libreria sono solo per gli admin. Orbitale legge soltanto.",
+        fields: {
+          url: { label: "URL di Immich", help: "L'indirizzo web, ad esempio http://192.168.1.30:2283." },
+          api_key: { label: "Chiave API", help: "Salvata cifrata." },
+          insecure_tls: { label: "Salta il controllo del certificato", help: "Sconsigliato: meglio provare la connessione e fidarsi del certificato." },
+          tls_fingerprint: { label: "Certificato attendibile", help: "" },
+        },
+      },
+      speedtest: {
+        description: "Download, upload e ping dell'ultimo test di Speedtest Tracker, come valori per i widget.",
+        help: "Le versioni recenti vogliono un token API: in Speedtest Tracker apri API Tokens e creane uno con l'abilità results:read. Le versioni vecchie rispondono senza.",
+        fields: {
+          url: { label: "URL di Speedtest Tracker", help: "L'indirizzo web, ad esempio http://192.168.1.30:8765." },
+          token: { label: "Token API", help: "Facoltativo per le versioni vecchie. Salvato cifrato." },
+          insecure_tls: { label: "Salta il controllo del certificato", help: "Sconsigliato: meglio provare la connessione e fidarsi del certificato." },
+          tls_fingerprint: { label: "Certificato attendibile", help: "" },
+        },
+      },
+      tailscale: {
+        description: "Dispositivi online, quando è stato visto ognuno, chiavi in scadenza e aggiornamenti del client, come valori per i widget.",
+        help: "Nella console di Tailscale: Settings → Keys → Generate access token. I token durano al massimo 90 giorni; un client OAuth con lo scope devices:core:read non scade.",
+        fields: {
+          api_key: { label: "Token di accesso API", help: "Inizia con tskey-api-. Salvato cifrato." },
+          tailnet: { label: "Tailnet", help: "Lascia - per la tailnet del token, oppure scrivine il nome (ad esempio example.com)." },
+        },
+      },
       json: {
         description: "Qualsiasi valore da qualsiasi API HTTP che risponde in JSON, per i widget: contatori, versioni, stati.",
         help: "Orbitale legge l'indirizzo con GET e prende i valori per percorso. Usala per i servizi che non hanno un'integrazione dedicata.",
@@ -763,6 +802,8 @@ const it: Messages = {
         detected: { on: "Rilevato", off: "Libero" },
         yes: { on: "Sì", off: "No" },
         lock: { on: "Sbloccato", off: "Bloccato" },
+        online: { on: "Online", off: "Offline" },
+        problem: { on: "Fallito", off: "OK" },
       },
     },
   },

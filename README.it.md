@@ -145,6 +145,10 @@ salvate cifrate e ogni integrazione **legge soltanto**.
 | <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/qbittorrent.png" width="28" alt=""> | **qBittorrent** | **Media**: velocità e torrent attivi | Login della Web UI, o nessuno se in whitelist |
 | <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/transmission.png" width="28" alt=""> | **Transmission** | **Media**: velocità e torrent attivi | Login RPC, se impostato |
 | <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/home-assistant.png" width="28" alt=""> | **Home Assistant** | Entità e attributi per i widget **Valori**; pattern come `sensor.*_temperature` | Token di accesso a lunga vita |
+| <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/forgejo.png" width="28" alt=""> | **Forgejo / Gitea** | PR e issue aperte, notifiche non lette, esito dell'ultima esecuzione di Actions dei repository scelti | Token di accesso con permessi di lettura |
+| <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/immich.png" width="28" alt=""> | **Immich** | Foto, video, spazio della libreria, disco libero, lavori in background | Chiave API di un amministratore |
+| <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/speedtest-tracker.png" width="28" alt=""> | **Speedtest Tracker** | Ultimi download, upload, ping ed esito | Token API (`results:read`), o nessuno nelle versioni vecchie |
+| <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/tailscale.png" width="28" alt=""> | **Tailscale** | Dispositivi online e ultimo contatto, chiavi in scadenza entro 14 giorni, aggiornamenti del client | Token di accesso API o client OAuth (`devices:core:read`) |
 | `{ }` | **API JSON** | Qualsiasi campo di qualsiasi API HTTP che risponde in JSON (`Etichetta = data.items.0.value unità`) | Header facoltativo, ad esempio `X-Api-Key` |
 
 Manca il tuo? La [roadmap](docs/integrations-roadmap.md) elenca i prossimi,
@@ -338,9 +342,8 @@ widget, link rapidi, temi, italiano e inglese.
 
 Prossimi passi, da [docs/integrations-roadmap.md](docs/integrations-roadmap.md):
 
-- [ ] Immich, Nextcloud, Paperless-ngx
-- [ ] UniFi, OPNsense, pfSense, Tailscale
-- [ ] Speedtest Tracker, Frigate, Forgejo / Gitea
+- [ ] Nextcloud, Paperless-ngx, Frigate
+- [ ] UniFi, OPNsense, pfSense
 - [ ] Query Prometheus, SNMP, NUT per gli UPS
 - [ ] Widget media e grafici storici per qualsiasi valore
 - [ ] Regole di allerta con ntfy, Gotify o webhook

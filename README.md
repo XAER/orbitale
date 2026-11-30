@@ -5,7 +5,7 @@
 # Orbitale
 
 **Your whole homelab in one live screen.**<br>
-Proxmox, NAS, containers, services, media and smart home, read from the APIs you already have.<br>
+Proxmox, NAS, containers, services, media, smart home and more, read from the APIs you already have.<br>
 One container. No Prometheus, no Grafana, no YAML to start.
 
 [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-7c5cff?style=flat-square)](LICENSE)
@@ -145,6 +145,10 @@ every integration **only reads**.
 | <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/qbittorrent.png" width="28" alt=""> | **qBittorrent** | **Media**: speeds and active torrents | Web UI login, or none if whitelisted |
 | <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/transmission.png" width="28" alt=""> | **Transmission** | **Media**: speeds and active torrents | RPC login, if set |
 | <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/home-assistant.png" width="28" alt=""> | **Home Assistant** | Entities and attributes for **Values** widgets; patterns like `sensor.*_temperature` | Long-lived access token |
+| <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/forgejo.png" width="28" alt=""> | **Forgejo / Gitea** | Open PRs and issues, unread notifications, whether the last Actions run of chosen repositories passed | Access token with read scopes |
+| <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/immich.png" width="28" alt=""> | **Immich** | Photos, videos, library size, free disk, background jobs | An admin's API key |
+| <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/speedtest-tracker.png" width="28" alt=""> | **Speedtest Tracker** | Last download, upload, ping and result | API token (`results:read`), or none on older versions |
+| <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/tailscale.png" width="28" alt=""> | **Tailscale** | Devices online and last seen, keys expiring within 14 days, client updates | API access token or OAuth client (`devices:core:read`) |
 | `{ }` | **JSON API** | Any field of any HTTP API that answers JSON (`Label = data.items.0.value unit`) | Optional header, e.g. `X-Api-Key` |
 
 Missing yours? The [roadmap](docs/integrations-roadmap.md) lists what comes
@@ -335,9 +339,8 @@ links, themes, English and Italian.
 
 Next, from [docs/integrations-roadmap.md](docs/integrations-roadmap.md):
 
-- [ ] Immich, Nextcloud, Paperless-ngx
-- [ ] UniFi, OPNsense, pfSense, Tailscale
-- [ ] Speedtest Tracker, Frigate, Forgejo / Gitea
+- [ ] Nextcloud, Paperless-ngx, Frigate
+- [ ] UniFi, OPNsense, pfSense
 - [ ] Prometheus queries, SNMP, NUT for UPS
 - [ ] Media widgets and history charts for any value
 - [ ] Alert rules with ntfy, Gotify or webhooks

@@ -2110,3 +2110,10 @@ a.proxy-site:hover {
     padding-right: 12px;
   }
 }
+.values-state[data-problem][data-state="on"],
+.values-problem {
+  color: var(--status-critical-ink);
+}
+.values-state[data-problem][data-state="off"] {
+  color: var(--status-good-ink);
+}
