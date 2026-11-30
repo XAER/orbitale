@@ -93,6 +93,37 @@ export interface DNSStats {
   updated: number;
 }
 
+export interface StorageVolume {
+  id: string;
+  name: string;
+  /** "normal" when healthy. */
+  status: string;
+  fs?: string;
+  raid?: string;
+  usedBytes: number;
+  totalBytes: number;
+}
+
+export interface StorageDisk {
+  id: string;
+  name: string;
+  model?: string;
+  /** "normal" when healthy. */
+  status: string;
+  smart?: string;
+  tempC?: number;
+  sizeBytes: number;
+}
+
+/** Volumes and disks of a NAS (Synology), keyed by host name. */
+export interface Storage {
+  host: string;
+  instance: string;
+  source: string;
+  volumes: StorageVolume[];
+  disks: StorageDisk[];
+}
+
 /** Everything the server streams; null until the first snapshot. */
 export interface LiveData {
   hosts: HostSnapshot[] | null;
@@ -100,6 +131,7 @@ export interface LiveData {
   monitors: Monitor[] | null;
   containers: Container[] | null;
   dns: DNSStats[] | null;
+  storage: Storage[] | null;
   status: StreamStatus;
   serverOffset: number;
 }
@@ -178,6 +210,7 @@ export function useLiveHosts(): LiveData {
   const [monitors, setMonitors] = useState<Monitor[] | null>(null);
   const [containers, setContainers] = useState<Container[] | null>(null);
   const [dns, setDNS] = useState<DNSStats[] | null>(null);
+  const [storage, setStorage] = useState<Storage[] | null>(null);
   const [status, setStatus] = useState<StreamStatus>("connecting");
   const [serverOffset, setServerOffset] = useState(0);
   const map = useRef(new Map<string, HostSnapshot>());
@@ -187,12 +220,21 @@ export function useLiveHosts(): LiveData {
     const publish = () => setHosts([...map.current.values()].sort((a, b) => a.name.localeCompare(b.name)));
 
     es.addEventListener("snapshot", (e) => {
-      const data = JSON.parse((e as MessageEvent<string>).data) as { hosts: HostSnapshot[]; guests?: Guest[]; monitors?: Monitor[]; containers?: Container[]; dns?: DNSStats[]; serverTime: number };
+      const data = JSON.parse((e as MessageEvent<string>).data) as {
+        hosts: HostSnapshot[];
+        guests?: Guest[];
+        monitors?: Monitor[];
+        containers?: Container[];
+        dns?: DNSStats[];
+        storage?: Storage[];
+        serverTime: number;
+      };
       map.current = new Map(data.hosts.map((h) => [h.name, h]));
       setGuests(data.guests ?? []);
       setMonitors(data.monitors ?? []);
       setContainers(data.containers ?? []);
       setDNS(data.dns ?? []);
+      setStorage(data.storage ?? []);
       setServerOffset(data.serverTime - Date.now() / 1000);
       setStatus("live");
       publish();
@@ -214,11 +256,14 @@ export function useLiveHosts(): LiveData {
     es.addEventListener("dns", (e) => {
       setDNS((JSON.parse((e as MessageEvent<string>).data) as { dns: DNSStats[] }).dns);
     });
+    es.addEventListener("storage", (e) => {
+      setStorage((JSON.parse((e as MessageEvent<string>).data) as { storage: Storage[] }).storage);
+    });
     es.addEventListener("integration", () => {
       window.dispatchEvent(new Event("orbitale:integration"));
     });
     // Shared settings changed on another screen: pages listen for these.
-    for (const name of ["links", "appearance"]) {
+    for (const name of ["links", "appearance", "widgets"]) {
       es.addEventListener(name, (e) => {
         window.dispatchEvent(new CustomEvent(`orbitale:${name}`, { detail: JSON.parse((e as MessageEvent<string>).data) as unknown }));
       });
@@ -244,7 +289,7 @@ export function useLiveHosts(): LiveData {
     return () => window.clearInterval(id);
   }, [serverOffset]);
 
-  return { hosts, guests, monitors, containers, dns, status, serverOffset };
+  return { hosts, guests, monitors, containers, dns, storage, status, serverOffset };
 }
 
 /** Polls a metric for a range, refreshing at a rate that fits the range. */

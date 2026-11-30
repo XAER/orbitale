@@ -67,6 +67,7 @@ type liveState struct {
 	monitors   *perInstance[integrations.Monitor]
 	containers *perInstance[integrations.Container]
 	dns        *perInstance[integrations.DNSStats]
+	storage    *perInstance[integrations.Storage]
 
 	mu    sync.RWMutex
 	names map[string]string // instance id -> display name
@@ -92,8 +93,9 @@ func newLiveState() *liveState {
 			}
 			return a.Name < b.Name
 		}),
-		dns:   newPerInstance(func(a, b integrations.DNSStats) bool { return a.Name < b.Name }),
-		names: map[string]string{},
+		dns:     newPerInstance(func(a, b integrations.DNSStats) bool { return a.Name < b.Name }),
+		storage: newPerInstance(func(a, b integrations.Storage) bool { return a.Host < b.Host }),
+		names:   map[string]string{},
 	}
 }
 
@@ -117,6 +119,7 @@ func (s *Server) snapshot() map[string]any {
 		"monitors":   s.state.monitors.all(),
 		"containers": s.state.containers.all(),
 		"dns":        s.state.dns.all(),
+		"storage":    s.state.storage.all(),
 		"serverTime": s.now().Unix(),
 	}
 }
@@ -202,6 +205,10 @@ func (s *Server) ApplyResult(instance, typ string, res integrations.Result, at t
 		s.state.dns.set(instance, []integrations.DNSStats{d})
 		s.publishList("dns", s.state.dns.all())
 	}
+	if res.Storage != nil {
+		s.state.storage.set(instance, res.Storage)
+		s.publishList("storage", s.state.storage.all())
+	}
 }
 
 // Forget implements integrations.Sink.
@@ -218,6 +225,9 @@ func (s *Server) Forget(instance string) {
 	if s.state.dns.drop(instance) {
 		s.publishList("dns", s.state.dns.all())
 	}
+	if s.state.storage.drop(instance) {
+		s.publishList("storage", s.state.storage.all())
+	}
 }
 
 func (s *Server) handleGuests(w http.ResponseWriter, _ *http.Request) {
@@ -230,6 +240,10 @@ func (s *Server) handleMonitors(w http.ResponseWriter, _ *http.Request) {
 
 func (s *Server) handleContainers(w http.ResponseWriter, _ *http.Request) {
 	writeJSON(w, map[string]any{"containers": s.state.containers.all()})
+}
+
+func (s *Server) handleStorage(w http.ResponseWriter, _ *http.Request) {
+	writeJSON(w, map[string]any{"storage": s.state.storage.all()})
 }
 
 func (s *Server) handleDNS(w http.ResponseWriter, _ *http.Request) {

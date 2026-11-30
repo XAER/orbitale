@@ -14,6 +14,8 @@ type Link struct {
 	URL      string `json:"url"`
 	// Size of the tile: "s", "m" or "l".
 	Size string `json:"size"`
+	// NewTab opens the link in a new tab; by default it opens in the same one.
+	NewTab bool `json:"newTab"`
 	// HasIcon is true when an icon image is stored for the link.
 	HasIcon bool  `json:"hasIcon"`
 	Updated int64 `json:"updated"`
@@ -22,7 +24,7 @@ type Link struct {
 // Links lists quick links in display order, without icon bytes.
 func (s *Store) Links(ctx context.Context) ([]Link, error) {
 	rows, err := s.db.QueryContext(ctx,
-		`SELECT id, position, title, url, size, icon_mime <> '' AND icon IS NOT NULL, updated FROM links ORDER BY position, title`)
+		`SELECT id, position, title, url, size, new_tab, icon_mime <> '' AND icon IS NOT NULL, updated FROM links ORDER BY position, title`)
 	if err != nil {
 		return nil, err
 	}
@@ -30,7 +32,7 @@ func (s *Store) Links(ctx context.Context) ([]Link, error) {
 	out := []Link{}
 	for rows.Next() {
 		var l Link
-		if err := rows.Scan(&l.ID, &l.Position, &l.Title, &l.URL, &l.Size, &l.HasIcon, &l.Updated); err != nil {
+		if err := rows.Scan(&l.ID, &l.Position, &l.Title, &l.URL, &l.Size, &l.NewTab, &l.HasIcon, &l.Updated); err != nil {
 			return nil, err
 		}
 		out = append(out, l)
@@ -74,11 +76,11 @@ func (s *Store) SaveLink(ctx context.Context, l Link, icon IconUpdate) error {
 		if err := tx.QueryRowContext(ctx, `SELECT COALESCE(MAX(position), -1) + 1 FROM links`).Scan(&l.Position); err != nil {
 			return err
 		}
-		if _, err := tx.ExecContext(ctx, `INSERT INTO links (id, position, title, url, size, updated) VALUES (?, ?, ?, ?, ?, ?)`,
-			l.ID, l.Position, l.Title, l.URL, l.Size, l.Updated); err != nil {
+		if _, err := tx.ExecContext(ctx, `INSERT INTO links (id, position, title, url, size, new_tab, updated) VALUES (?, ?, ?, ?, ?, ?, ?)`,
+			l.ID, l.Position, l.Title, l.URL, l.Size, l.NewTab, l.Updated); err != nil {
 			return err
 		}
-	} else if _, err := tx.ExecContext(ctx, `UPDATE links SET title = ?, url = ?, size = ?, updated = ? WHERE id = ?`, l.Title, l.URL, l.Size, l.Updated, l.ID); err != nil {
+	} else if _, err := tx.ExecContext(ctx, `UPDATE links SET title = ?, url = ?, size = ?, new_tab = ?, updated = ? WHERE id = ?`, l.Title, l.URL, l.Size, l.NewTab, l.Updated, l.ID); err != nil {
 		return err
 	}
 	if !icon.Keep {

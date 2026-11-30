@@ -82,7 +82,10 @@ type linkInput struct {
 	URL   string `json:"url"`
 	// Size is "s", "m" (default) or "l".
 	Size string `json:"size"`
-	Icon struct {
+	// NewTab opens the link in a new tab. Left out on update, it keeps the
+	// stored choice; new links open in the same tab.
+	NewTab *bool `json:"newTab"`
+	Icon   struct {
 		// Source is auto (the site's favicon), dashboard (by Name), upload
 		// (Data as a data: URL), none, or keep (update only).
 		Source string `json:"source"`
@@ -166,16 +169,25 @@ func (s *Server) handleLinkSave(w http.ResponseWriter, r *http.Request) {
 		if in.Icon.Source == "keep" {
 			in.Icon.Source = "auto"
 		}
-	} else if links, _ := s.store.Links(r.Context()); !containsLink(links, id) {
-		httpError(w, http.StatusNotFound, "link not found")
-		return
+	}
+	newTab := in.NewTab != nil && *in.NewTab
+	if !creating {
+		links, _ := s.store.Links(r.Context())
+		old, ok := findLink(links, id)
+		if !ok {
+			httpError(w, http.StatusNotFound, "link not found")
+			return
+		}
+		if in.NewTab == nil {
+			newTab = old.NewTab
+		}
 	}
 	icon, iconErr := s.resolveIcon(r.Context(), in, target)
 	if iconErr != nil {
 		// A missing icon never blocks saving: the UI shows a letter instead.
 		icon = store.IconUpdate{Keep: !creating && in.Icon.Source == "auto"}
 	}
-	l := store.Link{ID: id, Title: title, URL: target, Size: in.Size, Updated: s.now().UnixMilli()}
+	l := store.Link{ID: id, Title: title, URL: target, Size: in.Size, NewTab: newTab, Updated: s.now().UnixMilli()}
 	if err := s.store.SaveLink(r.Context(), l, icon); err != nil {
 		s.log.Error("save link", "err", err)
 		httpError(w, http.StatusInternalServerError, "could not save")
@@ -193,13 +205,13 @@ func (s *Server) handleLinkSave(w http.ResponseWriter, r *http.Request) {
 	writeJSONStatus(w, code, out)
 }
 
-func containsLink(links []store.Link, id string) bool {
+func findLink(links []store.Link, id string) (store.Link, bool) {
 	for _, l := range links {
 		if l.ID == id {
-			return true
+			return l, true
 		}
 	}
-	return false
+	return store.Link{}, false
 }
 
 func (s *Server) handleLinkDelete(w http.ResponseWriter, r *http.Request) {

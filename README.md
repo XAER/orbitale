@@ -7,7 +7,8 @@ No Prometheus, Grafana or InfluxDB to set up first.
 
 > Status: early development (v0.1). Overview, hosts, containers, services and
 > network pages work with live data; quick links and the lab's look are
-> editable from the UI. Synology is the next integration.
+> editable from the UI, and a widget zone above the links holds weather, clock,
+> notes, search, live values and embedded pages.
 
 The UI is available in English and Italian and follows the browser language;
 adding a language is one file, see [CONTRIBUTING.md](CONTRIBUTING.md#translations).
@@ -23,6 +24,7 @@ encrypted and every integration only reads.
 | Portainer | **Containers** page: every Docker environment, by stack, with CPU and memory | Access token |
 | Uptime Kuma | **Services** page: monitor status, response time history, certificates | API key (reads `/metrics`) |
 | AdGuard Home | DNS panel on **Network**, blocked share on the overview | Web UI username and password |
+| Synology DSM | The NAS as a host (CPU, memory, network, temperatures) and volume and disk health, with an overview banner when one is not healthy | A dedicated DSM user in the administrators group, without 2-step verification |
 
 ## How it works
 
@@ -72,6 +74,8 @@ tokens and retention. See [`orbitale.example.yaml`](orbitale.example.yaml).
 | `ORBITALE_DATA_DIR` | `/data` | Database location |
 | `ORBITALE_CONFIG` | `/data/orbitale.yaml` | Optional config file |
 | `ORBITALE_AGENT_TOKEN` | – | Single shared agent token (16+ characters) |
+| `ORBITALE_WEATHER_FORECAST_URL` | Open-Meteo | Forecast API for the weather widget, e.g. a self-hosted Open-Meteo |
+| `ORBITALE_WEATHER_GEOCODING_URL` | Open-Meteo | Place search for the weather widget |
 
 ## API
 

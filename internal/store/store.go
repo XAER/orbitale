@@ -100,7 +100,8 @@ CREATE TABLE IF NOT EXISTS links (
   icon_mime  TEXT NOT NULL DEFAULT '',
   icon       BLOB,
   updated    INTEGER NOT NULL,
-  size       TEXT NOT NULL DEFAULT 'm'
+  size       TEXT NOT NULL DEFAULT 'm',
+  new_tab    INTEGER NOT NULL DEFAULT 0
 );
 CREATE TABLE IF NOT EXISTS integrations (
   id         TEXT PRIMARY KEY,
@@ -143,6 +144,7 @@ func Open(path string) (*Store, error) {
 // does not touch existing tables, so older databases get them here.
 var columns = []struct{ table, column, def string }{
 	{"links", "size", "TEXT NOT NULL DEFAULT 'm'"},
+	{"links", "new_tab", "INTEGER NOT NULL DEFAULT 0"},
 }
 
 func migrate(db *sql.DB) error {

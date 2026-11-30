@@ -32,6 +32,8 @@ type Status struct {
 	Guests     int      `json:"guests"`
 	Monitors   int      `json:"monitors"`
 	Containers int      `json:"containers"`
+	Volumes    int      `json:"volumes,omitempty"`
+	Disks      int      `json:"disks,omitempty"`
 	Warnings   []string `json:"warnings,omitempty"`
 }
 
@@ -180,9 +182,14 @@ func (m *Manager) run(ctx context.Context, id, typ string, inst Instance, interv
 		if w := strings.Join(res.Warnings, "; "); w != strings.Join(prev.Warnings, "; ") && w != "" {
 			m.log.Warn("integration poll incomplete", "id", id, "type", typ, "warnings", w)
 		}
-		m.setStatus(id, Status{State: StateOK, LastPoll: at.Unix(), LastSuccess: at.Unix(),
+		st := Status{State: StateOK, LastPoll: at.Unix(), LastSuccess: at.Unix(),
 			Hosts: len(res.Hosts), Guests: len(res.Guests), Monitors: len(res.Monitors), Containers: len(res.Containers),
-			Warnings: res.Warnings})
+			Warnings: res.Warnings}
+		for _, s := range res.Storage {
+			st.Volumes += len(s.Volumes)
+			st.Disks += len(s.Disks)
+		}
+		m.setStatus(id, st)
 	}
 	poll()
 	t := time.NewTicker(interval)

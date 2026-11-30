@@ -30,6 +30,14 @@ type Config struct {
 	DataDir   string    `yaml:"data_dir"`
 	Agents    []Agent   `yaml:"agents"`
 	Retention Retention `yaml:"retention"`
+	Weather   Weather   `yaml:"weather"`
+}
+
+// Weather points the weather widget at Open-Meteo, or at a self-hosted
+// instance of it. Empty fields use the public service.
+type Weather struct {
+	ForecastURL  string `yaml:"forecast_url"`
+	GeocodingURL string `yaml:"geocoding_url"`
 }
 
 // Default returns a config with sensible defaults.
@@ -76,6 +84,12 @@ func Load(path string) (Config, error) {
 	}
 	if v := os.Getenv("ORBITALE_DATA_DIR"); v != "" {
 		cfg.DataDir = v
+	}
+	if v := os.Getenv("ORBITALE_WEATHER_FORECAST_URL"); v != "" {
+		cfg.Weather.ForecastURL = v
+	}
+	if v := os.Getenv("ORBITALE_WEATHER_GEOCODING_URL"); v != "" {
+		cfg.Weather.GeocodingURL = v
 	}
 	// A single agent token from env is the quickest way to get started.
 	if v := os.Getenv("ORBITALE_AGENT_TOKEN"); v != "" {

@@ -19,7 +19,7 @@ export function StatusPill({ online }: { online: boolean }) {
 
 /** Display name of the integration that reports a host. */
 export function sourceName(source: string): string {
-  return source === "proxmox" ? "Proxmox VE" : source;
+  return source === "proxmox" ? "Proxmox VE" : source === "synology" ? "Synology DSM" : source;
 }
 
 export function Hosts({ lab, actions }: { lab: Lab; actions: ReactNode }) {

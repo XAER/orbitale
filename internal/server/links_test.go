@@ -72,8 +72,12 @@ func TestLinks(t *testing.T) {
 	if code, _ := c.do("PUT", "/api/v1/links/order", map[string]any{"ids": []string{second, first}}, ""); code != 204 {
 		t.Fatal("order")
 	}
-	if code, _ := c.do("PUT", "/api/v1/links/"+first, map[string]any{"title": "Site", "url": site.URL, "size": "l", "icon": map[string]string{"source": "keep"}}, ""); code != 200 {
+	if code, _ := c.do("PUT", "/api/v1/links/"+first, map[string]any{"title": "Site", "url": site.URL, "size": "l", "newTab": true, "icon": map[string]string{"source": "keep"}}, ""); code != 200 {
 		t.Fatal("update")
+	}
+	// Leaving newTab out keeps the stored choice.
+	if code, _ := c.do("PUT", "/api/v1/links/"+first, map[string]any{"title": "Site", "url": site.URL, "size": "l", "icon": map[string]string{"source": "keep"}}, ""); code != 200 {
+		t.Fatal("update without newTab")
 	}
 	if code, body := c.do("PUT", "/api/v1/links/"+first, map[string]any{"url": site.URL, "size": "xl"}, ""); code != 400 || body["field"] != "size" {
 		t.Fatalf("bad size: %d %v", code, body)
@@ -81,7 +85,8 @@ func TestLinks(t *testing.T) {
 	_, list = anon.do("GET", "/api/v1/links", nil, "")
 	links = list["links"].([]any)
 	if links[0].(map[string]any)["id"] != second || links[1].(map[string]any)["title"] != "Site" || links[1].(map[string]any)["hasIcon"] != true ||
-		links[1].(map[string]any)["size"] != "l" || links[0].(map[string]any)["size"] != "m" {
+		links[1].(map[string]any)["size"] != "l" || links[0].(map[string]any)["size"] != "m" ||
+		links[1].(map[string]any)["newTab"] != true || links[0].(map[string]any)["newTab"] != false {
 		t.Fatalf("after reorder/update %v", links)
 	}
 	if code, _ := anon.do("DELETE", "/api/v1/links/"+first, nil, ""); code != 401 {

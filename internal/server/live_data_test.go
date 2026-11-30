@@ -22,6 +22,7 @@ func TestMonitorsContainersDNS(t *testing.T) {
 	}, now)
 	srv.ApplyResult("pt", "portainer", integrations.Result{Containers: []integrations.Container{{ID: "pt/1/x", Name: "x", Environment: "e"}}}, now)
 	srv.ApplyResult("ag", "adguard", integrations.Result{DNS: &integrations.DNSStats{Instance: "ag", Queries: 10}}, now)
+	srv.ApplyResult("nas", "synology", integrations.Result{Storage: []integrations.Storage{{Host: "nas", Instance: "nas", Volumes: []integrations.StorageVolume{{ID: "v1", Status: "normal"}}}}}, now)
 
 	c := &client{t: t, base: ts.URL, http: http.DefaultClient}
 	_, body := c.do("GET", "/api/v1/hosts", nil, "")
@@ -36,6 +37,9 @@ func TestMonitorsContainersDNS(t *testing.T) {
 	if len(dns) != 1 || dns[0].(map[string]any)["name"] != "AdGuard casa" {
 		t.Fatalf("dns gets the integration name: %v", dns)
 	}
+	if st := body["storage"].([]any); len(st) != 1 || st[0].(map[string]any)["host"] != "nas" {
+		t.Fatalf("storage: %v", st)
+	}
 	// Monitor history lives under the pseudo-host and is not a machine.
 	_, series := c.do("GET", "/api/v1/series?metric=monitor_up&range=1h&host="+integrations.MonitorHost, nil, "")
 	if s := series["series"].([]any); len(s) != 1 {
@@ -47,6 +51,11 @@ func TestMonitorsContainersDNS(t *testing.T) {
 
 	srv.Forget("uk")
 	srv.Forget("ag")
+	srv.Forget("nas")
+	_, body = c.do("GET", "/api/v1/storage", nil, "")
+	if n := len(body["storage"].([]any)); n != 0 {
+		t.Fatalf("forget storage: %d", n)
+	}
 	_, body = c.do("GET", "/api/v1/monitors", nil, "")
 	if n := len(body["monitors"].([]any)); n != 0 {
 		t.Fatalf("forget monitors: %d", n)

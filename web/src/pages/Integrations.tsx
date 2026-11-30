@@ -34,7 +34,7 @@ interface Integration {
   settings: Record<string, unknown>;
   intervalSeconds: number;
   enabled: boolean;
-  status: { state: State; error?: string; fingerprint?: string; lastPoll?: number; lastSuccess?: number; hosts?: number; guests?: number; monitors?: number; containers?: number; warnings?: string[] };
+  status: { state: State; error?: string; fingerprint?: string; lastPoll?: number; lastSuccess?: number; hosts?: number; guests?: number; monitors?: number; containers?: number; volumes?: number; disks?: number; warnings?: string[] };
 }
 
 interface TestResponse {
@@ -148,7 +148,7 @@ function IntegrationCard({ item, typeName, onEdit, onChanged }: { item: Integrat
 /** "Last read: 2 hosts, 14 VMs and containers", from whatever the type reports. */
 function lastRead(t: ReturnType<typeof useT>, st: Integration["status"]): string {
   const parts: string[] = [];
-  for (const k of ["hosts", "guests", "monitors", "containers"] as const) {
+  for (const k of ["hosts", "guests", "monitors", "containers", "volumes", "disks"] as const) {
     const n = st[k] ?? 0;
     if (n > 0) parts.push(t(`integrations.counts.${k}` as MessageKey, { count: n }));
   }
@@ -156,9 +156,6 @@ function lastRead(t: ReturnType<typeof useT>, st: Integration["status"]): string
 }
 
 // ---------- Wizard ----------
-
-/** Integrations designed but not built yet, shown in the catalog. */
-const PLANNED = [{ type: "synology", name: "Synology DSM" }];
 
 function TypeBadge({ name }: { name: string }) {
   return (
@@ -317,18 +314,6 @@ function Wizard({ types, item, onDone, onCancel }: { types: TypeDef[]; item?: In
                 </span>
                 <span className="muted">{t(`integrations.types.${d.type}.description` as MessageKey)}</span>
               </button>
-            </li>
-          ))}
-          {PLANNED.filter((p) => !types.some((d) => d.type === p.type)).map((p) => (
-            <li key={p.type}>
-              <div className="type-card" aria-disabled="true">
-                <span className="type-head">
-                  <TypeBadge name={p.name} />
-                  <strong>{p.name}</strong>
-                  <span className="badge">{t("planned.badge")}</span>
-                </span>
-                <span className="muted">{t(`integrations.planned.${p.type}` as MessageKey)}</span>
-              </div>
             </li>
           ))}
         </ul>

@@ -1,4 +1,4 @@
-import type { Container, DNSStats, Guest, HostSnapshot, Monitor, RangeKey, StreamStatus } from "./api";
+import type { Container, DNSStats, Guest, HostSnapshot, Monitor, RangeKey, Storage, StreamStatus } from "./api";
 
 /** Live state shared by every page. */
 export interface Lab {
@@ -11,6 +11,8 @@ export interface Lab {
   containers: Container[] | null;
   /** DNS filters (AdGuard Home). */
   dns: DNSStats[] | null;
+  /** NAS volumes and disks (Synology). */
+  storage: Storage[] | null;
   status: StreamStatus;
   /** Current server time in seconds. */
   now: number;

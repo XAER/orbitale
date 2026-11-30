@@ -12,6 +12,8 @@ export interface QuickLink {
   hasIcon: boolean;
   iconUrl?: string;
   size?: LinkSize;
+  /** Opens in a new tab; by default links open in the same tab. */
+  newTab?: boolean;
 }
 
 export type LinkSize = "s" | "m" | "l";
@@ -73,6 +75,7 @@ function LinkDialog({ link, onClose, onSaved }: { link: QuickLink | null; onClos
   const [url, setUrl] = useState(link?.url ?? "");
   const [source, setSource] = useState<IconSource>(link ? "keep" : "auto");
   const [size, setSize] = useState<LinkSize>(link?.size ?? "m");
+  const [newTab, setNewTab] = useState(link?.newTab ?? false);
   const [name, setName] = useState("");
   const [upload, setUpload] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -101,7 +104,7 @@ function LinkDialog({ link, onClose, onSaved }: { link: QuickLink | null; onClos
     setError(null);
     setField(undefined);
     try {
-      const body = { title, url, size, icon: { source, name, data: upload ?? "" } };
+      const body = { title, url, size, newTab, icon: { source, name, data: upload ?? "" } };
       const res = link ? await api<{ iconError?: string }>("PUT", `/api/v1/links/${encodeURIComponent(link.id)}`, body) : await api<{ iconError?: string }>("POST", "/api/v1/links", body);
       onSaved(res.iconError);
     } catch (err) {
@@ -159,6 +162,19 @@ function LinkDialog({ link, onClose, onSaved }: { link: QuickLink | null; onClos
             ))}
           </div>
           <small id="link-size-help">{t("links.sizeHelp")}</small>
+        </div>
+        <div className="stack">
+          <span id="link-opens-label" style={{ fontWeight: 500 }}>
+            {t("links.opens")}
+          </span>
+          <div role="radiogroup" aria-labelledby="link-opens-label" aria-describedby="link-opens-help" className="segmented" style={{ justifySelf: "start", alignSelf: "flex-start" }}>
+            {[false, true].map((v) => (
+              <button key={String(v)} type="button" role="radio" aria-checked={newTab === v} aria-pressed={newTab === v} onClick={() => setNewTab(v)}>
+                {v ? t("links.opensNew") : t("links.opensSame")}
+              </button>
+            ))}
+          </div>
+          <small id="link-opens-help">{t("links.opensHelp")}</small>
         </div>
         <fieldset className="stack" style={{ border: 0, padding: 0, margin: 0 }}>
           <legend style={{ fontWeight: 500, marginBottom: 6 }}>{t("links.icon")}</legend>
@@ -353,7 +369,13 @@ export function QuickLinks() {
                       </span>
                     ) : (
                       <span className="link-actions">
-                        <select className="size-select" value={l.size ?? "m"} onChange={(e) => void resize(l, e.target.value as LinkSize)} aria-label={t("links.sizeOne", { name: l.title })} title={t("links.sizeOne", { name: l.title })}>
+                        <select
+                          className="size-select"
+                          value={l.size ?? "m"}
+                          onChange={(e) => void resize(l, e.target.value as LinkSize)}
+                          aria-label={t("links.sizeOne", { name: l.title })}
+                          title={t("links.sizeOne", { name: l.title })}
+                        >
                           {SIZES.map((v) => (
                             <option key={v} value={v}>
                               {t(`links.sizes.${v}`)}
@@ -402,13 +424,19 @@ export function QuickLinks() {
                     )}
                   </div>
                 ) : (
-                  <a className="link-tile" href={l.url} target="_blank" rel="noopener noreferrer" title={l.size === "s" ? `${l.title} · ${hostOf(l.url)}` : undefined}>
+                  <a
+                    className="link-tile"
+                    href={l.url}
+                    target={l.newTab ? "_blank" : undefined}
+                    rel={l.newTab ? "noopener noreferrer" : undefined}
+                    title={l.size === "s" ? `${l.title} · ${hostOf(l.url)}` : undefined}
+                  >
                     <LinkIcon link={l} />
                     <span className="link-text">
                       <strong>{l.title}</strong>
                       {l.size !== "s" && <span>{hostOf(l.url)}</span>}
                     </span>
-                    <span className="visually-hidden">{t("links.newTab")}</span>
+                    {l.newTab && <span className="visually-hidden">{t("links.newTab")}</span>}
                   </a>
                 )}
               </li>

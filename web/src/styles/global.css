@@ -511,8 +511,18 @@ body:has(.sidebar-resize[data-dragging]) {
   border-bottom: 1px solid var(--border);
   white-space: nowrap;
 }
-.table tbody tr:last-child td {
+.table tbody th[scope="row"] {
+  padding: 12px 16px;
+  font-size: 13px;
+  color: var(--text-primary);
+  white-space: normal;
+}
+.table tbody tr:last-child td,
+.table tbody tr:last-child th[scope="row"] {
   border-bottom: 0;
+}
+.table + .table {
+  border-top: 1px solid var(--border);
 }
 .table tbody tr:hover {
   background: var(--surface-2);
@@ -1353,4 +1363,256 @@ a.btn {
     background: var(--status-critical);
     box-shadow: 0 0 0 2px var(--surface-1);
   }
+}
+
+/* ---------- Widgets ---------- */
+/* Small widgets take one column, medium two, large the whole row. Dense
+   packing fills the gaps; on phones every widget takes the full width. */
+.widgets-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.widgets-head:not([data-editing]) {
+  margin-bottom: -8px;
+}
+.widgets-edit {
+  min-height: 28px;
+  padding: 0 10px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.grid-widgets {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr));
+  grid-auto-flow: row dense;
+  gap: var(--space-3);
+}
+.grid-widgets > li[data-size="m"] {
+  grid-column: span 2;
+}
+.grid-widgets > li[data-size="l"] {
+  grid-column: 1 / -1;
+}
+@media (max-width: 599px) {
+  .grid-widgets > li[data-size] {
+    grid-column: 1 / -1;
+  }
+}
+.widget {
+  min-width: 0;
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.widget-title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+.widget-msg {
+  margin: 0;
+  font-size: 13px;
+}
+textarea.input {
+  min-height: 96px;
+  padding: 10px 12px;
+  resize: vertical;
+  line-height: 1.5;
+}
+
+.weather {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.weather-now {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.weather-temp {
+  font-size: 34px;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+}
+.weather[data-size="s"] .weather-temp {
+  font-size: 28px;
+}
+.weather-place {
+  font-size: 13px;
+  color: var(--text-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.weather-today {
+  margin-left: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 12px;
+  color: var(--text-secondary);
+  text-align: right;
+}
+.weather-today strong {
+  font-size: 14px;
+  color: var(--text-primary);
+  font-weight: 600;
+}
+.weather-s {
+  margin: 0;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+.weather-facts {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+  gap: 8px 16px;
+}
+.weather-facts div {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 2px;
+}
+.weather-facts dt {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.weather-facts dd {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+.weather-hours {
+  list-style: none;
+  margin: 0;
+  padding: 10px 0 0;
+  border-top: 1px solid var(--border);
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(44px, 1fr);
+  gap: 4px;
+  overflow-x: auto;
+}
+.weather-hours li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+}
+@media (max-width: 599px) {
+  .weather-today {
+    margin-left: 0;
+    text-align: left;
+    flex-basis: 100%;
+  }
+}
+
+.clock {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.clock-greeting {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+.clock-time {
+  font-size: 40px;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+}
+.clock[data-size="l"] .clock-time {
+  font-size: 56px;
+}
+.clock-date {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+.clock-date::first-letter {
+  text-transform: uppercase;
+}
+
+.note {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 0;
+}
+.note-text {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--text-secondary);
+}
+.note:not([data-size="l"]) .note-text {
+  max-height: 11em;
+  overflow-y: auto;
+}
+
+.search-widget {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.search-widget .search {
+  max-width: none;
+}
+.widget[data-type="search"] {
+  justify-content: center;
+}
+
+.metric-widget {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.metric-name {
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+.metric-widget svg {
+  width: 100%;
+  margin-top: 4px;
+}
+
+.embed {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: -4px -4px -6px;
+}
+.embed-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 4px;
+}
+.embed-head .icon-btn {
+  margin-left: auto;
+}
+.embed iframe {
+  width: 100%;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-0);
+}
+.dialog .segmented button {
+  font-family: var(--font-ui);
 }

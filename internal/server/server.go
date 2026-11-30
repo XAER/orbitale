@@ -48,12 +48,21 @@ type Server struct {
 	state  *liveState
 	runCtx context.Context
 	icons  *icons.Fetcher
+
+	weather *weatherService
 }
 
 // New builds a server. ui may be nil when the UI is not embedded.
 func New(cfg config.Config, st *store.Store, ui fs.FS, log *slog.Logger) *Server {
+	weather := newWeatherService()
+	if cfg.Weather.ForecastURL != "" {
+		weather.forecastURL = cfg.Weather.ForecastURL
+	}
+	if cfg.Weather.GeocodingURL != "" {
+		weather.geocodeURL = cfg.Weather.GeocodingURL
+	}
 	return &Server{cfg: cfg, store: st, live: NewLive(), hub: NewHub(), ui: ui, log: log, now: time.Now,
-		state: newLiveState(), runCtx: context.Background(), icons: icons.New()}
+		state: newLiveState(), runCtx: context.Background(), icons: icons.New(), weather: weather}
 }
 
 // Prime loads known hosts from the database into the live state.
@@ -83,6 +92,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /api/v1/monitors", s.handleMonitors)
 	mux.HandleFunc("GET /api/v1/containers", s.handleContainers)
 	mux.HandleFunc("GET /api/v1/dns", s.handleDNS)
+	mux.HandleFunc("GET /api/v1/storage", s.handleStorage)
 
 	mux.HandleFunc("GET /api/v1/auth", s.handleAuthStatus)
 	mux.HandleFunc("POST /api/v1/auth/setup", s.publicAuth(s.handleSetup))
@@ -96,6 +106,11 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("PUT /api/v1/links/order", s.admin(s.handleLinkOrder))
 	mux.HandleFunc("PUT /api/v1/links/{id}", s.admin(s.handleLinkSave))
 	mux.HandleFunc("DELETE /api/v1/links/{id}", s.admin(s.handleLinkDelete))
+
+	mux.HandleFunc("GET /api/v1/widgets", s.handleWidgets)
+	mux.HandleFunc("PUT /api/v1/widgets", s.admin(s.handleWidgetsSave))
+	mux.HandleFunc("GET /api/v1/widgets/{id}/weather", s.handleWeather)
+	mux.HandleFunc("GET /api/v1/geocode", s.admin(s.handleGeocode))
 
 	mux.HandleFunc("GET /api/v1/appearance", s.handleAppearance)
 	mux.HandleFunc("PUT /api/v1/appearance", s.admin(s.handleAppearanceSave))

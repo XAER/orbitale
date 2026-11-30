@@ -67,13 +67,30 @@ func (e *HTTPError) Error() string { return fmt.Sprintf("HTTP %d for %s", e.Stat
 // Get fetches path (which may carry a query) and returns at most limit bytes
 // of the body.
 func (a *API) Get(ctx context.Context, path string, limit int64) ([]byte, error) {
+	return a.do(ctx, http.MethodGet, path, nil, limit)
+}
+
+// PostForm sends form as application/x-www-form-urlencoded, which keeps
+// credentials out of URLs and server access logs.
+func (a *API) PostForm(ctx context.Context, path string, form url.Values, limit int64) ([]byte, error) {
+	return a.do(ctx, http.MethodPost, path, form, limit)
+}
+
+func (a *API) do(ctx context.Context, method, path string, form url.Values, limit int64) ([]byte, error) {
 	u := *a.Base
 	p, query, _ := strings.Cut(path, "?")
 	u.Path = strings.TrimRight(u.Path, "/") + p
 	u.RawQuery = query
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u.String(), nil)
+	var body io.Reader
+	if form != nil {
+		body = strings.NewReader(form.Encode())
+	}
+	req, err := http.NewRequestWithContext(ctx, method, u.String(), body)
 	if err != nil {
 		return nil, err
+	}
+	if form != nil {
+		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	}
 	for k, vs := range a.Header {
 		for _, v := range vs {
@@ -95,14 +112,14 @@ func (a *API) Get(ctx context.Context, path string, limit int64) ([]byte, error)
 		io.Copy(io.Discard, io.LimitReader(resp.Body, 64<<10)) //nolint:errcheck
 		return nil, &HTTPError{Status: resp.StatusCode, Path: p}
 	}
-	body, err := io.ReadAll(io.LimitReader(resp.Body, limit+1))
+	data, err := io.ReadAll(io.LimitReader(resp.Body, limit+1))
 	if err != nil {
 		return nil, err
 	}
-	if int64(len(body)) > limit {
+	if int64(len(data)) > limit {
 		return nil, fmt.Errorf("%s: response larger than %d bytes", p, limit)
 	}
-	return body, nil
+	return data, nil
 }
 
 // GetJSON fetches path and decodes the JSON body into out.

@@ -3,10 +3,12 @@ import { avgByTime, sumByTime, useSeries, type SeriesResponse } from "../api";
 import { HostCard } from "../components/HostCard";
 import { KpiTile } from "../components/KpiTile";
 import { QuickLinks } from "../components/QuickLinks";
+import { Widgets } from "../components/Widgets";
 import { ChartCard, PageHeader, RES_LABEL } from "../components/Page";
 import { TimeChart, type ChartSeries } from "../components/TimeChart";
 import { bitrate, bitrateText, bytes, bytesText, percent } from "../format";
 import { AlertIcon } from "../components/Icons";
+import { storageProblems } from "../components/StoragePanel";
 import { decimal } from "../format";
 import { useDuration, useT } from "../i18n";
 import type { Lab } from "../lab";
@@ -14,9 +16,7 @@ import { Link } from "../router";
 
 export function toChartSeries(res: SeriesResponse | null, colors: Map<string, string>): ChartSeries[] {
   if (!res) return [];
-  return res.series
-    .filter((s) => (s.points?.length ?? 0) > 0)
-    .map((s) => ({ name: s.host, color: colors.get(s.host) ?? "currentColor", points: s.points ?? [] }));
+  return res.series.filter((s) => (s.points?.length ?? 0) > 0).map((s) => ({ name: s.host, color: colors.get(s.host) ?? "currentColor", points: s.points ?? [] }));
 }
 
 function EmptyState() {
@@ -79,6 +79,8 @@ export function Overview({ lab, actions }: { lab: Lab; actions: ReactNode }) {
       </PageHeader>
       {offline.length > 0 && <OfflineBanners lab={lab} />}
       <ServicesDownBanner lab={lab} />
+      <StorageBanners lab={lab} />
+      <Widgets lab={lab} />
       <QuickLinks />
       {!loading && list.length === 0 ? (
         <EmptyState />
@@ -86,11 +88,39 @@ export function Overview({ lab, actions }: { lab: Lab; actions: ReactNode }) {
         <>
           <section aria-label="KPI" className="grid-kpi">
             <KpiTile label={t("overview.labCpu")} value={percent(avgCpu)} unit="%" sub={t("common.cores", { count: cores })} color={palette[0] ?? ""} points={avgByTime(cpu.data)} loading={loading} />
-            <KpiTile label={t("metric.memory")} value={memB.value} unit={memB.unit} sub={t("common.ofTotal", { total: bytesText(memTotal) })} color={palette[1] ?? ""} points={avgByTime(mem.data)} loading={loading} />
-            <KpiTile label={t("metric.network")} value={rxB.value} unit={rxB.unit} sub={`↓ ${bitrateText(rx)} · ↑ ${bitrateText(tx)}`} color={palette[2] ?? ""} points={sumByTime(net.data)} loading={loading} />
-            <KpiTile label={t("overview.hostsOnline")} value={`${online.length}/${list.length}`} sub={offline.length ? offline.map((h) => h.name).join(", ") : t("status.online")} color={palette[5] ?? ""} loading={loading} />
+            <KpiTile
+              label={t("metric.memory")}
+              value={memB.value}
+              unit={memB.unit}
+              sub={t("common.ofTotal", { total: bytesText(memTotal) })}
+              color={palette[1] ?? ""}
+              points={avgByTime(mem.data)}
+              loading={loading}
+            />
+            <KpiTile
+              label={t("metric.network")}
+              value={rxB.value}
+              unit={rxB.unit}
+              sub={`↓ ${bitrateText(rx)} · ↑ ${bitrateText(tx)}`}
+              color={palette[2] ?? ""}
+              points={sumByTime(net.data)}
+              loading={loading}
+            />
+            <KpiTile
+              label={t("overview.hostsOnline")}
+              value={`${online.length}/${list.length}`}
+              sub={offline.length ? offline.map((h) => h.name).join(", ") : t("status.online")}
+              color={palette[5] ?? ""}
+              loading={loading}
+            />
             {guestList.length > 0 && (
-              <KpiTile label={t("overview.guestsRunning")} value={`${guestsUp}/${guestList.length}`} sub={t("overview.guestsSub", { vms: guestList.filter((g) => g.kind === "vm").length, lxc: guestList.filter((g) => g.kind === "lxc").length })} color={palette[3] ?? ""} loading={loading} />
+              <KpiTile
+                label={t("overview.guestsRunning")}
+                value={`${guestsUp}/${guestList.length}`}
+                sub={t("overview.guestsSub", { vms: guestList.filter((g) => g.kind === "vm").length, lxc: guestList.filter((g) => g.kind === "lxc").length })}
+                color={palette[3] ?? ""}
+                loading={loading}
+              />
             )}
             {monitors.length > 0 && (
               <KpiTile
@@ -154,7 +184,10 @@ export function ServicesDownBanner({ lab }: { lab: Lab }) {
   const down = (lab.monitors ?? []).filter((m) => m.status === "down");
   if (down.length === 0) return null;
   return (
-    <div role="alert" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 12, padding: "12px 16px", borderRadius: 12, background: "rgb(220 60 61 / .10)", border: "1px solid rgb(220 60 61 / .35)" }}>
+    <div
+      role="alert"
+      style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 12, padding: "12px 16px", borderRadius: 12, background: "rgb(220 60 61 / .10)", border: "1px solid rgb(220 60 61 / .35)" }}
+    >
       <span style={{ color: "var(--status-critical-ink)", display: "inline-flex" }}>
         <AlertIcon />
       </span>
@@ -166,6 +199,43 @@ export function ServicesDownBanner({ lab }: { lab: Lab }) {
   );
 }
 
+/** A banner for each NAS with a volume or disk that is not healthy. */
+export function StorageBanners({ lab }: { lab: Lab }) {
+  const t = useT();
+  return (
+    <>
+      {(lab.storage ?? []).map((s) => {
+        const names = storageProblems(s);
+        if (names.length === 0) return null;
+        return (
+          <div
+            key={s.instance + s.host}
+            role="alert"
+            style={{
+              display: "flex",
+              flexWrap: "wrap",
+              alignItems: "center",
+              gap: 12,
+              padding: "12px 16px",
+              borderRadius: 12,
+              background: "color-mix(in srgb, var(--status-warning) 12%, transparent)",
+              border: "1px solid color-mix(in srgb, var(--status-warning) 45%, transparent)",
+            }}
+          >
+            <span style={{ color: "var(--status-warning-ink)", display: "inline-flex" }}>
+              <AlertIcon />
+            </span>
+            <strong style={{ fontSize: 14 }}>{t("overview.storageBanner", { count: names.length, host: s.host, names: names.join(", ") })}</strong>
+            <Link href={`/hosts/${encodeURIComponent(s.host)}`} className="row-link" style={{ fontSize: 13 }}>
+              {t("storage.title")}
+            </Link>
+          </div>
+        );
+      })}
+    </>
+  );
+}
+
 export function OfflineBanners({ lab }: { lab: Lab }) {
   const t = useT();
   const duration = useDuration();
@@ -174,7 +244,20 @@ export function OfflineBanners({ lab }: { lab: Lab }) {
       {(lab.hosts ?? [])
         .filter((h) => !h.online)
         .map((h) => (
-          <div key={h.name} role="alert" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 12, padding: "12px 16px", borderRadius: 12, background: "rgb(220 60 61 / .10)", border: "1px solid rgb(220 60 61 / .35)" }}>
+          <div
+            key={h.name}
+            role="alert"
+            style={{
+              display: "flex",
+              flexWrap: "wrap",
+              alignItems: "center",
+              gap: 12,
+              padding: "12px 16px",
+              borderRadius: 12,
+              background: "rgb(220 60 61 / .10)",
+              border: "1px solid rgb(220 60 61 / .35)",
+            }}
+          >
             <span style={{ color: "var(--status-critical-ink)", display: "inline-flex" }}>
               <AlertIcon />
             </span>

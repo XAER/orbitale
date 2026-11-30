@@ -101,6 +101,9 @@ type Result struct {
 	Containers []Container
 	// DNS is the latest DNS filter summary, if the type reports one.
 	DNS *DNSStats
+	// Storage replaces the volumes and disks reported by this instance,
+	// one entry per host (e.g. a NAS).
+	Storage []Storage
 	// Warnings are partial failures (e.g. one node unreadable) shown on the
 	// instance's status without failing the whole poll.
 	Warnings []string
@@ -168,6 +171,39 @@ type DNSStats struct {
 	TopQueried  []TopEntry `json:"topQueried"`
 	TopClients  []TopEntry `json:"topClients"`
 	Updated     int64      `json:"updated"`
+}
+
+// Storage is the volumes and physical disks of one host.
+type Storage struct {
+	Host     string          `json:"host"`
+	Instance string          `json:"instance"`
+	Source   string          `json:"source"`
+	Volumes  []StorageVolume `json:"volumes"`
+	Disks    []StorageDisk   `json:"disks"`
+}
+
+// StorageVolume is a volume or pool with its health.
+type StorageVolume struct {
+	ID   string `json:"id"`
+	Name string `json:"name"`
+	// Status is "normal" when healthy; anything else (degraded, crashed,
+	// repairing, ...) is shown as a problem with the vendor's word.
+	Status     string  `json:"status"`
+	FS         string  `json:"fs,omitempty"`
+	RAID       string  `json:"raid,omitempty"`
+	UsedBytes  float64 `json:"usedBytes"`
+	TotalBytes float64 `json:"totalBytes"`
+}
+
+// StorageDisk is a physical drive.
+type StorageDisk struct {
+	ID        string   `json:"id"`
+	Name      string   `json:"name"`
+	Model     string   `json:"model"`
+	Status    string   `json:"status"`
+	Smart     string   `json:"smart,omitempty"`
+	TempC     *float64 `json:"tempC,omitempty"`
+	SizeBytes float64  `json:"sizeBytes"`
 }
 
 // TopEntry is one row of a ranking.
