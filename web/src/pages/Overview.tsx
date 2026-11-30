@@ -2,6 +2,7 @@ import { useMemo, type ReactNode } from "react";
 import { avgByTime, sumByTime, useSeries, type SeriesResponse } from "../api";
 import { HostCard } from "../components/HostCard";
 import { KpiTile } from "../components/KpiTile";
+import { QuickLinks } from "../components/QuickLinks";
 import { ChartCard, PageHeader, RES_LABEL } from "../components/Page";
 import { TimeChart, type ChartSeries } from "../components/TimeChart";
 import { bitrate, bitrateText, bytes, bytesText, percent } from "../format";
@@ -71,6 +72,7 @@ export function Overview({ lab, actions }: { lab: Lab; actions: ReactNode }) {
         {actions}
       </PageHeader>
       {offline.length > 0 && <OfflineBanners lab={lab} />}
+      <QuickLinks />
       {!loading && list.length === 0 ? (
         <EmptyState />
       ) : (

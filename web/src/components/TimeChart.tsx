@@ -74,7 +74,10 @@ export function TimeChart({ series, format, yRange, height: fixedHeight, label }
       padding: [8, 8, 0, 0],
       cursor: { points: { size: 8 }, drag: { x: false, y: false } },
       legend: { show: true, live: true },
-      scales: { x: { time: true }, y: yRange ? { range: yRange } : { range: (_u, _min, max) => [0, max > 0 ? max * 1.1 : 1] } },
+      scales: {
+        // A single sample (e.g. right after adding a host) would otherwise stretch the axis over years.
+        x: { time: true, range: (_u, min, max) => (max - min < 60 ? [min - 300, max + 60] : [min, max]) },
+        y: yRange ? { range: yRange } : { range: (_u, _min, max) => [0, max > 0 ? max * 1.1 : 1] } },
       axes: [
         {
           stroke: axis,

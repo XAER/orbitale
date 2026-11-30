@@ -14,8 +14,10 @@ import (
 const maxAdminBody = 64 << 10
 
 // decodeJSON reads a small JSON body into v.
-func decodeJSON(r *http.Request, v any) error {
-	dec := json.NewDecoder(io.LimitReader(r.Body, maxAdminBody))
+func decodeJSON(r *http.Request, v any) error { return decodeJSONLimit(r, v, maxAdminBody) }
+
+func decodeJSONLimit(r *http.Request, v any, limit int64) error {
+	dec := json.NewDecoder(io.LimitReader(r.Body, limit))
 	dec.DisallowUnknownFields()
 	return dec.Decode(v)
 }

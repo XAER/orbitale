@@ -94,6 +94,9 @@ type Result struct {
 	Guests []Guest
 	// Samples are extra series, stored under their Host.
 	Samples []HostSamples
+	// Warnings are partial failures (e.g. one node unreadable) shown on the
+	// instance's status without failing the whole poll.
+	Warnings []string
 }
 
 // HostBatch is a host and its current samples.

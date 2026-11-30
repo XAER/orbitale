@@ -1,8 +1,9 @@
-import type { ReactNode } from "react";
+import { useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import type { StreamStatus } from "../api";
 import { useT, type MessageKey } from "../i18n";
 import { Link, type Route } from "../router";
-import { BoxIcon, CheckCircleIcon, GridIcon, Logo, PlugIcon, PulseIcon, ServerIcon, SettingsIcon } from "./Icons";
+import { clampSidebar, SIDEBAR_DEFAULT, SIDEBAR_MAX, SIDEBAR_MIN } from "../settings";
+import { BoxIcon, CheckCircleIcon, ChevronsLeftIcon, ChevronsRightIcon, GridIcon, Logo, PlugIcon, PulseIcon, ServerIcon, SettingsIcon } from "./Icons";
 
 interface Item {
   href: string;
@@ -29,36 +30,100 @@ function NavLink({ item, route, meta }: { item: Item; route: Route; meta?: strin
   const current = item.pages.includes(route.page);
   return (
     <li>
-      <Link
-        href={item.href}
-        className="nav-item"
-        aria-current={current ? "page" : undefined}
-        title={item.planned ? `${label} · ${t("nav.planned")}` : label}
-      >
+      <Link href={item.href} className="nav-item" aria-current={current ? "page" : undefined} title={item.planned ? `${label} · ${t("nav.planned")}` : label}>
         <span className="nav-icon" aria-hidden="true">
           {item.icon}
         </span>
         <span className="nav-label">{label}</span>
-        {meta ? (
-          <span className="nav-meta num">{meta}</span>
-        ) : item.planned ? (
-          <span className="nav-dot" aria-hidden="true" />
-        ) : null}
+        {meta ? <span className="nav-meta num">{meta}</span> : item.planned ? <span className="nav-dot" aria-hidden="true" /> : null}
         {item.planned && <span className="visually-hidden">({t("nav.planned")})</span>}
       </Link>
     </li>
   );
 }
 
-export function Sidebar({ route, hostCount, online, status, version }: { route: Route; hostCount: number; online: number; status: StreamStatus; version: string }) {
+/** Drag handle on the sidebar edge. Arrow keys resize too; double-click resets. */
+function ResizeHandle({ width, onResize, onCollapse }: { width: number; onResize: (w: number, done: boolean) => void; onCollapse: () => void }) {
+  const t = useT();
+  const start = useRef<{ x: number; w: number } | null>(null);
+  const [dragging, setDragging] = useState(false);
+  const down = (e: PointerEvent<HTMLDivElement>) => {
+    e.currentTarget.setPointerCapture(e.pointerId);
+    start.current = { x: e.clientX, w: width };
+    setDragging(true);
+  };
+  const move = (e: PointerEvent<HTMLDivElement>) => {
+    if (start.current) onResize(clampSidebar(start.current.w + e.clientX - start.current.x), false);
+  };
+  const up = (e: PointerEvent<HTMLDivElement>) => {
+    if (!start.current) return;
+    const raw = start.current.w + e.clientX - start.current.x;
+    start.current = null;
+    setDragging(false);
+    // Dragging well past the minimum folds the sidebar into the icon rail.
+    if (raw < SIDEBAR_MIN - 60) onCollapse();
+    else onResize(clampSidebar(raw), true);
+  };
+  const key = (e: KeyboardEvent<HTMLDivElement>) => {
+    const step = e.shiftKey ? 48 : 16;
+    const next = e.key === "ArrowLeft" ? width - step : e.key === "ArrowRight" ? width + step : e.key === "Home" ? SIDEBAR_MIN : e.key === "End" ? SIDEBAR_MAX : null;
+    if (next === null) return;
+    e.preventDefault();
+    onResize(clampSidebar(next), true);
+  };
+  return (
+    <div
+      className="sidebar-resize"
+      data-dragging={dragging || undefined}
+      role="separator"
+      aria-orientation="vertical"
+      aria-label={t("nav.resize")}
+      aria-valuemin={SIDEBAR_MIN}
+      aria-valuemax={SIDEBAR_MAX}
+      aria-valuenow={width}
+      tabIndex={0}
+      title={t("nav.resizeHint")}
+      onPointerDown={down}
+      onPointerMove={move}
+      onPointerUp={up}
+      onPointerCancel={up}
+      onDoubleClick={() => onResize(SIDEBAR_DEFAULT, true)}
+      onKeyDown={key}
+    />
+  );
+}
+
+export function Sidebar({
+  route,
+  hostCount,
+  online,
+  status,
+  version,
+  title,
+  width,
+  collapsed,
+  onResize,
+  onCollapsedChange,
+}: {
+  route: Route;
+  hostCount: number;
+  online: number;
+  status: StreamStatus;
+  version: string;
+  title: string;
+  width: number;
+  collapsed: boolean;
+  onResize: (w: number, done: boolean) => void;
+  onCollapsedChange: (c: boolean) => void;
+}) {
   const t = useT();
   const statusText = status === "live" ? t("status.live") : status === "connecting" ? t("status.connecting") : t("status.reconnecting");
   const agents = t("status.agents", { count: online });
   return (
     <header className="sidebar">
-      <Link href="/" className="brand" aria-label={`Orbitale · ${t("nav.overview")}`}>
+      <Link href="/" className="brand" aria-label={`${title} · ${t("nav.overview")}`}>
         <Logo size={24} />
-        <span className="brand-name">Orbitale</span>
+        <span className="brand-name">{title}</span>
         <span className="brand-version num">{version}</span>
       </Link>
       <nav aria-label={t("app.mainNav")}>
@@ -71,6 +136,15 @@ export function Sidebar({ route, hostCount, online, status, version }: { route: 
       <div className="nav-footer">
         <ul className="nav-list">
           <NavLink item={SETTINGS} route={route} />
+          <li className="collapse-item">
+            <button type="button" className="nav-item" aria-expanded={!collapsed} onClick={() => onCollapsedChange(!collapsed)} title={collapsed ? t("nav.expand") : t("nav.collapse")}>
+              <span className="nav-icon" aria-hidden="true">
+                {collapsed ? <ChevronsRightIcon /> : <ChevronsLeftIcon />}
+              </span>
+              <span className="nav-label">{collapsed ? t("nav.expand") : t("nav.collapse")}</span>
+              {collapsed && <span className="visually-hidden">{t("nav.expand")}</span>}
+            </button>
+          </li>
         </ul>
         <div className="conn" role="status" title={`${agents} · ${statusText}`}>
           <span className="conn-dot" data-live={status === "live"} aria-hidden="true" />
@@ -81,6 +155,7 @@ export function Sidebar({ route, hostCount, online, status, version }: { route: 
           <span className="visually-hidden">{`${agents}, ${statusText}`}</span>
         </div>
       </div>
+      {!collapsed && <ResizeHandle width={width} onResize={onResize} onCollapse={() => onCollapsedChange(true)} />}
     </header>
   );
 }

@@ -8,10 +8,18 @@ export interface Settings {
   theme: ThemePref;
   locale: LocalePref;
   range: RangeKey;
+  /** Sidebar width in px on desktop; see SIDEBAR_MIN/MAX. */
+  sidebarWidth: number;
+  sidebarCollapsed: boolean;
 }
 
+export const SIDEBAR_MIN = 184;
+export const SIDEBAR_MAX = 360;
+export const SIDEBAR_DEFAULT = 216;
+export const clampSidebar = (w: number) => Math.round(Math.min(SIDEBAR_MAX, Math.max(SIDEBAR_MIN, w)));
+
 const KEY = "orbitale.settings";
-const DEFAULTS: Settings = { theme: "system", locale: "auto", range: "6h" };
+const DEFAULTS: Settings = { theme: "system", locale: "auto", range: "6h", sidebarWidth: SIDEBAR_DEFAULT, sidebarCollapsed: false };
 
 function load(): Settings {
   try {
@@ -25,6 +33,8 @@ function load(): Settings {
       theme: theme === "dark" || theme === "light" || theme === "system" ? theme : DEFAULTS.theme,
       locale: typeof raw.locale === "string" ? raw.locale : DEFAULTS.locale,
       range: range && RANGES.includes(range as RangeKey) ? (range as RangeKey) : DEFAULTS.range,
+      sidebarWidth: typeof raw.sidebarWidth === "number" ? clampSidebar(raw.sidebarWidth) : DEFAULTS.sidebarWidth,
+      sidebarCollapsed: raw.sidebarCollapsed === true,
     };
   } catch {
     return DEFAULTS;

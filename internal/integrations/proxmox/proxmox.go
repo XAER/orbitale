@@ -3,6 +3,7 @@
 package proxmox
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -111,7 +112,7 @@ func (e *apiError) Error() string {
 	case http.StatusUnauthorized:
 		return "Proxmox rejected the token: check the token ID and secret"
 	case http.StatusForbidden:
-		return "the token lacks permissions: give it the PVEAuditor role on / with Propagate"
+		return "the token lacks permissions: add an API Token Permission on / with role PVEAuditor and Propagate for the token itself (with Privilege Separation on, the user's roles do not apply)"
 	default:
 		return fmt.Sprintf("Proxmox returned HTTP %d for %s", e.Status, e.Path)
 	}
@@ -249,6 +250,17 @@ func (c *Client) Test(ctx context.Context) (integrations.TestResult, error) {
 	if counts["nodes"] == 0 {
 		return integrations.TestResult{}, ErrNoNodes
 	}
+	// Proxmox lists nodes even to a token without any permission, so read
+	// one node's status too: that needs Sys.Audit, like every poll.
+	for _, r := range res {
+		if r.Type == "node" && r.Status == "online" {
+			var st nodeStatus
+			if err := c.get(ctx, "/nodes/"+url.PathEscape(r.Node)+"/status", &st); err != nil {
+				return integrations.TestResult{}, err
+			}
+			break
+		}
+	}
 	return integrations.TestResult{Summary: "Proxmox VE " + ver.Version, Counts: counts}, nil
 }
 
@@ -292,7 +304,7 @@ func (c *Client) Poll(ctx context.Context) (integrations.Result, error) {
 	// Node details in parallel: one slow node must not delay the others.
 	type nodeOut struct {
 		batch metrics.Batch
-		ok    bool
+		err   error
 	}
 	results := make([]nodeOut, len(nodes))
 	var wg sync.WaitGroup
@@ -304,14 +316,28 @@ func (c *Client) Poll(ctx context.Context) (integrations.Result, error) {
 		go func() {
 			defer wg.Done()
 			b, err := c.nodeBatch(ctx, n, storages[n.Node], ts)
-			results[i] = nodeOut{b, err == nil}
+			results[i] = nodeOut{b, err}
 		}()
 	}
 	wg.Wait()
+	online := 0
+	var firstErr error
 	for i, n := range nodes {
-		if results[i].ok {
+		switch {
+		case n.Status != "online":
+			out.Warnings = append(out.Warnings, "node "+n.Node+" is "+n.Status)
+		case results[i].err != nil:
+			online++
+			firstErr = cmp.Or(firstErr, results[i].err)
+			out.Warnings = append(out.Warnings, "node "+n.Node+": "+results[i].err.Error())
+		default:
+			online++
 			out.Hosts = append(out.Hosts, integrations.HostBatch{Name: n.Node, Batch: results[i].batch})
 		}
+	}
+	// Every online node failing is an error, not a partial result.
+	if online > 0 && len(out.Hosts) == 0 {
+		return integrations.Result{}, fmt.Errorf("cannot read any node: %w", firstErr)
 	}
 
 	c.mu.Lock()

@@ -92,6 +92,15 @@ CREATE TABLE IF NOT EXISTS kv (
 CREATE TABLE IF NOT EXISTS sessions (
   token_hash TEXT PRIMARY KEY, expires INTEGER NOT NULL
 );
+CREATE TABLE IF NOT EXISTS links (
+  id         TEXT PRIMARY KEY,
+  position   INTEGER NOT NULL,
+  title      TEXT NOT NULL,
+  url        TEXT NOT NULL,
+  icon_mime  TEXT NOT NULL DEFAULT '',
+  icon       BLOB,
+  updated    INTEGER NOT NULL
+);
 CREATE TABLE IF NOT EXISTS integrations (
   id         TEXT PRIMARY KEY,
   type       TEXT NOT NULL,

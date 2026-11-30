@@ -135,6 +135,12 @@ export function useLiveHosts(): { hosts: HostSnapshot[] | null; guests: Guest[] 
     es.addEventListener("integration", () => {
       window.dispatchEvent(new Event("orbitale:integration"));
     });
+    // Shared settings changed on another screen: pages listen for these.
+    for (const name of ["links", "appearance"]) {
+      es.addEventListener(name, (e) => {
+        window.dispatchEvent(new CustomEvent(`orbitale:${name}`, { detail: JSON.parse((e as MessageEvent<string>).data) as unknown }));
+      });
+    }
     es.onerror = () => setStatus(es.readyState === EventSource.CLOSED ? "reconnecting" : "reconnecting");
     return () => es.close();
   }, []);

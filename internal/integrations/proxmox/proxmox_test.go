@@ -20,7 +20,8 @@ const tokenSecret = "11111111-2222-3333-4444-555555555555"
 
 // fakePVE serves the endpoints Orbitale uses, with two nodes (one offline),
 // a VM, an LXC container, a template and a storage.
-func fakePVE(t *testing.T, netin *atomic.Int64, noNodes bool) *httptest.Server {
+func fakePVE(t *testing.T, netin *atomic.Int64, noNodes bool, opts ...bool) *httptest.Server {
+	noPerms := len(opts) > 0 && opts[0]
 	t.Helper()
 	mux := http.NewServeMux()
 	auth := func(h http.HandlerFunc) http.HandlerFunc {
@@ -51,6 +52,10 @@ func fakePVE(t *testing.T, netin *atomic.Int64, noNodes bool) *httptest.Server {
 		]}`, netin.Load())
 	}))
 	mux.HandleFunc("/api2/json/nodes/pve/status", auth(func(w http.ResponseWriter, _ *http.Request) {
+		if noPerms {
+			http.Error(w, "Permission check failed (/nodes/pve, Sys.Audit)", http.StatusForbidden)
+			return
+		}
 		fmt.Fprint(w, `{"data":{"cpu":0.25,"loadavg":["0.50","0.40","0.30"],"memory":{"total":16000000000,"used":8000000000},
 		"swap":{"used":0},"rootfs":{"total":100e9,"used":25e9},"uptime":1000,"pveversion":"pve-manager/8.2.4/faa83925",
 		"kversion":"Linux 6.8.12-1-pve #1 SMP","cpuinfo":{"cpus":8},"current-kernel":{"release":"6.8.12-1-pve","machine":"x86_64"}}}`)
@@ -126,6 +131,19 @@ func TestBadTokenAndNoNodes(t *testing.T) {
 	c = newClient(t, integrations.Settings{"url": empty.URL, "token_id": tokenID, "token_secret": tokenSecret, "insecure_tls": true})
 	if _, err := c.Test(context.Background()); !errors.Is(err, ErrNoNodes) {
 		t.Fatalf("want ErrNoNodes, got %v", err)
+	}
+}
+
+// A token without ACLs still sees the node list: Test and Poll must fail.
+func TestTokenWithoutPermissions(t *testing.T) {
+	var netin atomic.Int64
+	srv := fakePVE(t, &netin, false, true)
+	c := newClient(t, integrations.Settings{"url": srv.URL, "token_id": tokenID, "token_secret": tokenSecret, "insecure_tls": true})
+	if _, err := c.Test(context.Background()); err == nil || !strings.Contains(err.Error(), "lacks permissions") {
+		t.Fatalf("test: want permissions error, got %v", err)
+	}
+	if _, err := c.Poll(context.Background()); err == nil || !strings.Contains(err.Error(), "cannot read any node") {
+		t.Fatalf("poll: want error, got %v", err)
 	}
 }
 

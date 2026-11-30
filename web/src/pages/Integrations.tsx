@@ -1,16 +1,12 @@
 import { useCallback, useEffect, useId, useState, type FormEvent, type ReactNode } from "react";
 import { api, ApiError } from "../api";
+import { logout as doLogout, useAuth } from "../auth";
+import { AdminGate, errorText, FormError } from "../components/Auth";
 import { AlertIcon, CheckIcon, PlugIcon } from "../components/Icons";
 import { PageHeader } from "../components/Page";
 import { useDuration, useT, type MessageKey } from "../i18n";
 
 // ---------- API types ----------
-
-interface AuthStatus {
-  enabled: boolean;
-  setupRequired?: boolean;
-  authenticated?: boolean;
-}
 
 type FieldType = "string" | "url" | "secret" | "bool" | "hidden";
 
@@ -38,7 +34,7 @@ interface Integration {
   settings: Record<string, unknown>;
   intervalSeconds: number;
   enabled: boolean;
-  status: { state: State; error?: string; fingerprint?: string; lastPoll?: number; lastSuccess?: number };
+  status: { state: State; error?: string; fingerprint?: string; lastPoll?: number; lastSuccess?: number; hosts?: number; guests?: number; warnings?: string[] };
 }
 
 interface TestResponse {
@@ -47,132 +43,6 @@ interface TestResponse {
   error?: string;
   field?: string;
   untrustedCert?: { fingerprint: string; subject: string };
-}
-
-const MIN_PASSWORD = 10;
-
-function errorText(err: unknown): string {
-  return err instanceof Error ? err.message : String(err);
-}
-
-// ---------- Auth ----------
-
-function useAuth() {
-  const [status, setStatus] = useState<AuthStatus | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const refresh = useCallback(async () => {
-    try {
-      setStatus(await api<AuthStatus>("GET", "/api/v1/auth"));
-      setError(null);
-    } catch (err) {
-      setError(errorText(err));
-    }
-  }, []);
-  useEffect(() => {
-    void refresh();
-  }, [refresh]);
-  return { status, error, refresh };
-}
-
-function FormError({ message }: { message: string | null }) {
-  if (!message) return null;
-  return (
-    <p role="alert" className="form-error">
-      <AlertIcon size={16} />
-      {message}
-    </p>
-  );
-}
-
-function SetupForm({ onDone }: { onDone: () => void }) {
-  const t = useT();
-  const [code, setCode] = useState("");
-  const [password, setPassword] = useState("");
-  const [confirm, setConfirm] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  const submit = async (e: FormEvent) => {
-    e.preventDefault();
-    if (password.length < MIN_PASSWORD) return setError(t("auth.minLength", { n: MIN_PASSWORD }));
-    if (password !== confirm) return setError(t("auth.mismatch"));
-    setBusy(true);
-    setError(null);
-    try {
-      await api("POST", "/api/v1/auth/setup", { code, password });
-      onDone();
-    } catch (err) {
-      setError(errorText(err));
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  return (
-    <form className="card form-card" onSubmit={submit} aria-labelledby="h-setup">
-      <h2 id="h-setup" className="section-title">
-        {t("auth.setupTitle")}
-      </h2>
-      <p className="muted">{t("auth.setupBody")}</p>
-      <label className="stack">
-        <span>{t("auth.code")}</span>
-        <input className="input num" value={code} onChange={(e) => setCode(e.target.value)} autoComplete="one-time-code" required spellCheck={false} style={{ textTransform: "uppercase", maxWidth: 200 }} />
-      </label>
-      <div className="stack">
-        <label htmlFor="setup-pw">{t("auth.password")}</label>
-        <input id="setup-pw" className="input" type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" required minLength={MIN_PASSWORD} aria-describedby="setup-pw-help" />
-        <small id="setup-pw-help">{t("auth.minLength", { n: MIN_PASSWORD })}</small>
-      </div>
-      <label className="stack">
-        <span>{t("auth.confirm")}</span>
-        <input className="input" type="password" value={confirm} onChange={(e) => setConfirm(e.target.value)} autoComplete="new-password" required />
-      </label>
-      <FormError message={error} />
-      <div>
-        <button className="btn btn-primary" type="submit" disabled={busy}>
-          {t("auth.create")}
-        </button>
-      </div>
-    </form>
-  );
-}
-
-function LoginForm({ onDone }: { onDone: () => void }) {
-  const t = useT();
-  const [password, setPassword] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const submit = async (e: FormEvent) => {
-    e.preventDefault();
-    setBusy(true);
-    setError(null);
-    try {
-      await api("POST", "/api/v1/auth/login", { password });
-      onDone();
-    } catch (err) {
-      setError(err instanceof ApiError && err.status === 401 ? t("auth.wrongPassword") : errorText(err));
-    } finally {
-      setBusy(false);
-    }
-  };
-  return (
-    <form className="card form-card" onSubmit={submit} aria-labelledby="h-login">
-      <h2 id="h-login" className="section-title">
-        {t("auth.loginTitle")}
-      </h2>
-      <p className="muted">{t("auth.loginBody")}</p>
-      <label className="stack">
-        <span>{t("auth.password")}</span>
-        <input className="input" type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" required autoFocus />
-      </label>
-      <FormError message={error} />
-      <div>
-        <button className="btn btn-primary" type="submit" disabled={busy}>
-          {t("auth.login")}
-        </button>
-      </div>
-    </form>
-  );
 }
 
 // ---------- List ----------
@@ -224,6 +94,18 @@ function IntegrationCard({ item, typeName, onEdit, onChanged }: { item: Integrat
           <StatePill state={item.status.state} />
         </span>
       </header>
+      {item.status.state === "ok" && (
+        <p className="muted" style={{ margin: 0, fontSize: 13 }}>
+          {t("integrations.lastRead", { hosts: item.status.hosts ?? 0, guests: item.status.guests ?? 0 })}
+        </p>
+      )}
+      {item.status.state === "ok" &&
+        item.status.warnings?.map((w) => (
+          <p key={w} className="form-error" style={{ margin: 0, color: "var(--status-warning-ink)" }}>
+            <AlertIcon size={16} />
+            {w}
+          </p>
+        ))}
       {item.status.error && item.status.state !== "disabled" && (
         <p className="form-error" style={{ margin: 0 }}>
           <AlertIcon size={16} />
@@ -264,6 +146,22 @@ function IntegrationCard({ item, typeName, onEdit, onChanged }: { item: Integrat
 }
 
 // ---------- Wizard ----------
+
+/** Integrations designed but not built yet, shown in the catalog. */
+const PLANNED = [
+  { type: "portainer", name: "Portainer" },
+  { type: "adguard", name: "AdGuard Home" },
+  { type: "uptimekuma", name: "Uptime Kuma" },
+  { type: "synology", name: "Synology DSM" },
+];
+
+function TypeBadge({ name }: { name: string }) {
+  return (
+    <span className="type-icon" aria-hidden="true">
+      <span style={{ fontWeight: 700 }}>{name.slice(0, 1)}</span>
+    </span>
+  );
+}
 
 type Values = Record<string, string | boolean>;
 
@@ -395,7 +293,7 @@ function TestOutcome({ res, onTrust }: { res: TestResponse; onTrust: (fp: string
 
 function Wizard({ types, item, onDone, onCancel }: { types: TypeDef[]; item?: Integration; onDone: () => void; onCancel: () => void }) {
   const t = useT();
-  const [typeName, setTypeName] = useState<string | null>(item?.type ?? (types.length === 1 ? types[0]!.type : null));
+  const [typeName, setTypeName] = useState<string | null>(item?.type ?? null);
   const def = types.find((d) => d.type === typeName);
   if (!def) {
     return (
@@ -404,14 +302,31 @@ function Wizard({ types, item, onDone, onCancel }: { types: TypeDef[]; item?: In
         <h2 id="h-type" className="section-title">
           {t("integrations.chooseType")}
         </h2>
-        <div className="grid-types">
+        <ul className="grid-types" aria-label={t("integrations.catalog")}>
           {types.map((d) => (
-            <button key={d.type} type="button" className="type-card" onClick={() => setTypeName(d.type)}>
-              <strong>{d.name}</strong>
-              <span className="muted">{t(`integrations.types.${d.type}.description` as MessageKey)}</span>
-            </button>
+            <li key={d.type}>
+              <button type="button" className="type-card" onClick={() => setTypeName(d.type)}>
+                <span className="type-head">
+                  <TypeBadge name={d.name} />
+                  <strong>{d.name}</strong>
+                </span>
+                <span className="muted">{t(`integrations.types.${d.type}.description` as MessageKey)}</span>
+              </button>
+            </li>
           ))}
-        </div>
+          {PLANNED.filter((p) => !types.some((d) => d.type === p.type)).map((p) => (
+            <li key={p.type}>
+              <div className="type-card" aria-disabled="true">
+                <span className="type-head">
+                  <TypeBadge name={p.name} />
+                  <strong>{p.name}</strong>
+                  <span className="badge">{t("planned.badge")}</span>
+                </span>
+                <span className="muted">{t(`integrations.planned.${p.type}` as MessageKey)}</span>
+              </div>
+            </li>
+          ))}
+        </ul>
         <div>
           <button type="button" className="btn" onClick={onCancel}>
             {t("common.cancel")}
@@ -420,7 +335,7 @@ function Wizard({ types, item, onDone, onCancel }: { types: TypeDef[]; item?: In
       </section>
     );
   }
-  return <ConnectForm key={def.type} def={def} item={item} onDone={onDone} onCancel={onCancel} onBack={!item && types.length > 1 ? () => setTypeName(null) : undefined} />;
+  return <ConnectForm key={def.type} def={def} item={item} onDone={onDone} onCancel={onCancel} onBack={item ? undefined : () => setTypeName(null)} />;
 }
 
 function Stepper({ step }: { step: number }) {
@@ -517,7 +432,11 @@ function ConnectForm({ def, item, onDone, onCancel, onBack }: { def: TypeDef; it
         <h2 id="h-connect" className="section-title">
           {item ? t("integrations.editTitle", { name: item.name }) : def.name}
         </h2>
-        {!help.startsWith("integrations.") && <p className="muted" style={{ marginBottom: 0 }}>{help}</p>}
+        {!help.startsWith("integrations.") && (
+          <p className="muted" style={{ marginBottom: 0 }}>
+            {help}
+          </p>
+        )}
       </div>
 
       <fieldset className="stack-lg">
@@ -555,7 +474,17 @@ function ConnectForm({ def, item, onDone, onCancel, onBack }: { def: TypeDef; it
           </label>
           <div className="stack" style={{ flex: "0 1 160px" }}>
             <label htmlFor="int-interval">{t("integrations.interval")}</label>
-            <input id="int-interval" className="input num" type="number" min={5} max={3600} value={interval} onChange={(e) => setIntervalS(e.target.value)} aria-invalid={fieldErrors.intervalSeconds ? true : undefined} aria-describedby={fieldErrors.intervalSeconds ? "int-interval-err" : undefined} />
+            <input
+              id="int-interval"
+              className="input num"
+              type="number"
+              min={5}
+              max={3600}
+              value={interval}
+              onChange={(e) => setIntervalS(e.target.value)}
+              aria-invalid={fieldErrors.intervalSeconds ? true : undefined}
+              aria-describedby={fieldErrors.intervalSeconds ? "int-interval-err" : undefined}
+            />
             {fieldErrors.intervalSeconds && (
               <small id="int-interval-err" className="field-error">
                 {fieldErrors.intervalSeconds}
@@ -618,10 +547,8 @@ function Manager({ onLogout }: { onLogout: () => void }) {
     };
   }, [load]);
 
-  const logout = async () => {
-    await api("POST", "/api/v1/auth/logout").catch(() => undefined);
-    onLogout();
-  };
+  const { refresh } = useAuth();
+  const logout = () => doLogout(refresh);
 
   const header = (children?: ReactNode) => (
     <PageHeader title={t("integrations.title")} subtitle={t("integrations.subtitle")}>
@@ -695,17 +622,10 @@ function Manager({ onLogout }: { onLogout: () => void }) {
 
 export function Integrations() {
   const t = useT();
-  const { status, error, refresh } = useAuth();
-  const plain = (body: ReactNode) => (
-    <>
-      <PageHeader title={t("integrations.title")} subtitle={t("integrations.subtitle")} />
-      {body}
-    </>
+  const { refresh } = useAuth();
+  return (
+    <AdminGate header={<PageHeader title={t("integrations.title")} subtitle={t("integrations.subtitle")} />}>
+      <Manager onLogout={() => void refresh()} />
+    </AdminGate>
   );
-  if (error) return plain(<FormError message={t("common.loadError", { message: error })} />);
-  if (!status) return plain(<div className="card skeleton" style={{ height: 160 }} />);
-  if (!status.enabled) return plain(<p className="muted">{t("auth.disabled")}</p>);
-  if (status.setupRequired) return plain(<SetupForm onDone={() => void refresh()} />);
-  if (!status.authenticated) return plain(<LoginForm onDone={() => void refresh()} />);
-  return <Manager onLogout={() => void refresh()} />;
 }

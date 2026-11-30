@@ -1,4 +1,6 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type CSSProperties } from "react";
+import { useAppearance } from "./appearance";
+import { AuthProvider } from "./auth";
 import { useLiveHosts, type HostSnapshot } from "./api";
 import { AlertIcon } from "./components/Icons";
 import { RangePicker, ThemeToggle } from "./components/Page";
@@ -54,6 +56,12 @@ function Shell({ settings, update, theme }: { settings: Settings; update: (p: Pa
   const colors = useHostColors(hosts, palette);
   const list = hosts ?? [];
 
+  const [appearance, setAppearance] = useAppearance();
+  const labTitle = appearance.title || "Orbitale";
+  // Live width while dragging; saved to settings when the drag ends.
+  const [dragWidth, setDragWidth] = useState<number | null>(null);
+  const sidebarWidth = dragWidth ?? settings.sidebarWidth;
+
   const lab: Lab = { hosts, guests, status, now, colors, palette, range: settings.range, setRange: (range) => update({ range }) };
   const actions = (
     <>
@@ -87,7 +95,7 @@ function Shell({ settings, update, theme }: { settings: Settings; update: (p: Pa
       page = <Integrations />;
       break;
     case "settings":
-      page = <SettingsPage settings={settings} update={update} version={VERSION} />;
+      page = <SettingsPage settings={settings} update={update} version={VERSION} appearance={appearance} setAppearance={setAppearance} />;
       break;
     default:
       page = <NotFound />;
@@ -106,15 +114,29 @@ function Shell({ settings, update, theme }: { settings: Settings; update: (p: Pa
       settings: t("nav.settings"),
       notFound: t("notFound.title"),
     };
-    document.title = `${titles[route.page] ?? ""} · Orbitale`;
-  }, [route, t, guests]);
+    document.title = `${titles[route.page] ?? ""} · ${labTitle}`;
+  }, [route, t, guests, labTitle]);
 
   return (
-    <div className="shell">
+    <div className="shell" data-collapsed={settings.sidebarCollapsed} style={{ "--sidebar-w": `${sidebarWidth}px` } as CSSProperties}>
       <a className="skip-link" href="#main">
         {t("app.skipToContent")}
       </a>
-      <Sidebar route={route} hostCount={list.length} online={list.filter((h) => h.online).length} status={status} version={VERSION} />
+      <Sidebar
+        route={route}
+        hostCount={list.length}
+        online={list.filter((h) => h.online).length}
+        status={status}
+        version={VERSION}
+        title={labTitle}
+        width={sidebarWidth}
+        collapsed={settings.sidebarCollapsed}
+        onResize={(w, done) => {
+          setDragWidth(done ? null : w);
+          if (done) update({ sidebarWidth: w });
+        }}
+        onCollapsedChange={(c) => update({ sidebarCollapsed: c })}
+      />
       <main id="main" className="main" tabIndex={-1}>
         {status === "reconnecting" && (
           <div role="status" style={{ display: "flex", alignItems: "center", gap: 10, padding: "12px 16px", borderRadius: 12, background: "rgb(251 179 21 / .10)", border: "1px solid rgb(251 179 21 / .35)", color: "var(--status-warning-ink)" }}>
@@ -133,7 +155,9 @@ export default function App() {
   const locale = resolveLocale(settings.locale);
   return (
     <I18nProvider locale={locale}>
-      <Shell settings={settings} update={update} theme={theme} />
+      <AuthProvider>
+        <Shell settings={settings} update={update} theme={theme} />
+      </AuthProvider>
     </I18nProvider>
   );
 }

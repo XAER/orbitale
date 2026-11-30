@@ -18,6 +18,7 @@ import (
 
 	"github.com/XAER/orbitale/internal/auth"
 	"github.com/XAER/orbitale/internal/config"
+	"github.com/XAER/orbitale/internal/icons"
 	"github.com/XAER/orbitale/internal/integrations"
 	"github.com/XAER/orbitale/internal/metrics"
 	"github.com/XAER/orbitale/internal/secrets"
@@ -46,12 +47,13 @@ type Server struct {
 	mgr    *integrations.Manager
 	guests *guestState
 	runCtx context.Context
+	icons  *icons.Fetcher
 }
 
 // New builds a server. ui may be nil when the UI is not embedded.
 func New(cfg config.Config, st *store.Store, ui fs.FS, log *slog.Logger) *Server {
 	return &Server{cfg: cfg, store: st, live: NewLive(), hub: NewHub(), ui: ui, log: log, now: time.Now,
-		guests: &guestState{byID: map[string][]integrations.Guest{}}, runCtx: context.Background()}
+		guests: &guestState{byID: map[string][]integrations.Guest{}}, runCtx: context.Background(), icons: icons.New()}
 }
 
 // Prime loads known hosts from the database into the live state.
@@ -84,6 +86,16 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /api/v1/auth/login", s.publicAuth(s.handleLogin))
 	mux.HandleFunc("POST /api/v1/auth/logout", s.publicAuth(s.handleLogout))
 	mux.HandleFunc("POST /api/v1/auth/password", s.admin(s.handlePassword))
+
+	mux.HandleFunc("GET /api/v1/links", s.handleLinks)
+	mux.HandleFunc("GET /api/v1/links/{id}/icon", s.handleLinkIcon)
+	mux.HandleFunc("POST /api/v1/links", s.admin(s.handleLinkSave))
+	mux.HandleFunc("PUT /api/v1/links/order", s.admin(s.handleLinkOrder))
+	mux.HandleFunc("PUT /api/v1/links/{id}", s.admin(s.handleLinkSave))
+	mux.HandleFunc("DELETE /api/v1/links/{id}", s.admin(s.handleLinkDelete))
+
+	mux.HandleFunc("GET /api/v1/appearance", s.handleAppearance)
+	mux.HandleFunc("PUT /api/v1/appearance", s.admin(s.handleAppearanceSave))
 
 	mux.HandleFunc("GET /api/v1/integrations/types", s.admin(s.handleIntegrationTypes))
 	mux.HandleFunc("GET /api/v1/integrations", s.admin(s.handleIntegrations))
