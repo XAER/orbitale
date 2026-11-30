@@ -112,6 +112,10 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /api/v1/widgets/{id}/weather", s.handleWeather)
 	mux.HandleFunc("GET /api/v1/geocode", s.admin(s.handleGeocode))
 
+	mux.HandleFunc("GET /api/v1/settings/cas", s.admin(s.handleCAs))
+	mux.HandleFunc("POST /api/v1/settings/cas", s.admin(s.handleCAAdd))
+	mux.HandleFunc("DELETE /api/v1/settings/cas/{id}", s.admin(s.handleCADelete))
+
 	mux.HandleFunc("GET /api/v1/appearance", s.handleAppearance)
 	mux.HandleFunc("PUT /api/v1/appearance", s.admin(s.handleAppearanceSave))
 

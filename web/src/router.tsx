@@ -50,7 +50,13 @@ export function useRoute(): Route {
   }, []);
   useEffect(() => {
     // New page: start at the top and move focus to the main heading for screen readers.
-    window.scrollTo(0, 0);
+    // A #fragment (e.g. /settings#trusted-cas) scrolls to that section instead.
+    const target = window.location.hash ? document.getElementById(decodeURIComponent(window.location.hash.slice(1))) : null;
+    if (target) {
+      requestAnimationFrame(() => target.scrollIntoView({ block: "start" }));
+    } else {
+      window.scrollTo(0, 0);
+    }
     document.getElementById("main")?.focus({ preventScroll: true });
   }, [path]);
   return parseRoute(path);

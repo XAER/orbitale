@@ -670,6 +670,8 @@ body:has(.sidebar-resize[data-dragging]) {
   align-items: flex-start;
   gap: 8px;
   margin: 0;
+  overflow-wrap: anywhere;
+  min-width: 0;
   color: var(--status-critical-ink);
   font-size: 13px;
   line-height: 1.5;
@@ -1615,4 +1617,42 @@ textarea.input {
 }
 .dialog .segmented button {
   font-family: var(--font-ui);
+}
+.form-error > .icon,
+.form-error > svg {
+  flex: none;
+  margin-top: 2px;
+}
+.ca-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+.ca-list li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+}
+.ca-list li + li {
+  border-top: 1px solid var(--border);
+}
+.ca-list li > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  font-size: 13px;
+}
+.ca-list .icon-btn {
+  margin-left: auto;
+}
+.ca-fp {
+  font-size: 11px;
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
 }

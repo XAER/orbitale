@@ -253,10 +253,18 @@ type Guest struct {
 type ErrUntrustedCert struct {
 	Fingerprint string // SHA-256 of the leaf certificate, hex with colons
 	Subject     string
-	Err         error
+	// Issuer and SelfSigned tell a self-signed certificate (pin it) from one
+	// issued by a private CA (trust the CA, since pins break on renewal).
+	Issuer     string
+	SelfSigned bool
+	Err        error
 }
 
 func (e *ErrUntrustedCert) Error() string {
+	var changed *ErrCertChanged
+	if errors.As(e.Err, &changed) {
+		return changed.Error()
+	}
 	return fmt.Sprintf("certificate not trusted (%s): %v", e.Fingerprint, e.Err)
 }
 

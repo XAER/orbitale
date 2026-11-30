@@ -3,11 +3,24 @@ import { RANGES, type RangeKey } from "../api";
 import type { Appearance } from "../appearance";
 import { AppearanceEditor } from "../components/AppearanceEditor";
 import { PageHeader } from "../components/Page";
+import { TrustedCAs } from "../components/TrustedCAs";
 import { LOCALES, browserLocale, useT } from "../i18n";
 import { Link } from "../router";
 import type { Settings as SettingsT, ThemePref } from "../settings";
 
-export function SettingsPage({ settings, update, version, appearance, setAppearance }: { settings: SettingsT; update: (p: Partial<SettingsT>) => void; version: string; appearance: Appearance; setAppearance: (a: Appearance) => void }) {
+export function SettingsPage({
+  settings,
+  update,
+  version,
+  appearance,
+  setAppearance,
+}: {
+  settings: SettingsT;
+  update: (p: Partial<SettingsT>) => void;
+  version: string;
+  appearance: Appearance;
+  setAppearance: (a: Appearance) => void;
+}) {
   const t = useT();
   const autoName = LOCALES.find((l) => l.code === browserLocale())?.name ?? "English";
   return (
@@ -57,6 +70,8 @@ export function SettingsPage({ settings, update, version, appearance, setAppeara
       </section>
 
       <AppearanceEditor appearance={appearance} onSaved={setAppearance} />
+
+      <TrustedCAs />
 
       <section className="card" aria-labelledby="h-about">
         <h2 id="h-about" className="section-title" style={{ padding: "18px 20px 6px" }}>

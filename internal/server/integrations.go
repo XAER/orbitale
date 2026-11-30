@@ -142,6 +142,7 @@ func (s *Server) EnableAdmin(ctx context.Context, a *auth.Auth, box *secrets.Box
 		}
 	}
 	s.runCtx = ctx
+	s.loadTrustedCAs(ctx)
 	list, err := s.store.Integrations(ctx)
 	if err != nil {
 		return err
@@ -479,7 +480,7 @@ func (s *Server) handleIntegrationTest(w http.ResponseWriter, r *http.Request) {
 		out := map[string]any{"ok": false, "error": err.Error()}
 		var cert *integrations.ErrUntrustedCert
 		if errors.As(err, &cert) {
-			out["untrustedCert"] = map[string]string{"fingerprint": cert.Fingerprint, "subject": cert.Subject}
+			out["untrustedCert"] = map[string]any{"fingerprint": cert.Fingerprint, "subject": cert.Subject, "issuer": cert.Issuer, "selfSigned": cert.SelfSigned}
 		}
 		if fe, ok := integrations.AsFieldError(err); ok {
 			out["field"] = fe.Field

@@ -4,6 +4,7 @@ import { logout as doLogout, useAuth } from "../auth";
 import { AdminGate, errorText, FormError } from "../components/Auth";
 import { AlertIcon, CheckIcon, PlugIcon } from "../components/Icons";
 import { PageHeader } from "../components/Page";
+import { Link } from "../router";
 import { useDuration, useT, type MessageKey } from "../i18n";
 
 // ---------- API types ----------
@@ -34,7 +35,20 @@ interface Integration {
   settings: Record<string, unknown>;
   intervalSeconds: number;
   enabled: boolean;
-  status: { state: State; error?: string; fingerprint?: string; lastPoll?: number; lastSuccess?: number; hosts?: number; guests?: number; monitors?: number; containers?: number; volumes?: number; disks?: number; warnings?: string[] };
+  status: {
+    state: State;
+    error?: string;
+    fingerprint?: string;
+    lastPoll?: number;
+    lastSuccess?: number;
+    hosts?: number;
+    guests?: number;
+    monitors?: number;
+    containers?: number;
+    volumes?: number;
+    disks?: number;
+    warnings?: string[];
+  };
 }
 
 interface TestResponse {
@@ -42,7 +56,7 @@ interface TestResponse {
   result?: { summary: string; counts?: Record<string, number> };
   error?: string;
   field?: string;
-  untrustedCert?: { fingerprint: string; subject: string };
+  untrustedCert?: { fingerprint: string; subject: string; issuer?: string; selfSigned?: boolean };
 }
 
 // ---------- List ----------
@@ -109,7 +123,15 @@ function IntegrationCard({ item, typeName, onEdit, onChanged }: { item: Integrat
       {item.status.error && item.status.state !== "disabled" && (
         <p className="form-error" style={{ margin: 0 }}>
           <AlertIcon size={16} />
-          {item.status.error}
+          <span style={{ minWidth: 0 }}>
+            {item.status.error}
+            {item.status.error.includes("certificate changed") && (
+              <>
+                {" "}
+                <Link href="/settings#trusted-cas">{t("integrations.certChanged")}</Link>
+              </>
+            )}
+          </span>
         </p>
       )}
       <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
@@ -263,12 +285,22 @@ function TestOutcome({ res, onTrust }: { res: TestResponse; onTrust: (fp: string
     );
   }
   if (res.untrustedCert) {
+    const fromCA = res.untrustedCert.selfSigned === false && !!res.untrustedCert.issuer;
     return (
       <div className="notice" data-tone="warning" role="alert">
         <AlertIcon size={16} />
         <div style={{ display: "flex", flexDirection: "column", gap: 8, minWidth: 0 }}>
-          <strong>{t("integrations.trustTitle")}</strong>
-          <span className="muted">{t("integrations.trustBody")}</span>
+          {fromCA ? (
+            <>
+              <strong>{t("integrations.trustCATitle", { issuer: res.untrustedCert.issuer ?? "" })}</strong>
+              <span className="muted">{t("integrations.trustCABody")}</span>
+            </>
+          ) : (
+            <>
+              <strong>{t("integrations.trustTitle")}</strong>
+              <span className="muted">{t("integrations.trustBody")}</span>
+            </>
+          )}
           <dl className="kv">
             <dt>{t("integrations.fingerprint")}</dt>
             <dd className="num" style={{ wordBreak: "break-all" }}>
@@ -281,8 +313,13 @@ function TestOutcome({ res, onTrust }: { res: TestResponse; onTrust: (fp: string
               </>
             )}
           </dl>
-          <div>
-            <button type="button" className="btn btn-primary" onClick={() => onTrust(res.untrustedCert!.fingerprint)}>
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+            {fromCA && (
+              <Link href="/settings#trusted-cas" className="btn btn-primary">
+                {t("integrations.trustCALink")}
+              </Link>
+            )}
+            <button type="button" className={fromCA ? "btn" : "btn btn-primary"} onClick={() => onTrust(res.untrustedCert!.fingerprint)}>
               {t("integrations.trust")}
             </button>
           </div>

@@ -115,7 +115,7 @@ func TestUntrustedThenPinned(t *testing.T) {
 
 	wrong := strings.Repeat("AB:", 31) + "AB"
 	c = newClient(t, integrations.Settings{"url": srv.URL, "token_id": tokenID, "token_secret": tokenSecret, "tls_fingerprint": wrong})
-	if _, err := c.Test(ctx); err == nil || !strings.Contains(err.Error(), "does not match") {
+	if _, err := c.Test(ctx); err == nil || !strings.Contains(err.Error(), "certificate changed") {
 		t.Fatalf("want mismatch, got %v", err)
 	}
 }
