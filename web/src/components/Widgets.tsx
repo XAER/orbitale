@@ -426,10 +426,14 @@ function metricNow(m: MetricName, hosts: HostSnapshot[]): number | null {
   const on = hosts.filter((h) => h.online);
   if (on.length === 0) return null;
   switch (m) {
-    case "cpu":
-      return on.reduce((a, h) => a + h.cpuPercent, 0) / on.length;
-    case "mem":
-      return on.reduce((a, h) => a + h.memUsedPercent, 0) / on.length;
+    case "cpu": {
+      const v = on.filter((h) => !h.noCpu);
+      return v.length ? v.reduce((a, h) => a + h.cpuPercent, 0) / v.length : null;
+    }
+    case "mem": {
+      const v = on.filter((h) => !h.noMem);
+      return v.length ? v.reduce((a, h) => a + h.memUsedPercent, 0) / v.length : null;
+    }
     case "net":
       return on.reduce((a, h) => a + h.netRxBitsPerSec, 0);
     case "temp": {

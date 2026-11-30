@@ -178,7 +178,7 @@ func (s *Server) ApplyResult(instance, typ string, res integrations.Result, at t
 			s.log.Error("integration insert failed", "id", instance, "host", hb.Name, "err", err)
 			continue
 		}
-		snap := s.live.Apply(hb.Name, b)
+		snap := s.live.Apply(hb.Name, b, res.Interval)
 		if data, err := json.Marshal(snap); err == nil {
 			s.hub.Publish(Event{Name: "host", Data: data})
 		}

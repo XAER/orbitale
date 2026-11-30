@@ -1,9 +1,10 @@
 # Orbitale
 
-A self-hosted homelab dashboard that collects its own metrics. One container
-runs the server, the time-series storage and the UI; a small agent on each
-host pushes CPU, memory, disk, network and temperature data every 10 seconds.
-No Prometheus, Grafana or InfluxDB to set up first.
+A self-hosted homelab dashboard. One container runs the server, the
+time-series storage and the UI, and reads your services through integrations
+set up from the UI (Proxmox, Synology, Portainer, Uptime Kuma, AdGuard Home...).
+An optional agent covers hosts no integration can see. No Prometheus, Grafana
+or InfluxDB to set up first.
 
 > Status: early development (v0.1). Overview, hosts, containers, services and
 > network pages work with live data; quick links and the lab's look are
@@ -22,32 +23,44 @@ encrypted and every integration only reads.
 | --- | --- | --- |
 | Proxmox VE | Nodes as hosts, VMs and LXC containers | API token with `PVEAuditor` on `/` |
 | Portainer | **Containers** page: every Docker environment, by stack, with CPU and memory | Access token |
+| TrueNAS (25.04+) | The system as a host (uptime, load, disk temperatures), pool health and usage, active alerts as warnings | A user with the Read-only Administrator role and its API key, over HTTPS |
+| Unraid (7.2+) | The server as a host (CPU, memory, temperatures), array and pool health and usage, parity checks, Docker containers | API key with the Viewer role |
+| Docker | Same **Containers** page for one Docker host, without Portainer | None: a mounted socket (add its group with `group_add`), a socket proxy with `CONTAINERS=1` and `INFO=1`, or a TCP address |
 | Uptime Kuma | **Services** page: monitor status, response time history, certificates | API key (reads `/metrics`) |
 | AdGuard Home | DNS panel on **Network**, blocked share on the overview | Web UI username and password |
+| Pi-hole v6 | Same DNS panel as AdGuard Home | App password (works with 2FA), the web password, or none |
 | Synology DSM | The NAS as a host (CPU, memory, network, temperatures) and volume and disk health, with an overview banner when one is not healthy | A dedicated DSM user in the administrators group, without 2-step verification |
 
 ## How it works
 
 ```
-agent (each host) ──push──▶ orbitale server ──SSE──▶ browser
-                              ├─ SQLite: raw 10 s (48 h) → 1 min (30 d) → 1 h (1 y)
-                              └─ embedded React UI
+integrations ◀──poll───┐
+                       ├── orbitale server ──SSE──▶ browser
+agent (optional) ─push─┘         ├─ SQLite: raw 10 s (48 h) → 1 min (30 d) → 1 h (1 y)
+                                 └─ embedded React UI
 ```
 
 - **Server** (`cmd/orbitale`): Go, single static binary, one port, one `/data` volume.
-- **Agent** (`cmd/orbitale-agent`): Go, about 10 MB, keeps up to one hour of
-  data in memory if the server is unreachable.
+- **Agent** (`cmd/orbitale-agent`, optional): Go, about 10 MB, pushes CPU,
+  memory, disk, network and temperature data every 10 seconds and keeps up to
+  one hour in memory if the server is unreachable.
 - **UI** (`web/`): React + TypeScript + Vite, charts with uPlot, served by the server.
 
 ## Quick start
 
 ```sh
-TOKEN=$(openssl rand -hex 24)
-docker run -d --name orbitale -p 8080:8080 -v orbitale-data:/data \
-  -e ORBITALE_AGENT_TOKEN=$TOKEN <image>
+docker run -d --name orbitale -p 8080:8080 -v orbitale-data:/data <image>
 ```
 
-Then run the agent on every host. In Docker:
+Open `http://<server>:8080`, set the admin password with the setup code from
+the container log, then add integrations from **Integrations**.
+
+### Optional agent
+
+Use the agent for hosts that no integration covers, for example a bare-metal
+machine whose temperatures you want. Create a token with
+`TOKEN=$(openssl rand -hex 24)`, add `-e ORBITALE_AGENT_TOKEN=$TOKEN` to the
+server, then run the agent on each host with the same token. In Docker:
 
 ```sh
 docker run -d --name orbitale-agent --restart unless-stopped \
@@ -61,7 +74,9 @@ docker run -d --name orbitale-agent --restart unless-stopped \
 
 On bare metal (for example a Proxmox node), copy the `orbitale-agent` binary
 and use [`deploy/orbitale-agent.service`](deploy/orbitale-agent.service).
-A Portainer stack is in [`deploy/docker-compose.yml`](deploy/docker-compose.yml).
+A Portainer stack is in [`deploy/docker-compose.yml`](deploy/docker-compose.yml),
+with the agent commented out. A host whose agent stops shows as offline; an
+admin can remove it, with its history, from its page.
 
 ## Configuration
 
@@ -73,7 +88,7 @@ tokens and retention. See [`orbitale.example.yaml`](orbitale.example.yaml).
 | `ORBITALE_LISTEN` | `:8080` | HTTP address |
 | `ORBITALE_DATA_DIR` | `/data` | Database location |
 | `ORBITALE_CONFIG` | `/data/orbitale.yaml` | Optional config file |
-| `ORBITALE_AGENT_TOKEN` | – | Single shared agent token (16+ characters) |
+| `ORBITALE_AGENT_TOKEN` | – | Single shared token for the optional agent (16+ characters); unset turns the agent endpoint off |
 | `ORBITALE_WEATHER_FORECAST_URL` | Open-Meteo | Forecast API for the weather widget, e.g. a self-hosted Open-Meteo |
 | `ORBITALE_WEATHER_GEOCODING_URL` | Open-Meteo | Place search for the weather widget |
 

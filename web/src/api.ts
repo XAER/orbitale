@@ -148,6 +148,10 @@ export interface HostSnapshot {
   info: HostInfo;
   lastSeen: number;
   online: boolean;
+  offlineAfterSeconds?: number;
+  /** The source does not report CPU or memory usage (e.g. TrueNAS). */
+  noCpu?: boolean;
+  noMem?: boolean;
   cpuPercent: number;
   load1: number;
   memUsedBytes: number;
@@ -244,6 +248,10 @@ export function useLiveHosts(): LiveData {
       map.current.set(h.name, h);
       publish();
     });
+    es.addEventListener("hostRemoved", (e) => {
+      map.current.delete((JSON.parse((e as MessageEvent<string>).data) as { name: string }).name);
+      publish();
+    });
     es.addEventListener("guests", (e) => {
       setGuests((JSON.parse((e as MessageEvent<string>).data) as { guests: Guest[] }).guests);
     });
@@ -278,7 +286,7 @@ export function useLiveHosts(): LiveData {
       const now = Date.now() / 1000 + serverOffset;
       let changed = false;
       for (const h of map.current.values()) {
-        const online = now - h.lastSeen <= 35;
+        const online = now - h.lastSeen <= (h.offlineAfterSeconds ?? 35);
         if (online !== h.online) {
           map.current.set(h.name, { ...h, online });
           changed = true;

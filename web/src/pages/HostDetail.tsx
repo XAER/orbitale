@@ -1,5 +1,7 @@
-import { useMemo, type ReactNode } from "react";
-import { combineByHost, useSeries, type RangeKey } from "../api";
+import { useMemo, useState, type ReactNode } from "react";
+import { api, combineByHost, useSeries, type RangeKey } from "../api";
+import { useAuth } from "../auth";
+import { errorText, FormError } from "../components/Auth";
 import { GuestTable } from "../components/Guests";
 import { Meter } from "../components/HostCard";
 import { ChartCard, PageHeader, RES_LABEL } from "../components/Page";
@@ -8,7 +10,7 @@ import { TimeChart, type ChartSeries } from "../components/TimeChart";
 import { bitrateText, bytesText, decimal, percent } from "../format";
 import { useDuration, useT } from "../i18n";
 import type { Lab } from "../lab";
-import { Link } from "../router";
+import { Link, navigate } from "../router";
 import { sourceName, StatusPill } from "./Hosts";
 
 function HostChart({
@@ -55,6 +57,51 @@ function NetChart({ host, range, palette }: { host: string; range: RangeKey; pal
     <ChartCard title={title} sub={range} error={rx.error ?? tx.error} empty={!!rx.data && series.length === 0}>
       <TimeChart series={series} format={bitrateText} label={title} />
     </ChartCard>
+  );
+}
+
+/** Lets the admin forget a host that stopped reporting, with its history. */
+function RemoveHost({ name }: { name: string }) {
+  const t = useT();
+  const { status } = useAuth();
+  const [confirming, setConfirming] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  if (!status?.authenticated) return null;
+  const remove = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      await api("DELETE", `/api/v1/hosts/${encodeURIComponent(name)}`);
+      navigate("/hosts");
+    } catch (err) {
+      setError(errorText(err));
+      setBusy(false);
+    }
+  };
+  return (
+    <section id="remove-host" className="card" style={{ padding: 20, display: "flex", flexDirection: "column", gap: 12 }} aria-label={t("host.remove")}>
+      {confirming ? (
+        <>
+          <p style={{ margin: 0 }}>{t("host.removeConfirm", { name })}</p>
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+            <button type="button" className="btn btn-danger" disabled={busy} onClick={() => void remove()}>
+              {busy ? t("host.removing") : t("host.remove")}
+            </button>
+            <button type="button" className="btn" onClick={() => setConfirming(false)}>
+              {t("common.cancel")}
+            </button>
+          </div>
+        </>
+      ) : (
+        <div>
+          <button type="button" className="btn" onClick={() => setConfirming(true)}>
+            {t("host.remove")}
+          </button>
+        </div>
+      )}
+      {error && <FormError message={error} />}
+    </section>
   );
 }
 
@@ -105,8 +152,8 @@ export function HostDetail({ lab, name, actions }: { lab: Lab; name: string; act
 
       <section className="card" style={{ padding: 20, display: "flex", flexDirection: "column", gap: 16 }} aria-label={t("host.details")}>
         <div style={{ display: "flex", flexDirection: "column", gap: 12, maxWidth: 560 }}>
-          <Meter label={t("metric.cpu")} pct={host.cpuPercent} text={`${percent(host.cpuPercent)}%`} />
-          <Meter label={t("metric.ram")} pct={host.memUsedPercent} text={bytesText(host.memUsedBytes)} />
+          <Meter label={t("metric.cpu")} pct={host.noCpu ? 0 : host.cpuPercent} text={host.noCpu ? "–" : `${percent(host.cpuPercent)}%`} />
+          <Meter label={t("metric.ram")} pct={host.noMem ? 0 : host.memUsedPercent} text={host.noMem ? "–" : bytesText(host.memUsedBytes)} />
         </div>
         <dl className="dl-grid">
           {facts.map(([k, v]) => (
@@ -164,6 +211,7 @@ export function HostDetail({ lab, name, actions }: { lab: Lab; name: string; act
           </table>
         </section>
       )}
+      {!host.online && <RemoveHost name={host.name} />}
     </>
   );
 }

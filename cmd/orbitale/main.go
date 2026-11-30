@@ -16,9 +16,13 @@ import (
 	"github.com/XAER/orbitale/internal/auth"
 	"github.com/XAER/orbitale/internal/config"
 	_ "github.com/XAER/orbitale/internal/integrations/adguard"    // registers AdGuard Home
+	_ "github.com/XAER/orbitale/internal/integrations/docker"     // registers Docker
+	_ "github.com/XAER/orbitale/internal/integrations/pihole"     // registers Pi-hole v6
 	_ "github.com/XAER/orbitale/internal/integrations/portainer"  // registers Portainer
 	_ "github.com/XAER/orbitale/internal/integrations/proxmox"    // registers Proxmox VE
 	_ "github.com/XAER/orbitale/internal/integrations/synology"   // registers Synology DSM
+	_ "github.com/XAER/orbitale/internal/integrations/truenas"    // registers TrueNAS
+	_ "github.com/XAER/orbitale/internal/integrations/unraid"     // registers Unraid
 	_ "github.com/XAER/orbitale/internal/integrations/uptimekuma" // registers Uptime Kuma
 	"github.com/XAER/orbitale/internal/secrets"
 	"github.com/XAER/orbitale/internal/server"
@@ -49,7 +53,7 @@ func main() {
 		os.Exit(2)
 	}
 	if len(cfg.Agents) == 0 {
-		log.Warn("no agent tokens configured: set ORBITALE_AGENT_TOKEN or add agents to the config file")
+		log.Info("no agent tokens configured: the agent endpoint is off, integrations work as usual (set ORBITALE_AGENT_TOKEN to enable it)")
 	}
 	if err := os.MkdirAll(cfg.DataDir, 0o750); err != nil {
 		log.Error("cannot create data dir", "dir", cfg.DataDir, "err", err)

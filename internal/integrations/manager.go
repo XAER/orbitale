@@ -173,6 +173,7 @@ func (m *Manager) run(ctx context.Context, id, typ string, inst Instance, interv
 			m.setStatus(id, statusFor(err, at))
 			return
 		}
+		res.Interval = interval
 		m.sink.ApplyResult(id, typ, res, at)
 		prev := m.Status(id)
 		if prev.State != StateOK {

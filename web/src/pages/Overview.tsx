@@ -10,6 +10,7 @@ import { bitrate, bitrateText, bytes, bytesText, percent } from "../format";
 import { AlertIcon } from "../components/Icons";
 import { storageProblems } from "../components/StoragePanel";
 import { decimal } from "../format";
+import { useAuth } from "../auth";
 import { useDuration, useT } from "../i18n";
 import type { Lab } from "../lab";
 import { Link } from "../router";
@@ -33,10 +34,19 @@ function EmptyState() {
     <section className="card" style={{ padding: 28, display: "flex", flexDirection: "column", gap: 14, maxWidth: 760 }}>
       <h2 style={{ margin: 0, fontSize: 20 }}>{t("overview.emptyTitle")}</h2>
       <p style={{ margin: 0, color: "var(--text-secondary)", lineHeight: 1.55 }}>{t("overview.emptyBody")}</p>
-      <pre className="num" style={{ margin: 0, padding: 16, borderRadius: 12, background: "var(--surface-0)", border: "1px solid var(--border)", fontSize: 12, lineHeight: 1.6, overflowX: "auto" }}>
-        {cmd}
-      </pre>
-      <p style={{ margin: 0, color: "var(--text-muted)", fontSize: 13 }}>{t("overview.emptyHint")}</p>
+      <div>
+        <Link href="/integrations" className="btn btn-primary">
+          {t("overview.emptyCta")}
+        </Link>
+      </div>
+      <details className="agent-details">
+        <summary>{t("overview.agentTitle")}</summary>
+        <p style={{ margin: "10px 0", color: "var(--text-secondary)", lineHeight: 1.55 }}>{t("overview.emptyAgentBody")}</p>
+        <pre className="num" style={{ margin: 0, padding: 16, borderRadius: 12, background: "var(--surface-0)", border: "1px solid var(--border)", fontSize: 12, lineHeight: 1.6, overflowX: "auto" }}>
+          {cmd}
+        </pre>
+        <p style={{ margin: "10px 0 0", color: "var(--text-muted)", fontSize: 13 }}>{t("overview.emptyHint")}</p>
+      </details>
     </section>
   );
 }
@@ -59,12 +69,15 @@ export function Overview({ lab, actions }: { lab: Lab; actions: ReactNode }) {
   const offline = list.filter((h) => !h.online);
   const loading = hosts === null;
 
-  const avgCpu = online.length ? online.reduce((a, h) => a + h.cpuPercent, 0) / online.length : 0;
-  const memUsed = online.reduce((a, h) => a + h.memUsedBytes, 0);
-  const memTotal = online.reduce((a, h) => a + h.info.memTotalBytes, 0);
+  // Hosts that do not report usage (e.g. TrueNAS) would pull averages down.
+  const withCpu = online.filter((h) => !h.noCpu);
+  const withMem = online.filter((h) => !h.noMem);
+  const avgCpu = withCpu.length ? withCpu.reduce((a, h) => a + h.cpuPercent, 0) / withCpu.length : 0;
+  const memUsed = withMem.reduce((a, h) => a + h.memUsedBytes, 0);
+  const memTotal = withMem.reduce((a, h) => a + h.info.memTotalBytes, 0);
   const rx = online.reduce((a, h) => a + h.netRxBitsPerSec, 0);
   const tx = online.reduce((a, h) => a + h.netTxBitsPerSec, 0);
-  const cores = online.reduce((a, h) => a + h.info.cpus, 0);
+  const cores = withCpu.reduce((a, h) => a + h.info.cpus, 0);
   const memB = bytes(memUsed);
   const rxB = bitrate(rx);
 
@@ -239,6 +252,7 @@ export function StorageBanners({ lab }: { lab: Lab }) {
 export function OfflineBanners({ lab }: { lab: Lab }) {
   const t = useT();
   const duration = useDuration();
+  const isAdmin = useAuth().status?.authenticated === true;
   return (
     <>
       {(lab.hosts ?? [])
@@ -265,6 +279,11 @@ export function OfflineBanners({ lab }: { lab: Lab }) {
             <span className="num" style={{ fontSize: 12, color: "var(--text-secondary)" }}>
               {t("status.noUpdateSince", { ago: duration(lab.now - h.lastSeen) })}
             </span>
+            {isAdmin && (
+              <Link href={`/hosts/${encodeURIComponent(h.name)}#remove-host`} className="row-link" style={{ fontSize: 13, marginLeft: "auto" }}>
+                {t("status.removeHost")}
+              </Link>
+            )}
           </div>
         ))}
     </>

@@ -82,8 +82,8 @@ export function HostCard({ host, color, now }: { host: HostSnapshot; color: stri
           </span>
         )}
       </header>
-      <Meter label={t("metric.cpu")} pct={host.cpuPercent} text={`${percent(host.cpuPercent)}%`} />
-      <Meter label={t("metric.ram")} pct={host.memUsedPercent} text={bytesText(host.memUsedBytes)} />
+      <Meter label={t("metric.cpu")} pct={host.noCpu ? 0 : host.cpuPercent} text={host.noCpu ? "–" : `${percent(host.cpuPercent)}%`} />
+      <Meter label={t("metric.ram")} pct={host.noMem ? 0 : host.memUsedPercent} text={host.noMem ? "–" : bytesText(host.memUsedBytes)} />
       {root && <Meter label={t("metric.disk")} pct={root.usedPercent} text={bytesText(root.usedBytes)} />}
       <dl style={{ display: "flex", flexWrap: "wrap", gap: 16, margin: 0, paddingTop: 12, borderTop: "1px solid var(--border)" }}>
         {facts.map((f) => (

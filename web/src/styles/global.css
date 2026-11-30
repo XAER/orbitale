@@ -1656,3 +1656,12 @@ textarea.input {
   color: var(--text-muted);
   overflow-wrap: anywhere;
 }
+.agent-details summary {
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+.agent-details[open] summary {
+  color: var(--text-primary);
+}

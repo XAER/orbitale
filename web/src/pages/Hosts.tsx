@@ -19,7 +19,8 @@ export function StatusPill({ online }: { online: boolean }) {
 
 /** Display name of the integration that reports a host. */
 export function sourceName(source: string): string {
-  return source === "proxmox" ? "Proxmox VE" : source === "synology" ? "Synology DSM" : source;
+  const names: Record<string, string> = { proxmox: "Proxmox VE", synology: "Synology DSM", truenas: "TrueNAS", unraid: "Unraid" };
+  return names[source] ?? source;
 }
 
 export function Hosts({ lab, actions }: { lab: Lab; actions: ReactNode }) {
@@ -87,9 +88,15 @@ export function Hosts({ lab, actions }: { lab: Lab; actions: ReactNode }) {
                         {[h.info.platform, h.info.platformVersion].filter(Boolean).join(" ")} · {t("common.cores", { count: h.info.cpus })}
                       </td>
                       <td style={{ color: "var(--text-secondary)" }}>{h.info.source ? sourceName(h.info.source) : t("hosts.sourceAgent")}</td>
-                      <td className="r num">{percent(h.cpuPercent)}%</td>
+                      <td className="r num">{h.noCpu ? "–" : `${percent(h.cpuPercent)}%`}</td>
                       <td className="r num">
-                        {percent(h.memUsedPercent)}% <span style={{ color: "var(--text-muted)" }}>· {bytesText(h.memUsedBytes)}</span>
+                        {h.noMem ? (
+                          "–"
+                        ) : (
+                          <>
+                            {percent(h.memUsedPercent)}% <span style={{ color: "var(--text-muted)" }}>· {bytesText(h.memUsedBytes)}</span>
+                          </>
+                        )}
                       </td>
                       <td className="r num" style={{ color: root && root.usedPercent >= 85 ? "var(--status-warning-ink)" : undefined }}>
                         {root ? `${percent(root.usedPercent)}%` : "–"}

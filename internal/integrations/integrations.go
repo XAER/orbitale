@@ -107,6 +107,9 @@ type Result struct {
 	// Warnings are partial failures (e.g. one node unreadable) shown on the
 	// instance's status without failing the whole poll.
 	Warnings []string
+	// Interval is set by the manager, not by integrations: how often the
+	// instance polls, so its hosts count as offline only after missed polls.
+	Interval time.Duration
 }
 
 // MonitorHost is the pseudo-host that monitor series are stored under, so

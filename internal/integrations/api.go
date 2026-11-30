@@ -1,6 +1,7 @@
 package integrations
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -67,30 +68,49 @@ func (e *HTTPError) Error() string { return fmt.Sprintf("HTTP %d for %s", e.Stat
 // Get fetches path (which may carry a query) and returns at most limit bytes
 // of the body.
 func (a *API) Get(ctx context.Context, path string, limit int64) ([]byte, error) {
-	return a.do(ctx, http.MethodGet, path, nil, limit)
+	return a.do(ctx, http.MethodGet, path, nil, "", limit)
 }
 
 // PostForm sends form as application/x-www-form-urlencoded, which keeps
 // credentials out of URLs and server access logs.
 func (a *API) PostForm(ctx context.Context, path string, form url.Values, limit int64) ([]byte, error) {
-	return a.do(ctx, http.MethodPost, path, form, limit)
+	return a.do(ctx, http.MethodPost, path, strings.NewReader(form.Encode()), "application/x-www-form-urlencoded", limit)
 }
 
-func (a *API) do(ctx context.Context, method, path string, form url.Values, limit int64) ([]byte, error) {
+// PostJSON sends in as a JSON body and decodes the answer into out (unless
+// out is nil).
+func (a *API) PostJSON(ctx context.Context, path string, in, out any) error {
+	raw, err := json.Marshal(in)
+	if err != nil {
+		return err
+	}
+	body, err := a.do(ctx, http.MethodPost, path, bytes.NewReader(raw), "application/json", 8<<20)
+	if err != nil || out == nil {
+		return err
+	}
+	if err := json.Unmarshal(body, out); err != nil {
+		return fmt.Errorf("decode %s: %w", path, err)
+	}
+	return nil
+}
+
+// Delete sends a DELETE request, e.g. to end a session.
+func (a *API) Delete(ctx context.Context, path string) error {
+	_, err := a.do(ctx, http.MethodDelete, path, nil, "", 1<<20)
+	return err
+}
+
+func (a *API) do(ctx context.Context, method, path string, body io.Reader, contentType string, limit int64) ([]byte, error) {
 	u := *a.Base
 	p, query, _ := strings.Cut(path, "?")
 	u.Path = strings.TrimRight(u.Path, "/") + p
 	u.RawQuery = query
-	var body io.Reader
-	if form != nil {
-		body = strings.NewReader(form.Encode())
-	}
 	req, err := http.NewRequestWithContext(ctx, method, u.String(), body)
 	if err != nil {
 		return nil, err
 	}
-	if form != nil {
-		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	if contentType != "" {
+		req.Header.Set("Content-Type", contentType)
 	}
 	for k, vs := range a.Header {
 		for _, v := range vs {

@@ -91,7 +91,7 @@ function TopList({ title, items, color }: { title: string; items: TopEntry[]; co
   );
 }
 
-/** AdGuard Home (or another DNS filter): totals, hourly bars and rankings. */
+/** AdGuard Home or Pi-hole: totals, hourly bars and rankings. */
 export function DNSPanel({ dns, palette }: { dns: DNSStats; palette: string[] }) {
   const t = useT();
   const id = useId();
@@ -104,7 +104,7 @@ export function DNSPanel({ dns, palette }: { dns: DNSStats; palette: string[] })
         <h2 id={id} style={{ margin: 0, fontSize: 16, fontWeight: 600 }}>
           {t("dns.title")}
         </h2>
-        <span style={{ fontSize: 12, color: "var(--text-muted)" }}>{t("dns.subtitle", { name: dns.name || "AdGuard Home" })}</span>
+        <span style={{ fontSize: 12, color: "var(--text-muted)" }}>{t("dns.subtitle", { name: dns.name || (dns.source === "pihole" ? "Pi-hole" : "AdGuard Home") })}</span>
       </div>
       <dl className="dns-stats">
         <div>

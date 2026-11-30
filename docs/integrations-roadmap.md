@@ -6,7 +6,9 @@ homelabs run it. Every integration only reads, uses the shared API helper
 
 ## Done
 
-Proxmox VE, Portainer, Uptime Kuma, AdGuard Home, Synology DSM.
+Proxmox VE, Portainer, Uptime Kuma, AdGuard Home, Synology DSM, Pi-hole v6,
+Docker (socket, socket proxy or TCP), TrueNAS (25.04+, WebSocket API), Unraid
+(7.2+, GraphQL API).
 
 ## Before the first public release
 
@@ -14,14 +16,10 @@ These cover most homelab screenshots on Reddit and in self-hosted forums.
 
 | Integration | What it adds | Where it shows | Auth |
 | --- | --- | --- | --- |
-| Docker (direct socket or TCP) | Containers without Portainer | Containers page | Socket mount or TLS |
-| Pi-hole v6 | Same DNS panel as AdGuard | Network page | App password |
 | Home Assistant | Chosen entities as widgets (temperatures, switches state, energy) | Widget zone | Long-lived token |
 | Jellyfin / Plex | Active streams, transcodes, library counts | New Media page + widget | API key / token |
 | Sonarr, Radarr (the *arr family) | Queue, upcoming, missing, health warnings | Media page | API key |
 | qBittorrent / Transmission | Speeds, active torrents, ratio | Media page + widget | Web UI login |
-| TrueNAS SCALE | Pools, disks, alerts, like Synology | Host page storage panel | API key |
-| Unraid | Array, disks, parity, Docker | Host page storage panel | API key (Unraid 7 API) |
 | Traefik / Caddy / Nginx Proxy Manager | Routers and certificates expiry | Services page | API / admin endpoint |
 | Generic HTTP JSON | Any value from any JSON API, with a path | Widget zone | Optional header |
 
@@ -47,3 +45,12 @@ These cover most homelab screenshots on Reddit and in self-hosted forums.
 - Alert rules shared by all integrations (banner plus optional notification
   through ntfy, Gotify or a webhook).
 - A contributor guide with a template package and fake-server test.
+
+## Known gaps in done integrations
+
+- Docker: no TLS client certificates yet (a daemon with `--tlsverify`); use a
+  socket proxy or the mounted socket.
+- TrueNAS: no CPU and memory usage yet (they come from `reporting.realtime`
+  events); the host shows uptime, load and disk temperatures.
+- Unraid: field names follow the published GraphQL schema; check them on a
+  real 7.2 server before the release.

@@ -32,11 +32,12 @@ function HealthPill({ status }: { status: string }) {
   );
 }
 
-/** RAID names from DSM, e.g. shr_with_1_disk_protect → SHR-1, raid_5 → RAID 5. */
+/** RAID names from DSM, e.g. shr_with_1_disk_protect → SHR-1, raid_5 → RAID 5; ZFS names such as RAIDZ2 stay as they are. */
 function raidText(raid: string | undefined): string {
   if (!raid) return "–";
   const shr = /^shr_with_(\d)_disk_protect$/i.exec(raid);
   if (shr) return `SHR-${shr[1]}`;
+  if (/raidz\d|mirror|stripe|draid/i.test(raid)) return raid.toUpperCase();
   const r = /^raid_?(\w+)$/i.exec(raid);
   if (r) return `RAID ${r[1]!.toUpperCase()}`;
   return raid.replace(/_/g, " ").toUpperCase();

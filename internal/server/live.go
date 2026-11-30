@@ -36,6 +36,19 @@ type HostSnapshot struct {
 	UptimeSeconds  float64          `json:"uptimeSeconds"`
 	Containers     *float64         `json:"containersRunning,omitempty"`
 	Disks          []Disk           `json:"disks"`
+	// OfflineAfterS is how many seconds of silence make this host offline:
+	// longer for integrations that poll less often than agents push.
+	OfflineAfterS int64 `json:"offlineAfterSeconds"`
+	// NoCPU and NoMem mark hosts whose source does not report usage (e.g.
+	// TrueNAS), so the UI shows a dash instead of 0.
+	NoCPU bool `json:"noCpu,omitempty"`
+	NoMem bool `json:"noMem,omitempty"`
+}
+
+// offlineAfter is the silence that makes a host polled every interval
+// offline: two missed polls plus slack, never less than for agents.
+func offlineAfter(interval time.Duration) int64 {
+	return int64(max(OfflineAfter, 2*interval+10*time.Second).Seconds())
 }
 
 // Live holds the latest batch per host in memory, so snapshots never hit
@@ -56,13 +69,14 @@ func (l *Live) Seed(name string, info metrics.HostInfo, lastSeen int64) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	if _, ok := l.hosts[name]; !ok {
-		l.hosts[name] = &HostSnapshot{Name: name, Info: info, LastSeen: lastSeen, Disks: []Disk{}}
+		l.hosts[name] = &HostSnapshot{Name: name, Info: info, LastSeen: lastSeen, Disks: []Disk{}, OfflineAfterS: offlineAfter(0)}
 	}
 }
 
 // Apply folds a batch into the host's snapshot and returns a copy of it.
-func (l *Live) Apply(name string, b metrics.Batch) HostSnapshot {
-	snap := HostSnapshot{Name: name, Info: b.Host, LastSeen: b.Timestamp, Disks: []Disk{}}
+// interval is how often the host reports (0 for agents).
+func (l *Live) Apply(name string, b metrics.Batch, interval time.Duration) HostSnapshot {
+	snap := HostSnapshot{Name: name, Info: b.Host, LastSeen: b.Timestamp, Disks: []Disk{}, OfflineAfterS: offlineAfter(interval), NoCPU: true, NoMem: true}
 	disks := map[string]*Disk{}
 	disk := func(mount string) *Disk {
 		d, ok := disks[mount]
@@ -75,11 +89,11 @@ func (l *Live) Apply(name string, b metrics.Batch) HostSnapshot {
 	for _, s := range b.Samples {
 		switch s.Metric {
 		case metrics.CPUUsagePercent:
-			snap.CPUPercent = s.Value
+			snap.CPUPercent, snap.NoCPU = s.Value, false
 		case metrics.Load1:
 			snap.Load1 = s.Value
 		case metrics.MemUsedBytes:
-			snap.MemUsedBytes = s.Value
+			snap.MemUsedBytes, snap.NoMem = s.Value, false
 		case metrics.MemUsedPercent:
 			snap.MemUsedPercent = s.Value
 		case metrics.SwapUsedBytes:
@@ -126,9 +140,16 @@ func (l *Live) Snapshot() []HostSnapshot {
 	out := make([]HostSnapshot, 0, len(l.hosts))
 	for _, h := range l.hosts {
 		c := *h
-		c.Online = now-c.LastSeen <= int64(OfflineAfter.Seconds())
+		c.Online = now-c.LastSeen <= c.OfflineAfterS
 		out = append(out, c)
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].Name < out[j].Name })
 	return out
+}
+
+// Forget drops a host from the live state.
+func (l *Live) Forget(name string) {
+	l.mu.Lock()
+	delete(l.hosts, name)
+	l.mu.Unlock()
 }

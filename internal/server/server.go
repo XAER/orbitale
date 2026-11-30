@@ -86,6 +86,7 @@ func (s *Server) Handler() http.Handler {
 	})
 	mux.HandleFunc("POST /api/v1/ingest", s.handleIngest)
 	mux.HandleFunc("GET /api/v1/hosts", s.handleHosts)
+	mux.HandleFunc("DELETE /api/v1/hosts/{name}", s.admin(s.handleHostDelete))
 	mux.HandleFunc("GET /api/v1/series", s.handleSeries)
 	mux.HandleFunc("GET /api/v1/stream", s.handleStream)
 	mux.HandleFunc("GET /api/v1/guests", s.handleGuests)
@@ -200,7 +201,7 @@ func (s *Server) handleIngest(w http.ResponseWriter, r *http.Request) {
 			httpError(w, http.StatusInternalServerError, "could not store samples")
 			return
 		}
-		snap := s.live.Apply(host, b)
+		snap := s.live.Apply(host, b, 0)
 		if data, err := json.Marshal(snap); err == nil {
 			s.hub.Publish(Event{Name: "host", Data: data})
 		}
@@ -411,4 +412,30 @@ func httpError(w http.ResponseWriter, code int, msg string) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(code)
 	json.NewEncoder(w).Encode(map[string]string{"error": msg})
+}
+
+// handleHostDelete forgets a host that stopped reporting, with its history.
+// Online hosts are refused: they would come back with the next push.
+func (s *Server) handleHostDelete(w http.ResponseWriter, r *http.Request) {
+	name := r.PathValue("name")
+	for _, h := range s.live.Snapshot() {
+		if h.Name == name && h.Online {
+			httpError(w, http.StatusConflict, "the host is online: stop its agent or integration first")
+			return
+		}
+	}
+	if err := s.store.DeleteHost(r.Context(), name); err != nil {
+		if errors.Is(err, store.ErrNotFound) {
+			httpError(w, http.StatusNotFound, "host not found")
+			return
+		}
+		s.log.Error("delete host", "host", name, "err", err)
+		httpError(w, http.StatusInternalServerError, "could not delete")
+		return
+	}
+	s.live.Forget(name)
+	if data, err := json.Marshal(map[string]string{"name": name}); err == nil {
+		s.hub.Publish(Event{Name: "hostRemoved", Data: data})
+	}
+	w.WriteHeader(http.StatusNoContent)
 }

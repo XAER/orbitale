@@ -411,3 +411,31 @@ func setWatermark(ctx context.Context, tx *sql.Tx, name string, ts int64) error 
 		`INSERT INTO rollup_state (name, ts) VALUES (?, ?) ON CONFLICT(name) DO UPDATE SET ts = excluded.ts`, name, ts)
 	return err
 }
+
+// DeleteHost removes a host and all its history. It returns ErrNotFound when
+// the host is unknown.
+func (s *Store) DeleteHost(ctx context.Context, name string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback() //nolint:errcheck
+	res, err := tx.ExecContext(ctx, `DELETE FROM hosts WHERE name = ?`, name)
+	if err != nil {
+		return err
+	}
+	if n, _ := res.RowsAffected(); n == 0 {
+		return ErrNotFound
+	}
+	for _, table := range []string{"samples_raw", "samples_1m", "samples_1h"} {
+		if _, err := tx.ExecContext(ctx, `DELETE FROM `+table+` WHERE series_id IN (SELECT id FROM series WHERE host = ?)`, name); err != nil {
+			return err
+		}
+	}
+	if _, err := tx.ExecContext(ctx, `DELETE FROM series WHERE host = ?`, name); err != nil {
+		return err
+	}
+	return tx.Commit()
+}
