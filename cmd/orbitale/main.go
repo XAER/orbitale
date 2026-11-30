@@ -13,7 +13,10 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/XAER/orbitale/internal/auth"
 	"github.com/XAER/orbitale/internal/config"
+	_ "github.com/XAER/orbitale/internal/integrations/proxmox" // registers the Proxmox VE integration
+	"github.com/XAER/orbitale/internal/secrets"
 	"github.com/XAER/orbitale/internal/server"
 	"github.com/XAER/orbitale/internal/store"
 	"github.com/XAER/orbitale/web"
@@ -69,6 +72,26 @@ func main() {
 	srv := server.New(cfg, st, web.FS(), log)
 	if err := srv.Prime(ctx); err != nil {
 		log.Error("cannot load hosts", "err", err)
+		os.Exit(1)
+	}
+	box, created, err := secrets.Load(os.Getenv("ORBITALE_SECRET_KEY"), cfg.DataDir)
+	if err != nil {
+		log.Error("cannot load the secret key", "err", err)
+		os.Exit(1)
+	}
+	if created {
+		log.Info("generated a new secret key for stored credentials", "file", filepath.Join(cfg.DataDir, "secret.key"))
+	}
+	admin, err := auth.New(ctx, st)
+	if err != nil {
+		log.Error("cannot load admin settings", "err", err)
+		os.Exit(1)
+	}
+	if code := admin.SetupCode(); code != "" {
+		log.Warn("no admin password yet: open Integrations in the UI and enter this one-time setup code", "setup_code", code)
+	}
+	if err := srv.EnableAdmin(ctx, admin, box); err != nil {
+		log.Error("cannot start integrations", "err", err)
 		os.Exit(1)
 	}
 	go srv.RunMaintenance(ctx, 5*time.Minute)

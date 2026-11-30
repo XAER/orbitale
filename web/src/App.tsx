@@ -5,7 +5,9 @@ import { RangePicker, ThemeToggle } from "./components/Page";
 import { Sidebar } from "./components/Sidebar";
 import { I18nProvider, resolveLocale, useT } from "./i18n";
 import type { Lab } from "./lab";
+import { GuestDetail } from "./pages/GuestDetail";
 import { HostDetail } from "./pages/HostDetail";
+import { Integrations } from "./pages/Integrations";
 import { Hosts } from "./pages/Hosts";
 import { NotFound, Planned, SettingsPage } from "./pages/Misc";
 import { Network } from "./pages/Network";
@@ -46,13 +48,13 @@ function useHostColors(hosts: HostSnapshot[] | null, palette: string[]): Map<str
 function Shell({ settings, update, theme }: { settings: Settings; update: (p: Partial<Settings>) => void; theme: "dark" | "light" }) {
   const t = useT();
   const route = useRoute();
-  const { hosts, status, serverOffset } = useLiveHosts();
+  const { hosts, guests, status, serverOffset } = useLiveHosts();
   const now = useNow(serverOffset);
   const palette = useCssColors(SERIES_VARS, theme);
   const colors = useHostColors(hosts, palette);
   const list = hosts ?? [];
 
-  const lab: Lab = { hosts, status, now, colors, palette, range: settings.range, setRange: (range) => update({ range }) };
+  const lab: Lab = { hosts, guests, status, now, colors, palette, range: settings.range, setRange: (range) => update({ range }) };
   const actions = (
     <>
       <RangePicker value={settings.range} onChange={lab.setRange} />
@@ -71,13 +73,18 @@ function Shell({ settings, update, theme }: { settings: Settings; update: (p: Pa
     case "host":
       page = <HostDetail lab={lab} name={route.name} actions={actions} />;
       break;
+    case "guest":
+      page = <GuestDetail lab={lab} id={route.id} actions={actions} />;
+      break;
     case "network":
       page = <Network lab={lab} actions={actions} />;
       break;
     case "containers":
     case "services":
-    case "integrations":
       page = <Planned which={route.page} />;
+      break;
+    case "integrations":
+      page = <Integrations />;
       break;
     case "settings":
       page = <SettingsPage settings={settings} update={update} version={VERSION} />;
@@ -91,6 +98,7 @@ function Shell({ settings, update, theme }: { settings: Settings; update: (p: Pa
       overview: t("nav.overview"),
       hosts: t("nav.hosts"),
       host: route.page === "host" ? route.name : "",
+      guest: route.page === "guest" ? (guests?.find((g) => g.id === route.id)?.name ?? "") : "",
       containers: t("nav.containers"),
       services: t("nav.services"),
       network: t("nav.network"),
@@ -99,7 +107,7 @@ function Shell({ settings, update, theme }: { settings: Settings; update: (p: Pa
       notFound: t("notFound.title"),
     };
     document.title = `${titles[route.page] ?? ""} · Orbitale`;
-  }, [route, t]);
+  }, [route, t, guests]);
 
   return (
     <div className="shell">

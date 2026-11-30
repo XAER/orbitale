@@ -14,11 +14,11 @@ interface Item {
 
 const MAIN: Item[] = [
   { href: "/", label: "nav.overview", icon: <GridIcon />, pages: ["overview"] },
-  { href: "/hosts", label: "nav.hosts", icon: <ServerIcon />, pages: ["hosts", "host"] },
+  { href: "/hosts", label: "nav.hosts", icon: <ServerIcon />, pages: ["hosts", "host", "guest"] },
   { href: "/containers", label: "nav.containers", icon: <BoxIcon />, pages: ["containers"], planned: true },
   { href: "/services", label: "nav.services", icon: <CheckCircleIcon />, pages: ["services"], planned: true },
   { href: "/network", label: "nav.network", icon: <PulseIcon />, pages: ["network"] },
-  { href: "/integrations", label: "nav.integrations", icon: <PlugIcon />, pages: ["integrations"], planned: true },
+  { href: "/integrations", label: "nav.integrations", icon: <PlugIcon />, pages: ["integrations"] },
 ];
 
 const SETTINGS: Item = { href: "/settings", label: "nav.settings", icon: <SettingsIcon />, pages: ["settings"] };

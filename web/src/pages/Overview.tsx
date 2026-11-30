@@ -40,7 +40,9 @@ function EmptyState() {
 
 export function Overview({ lab, actions }: { lab: Lab; actions: ReactNode }) {
   const t = useT();
-  const { hosts, colors, palette, range, now } = lab;
+  const { hosts, guests, colors, palette, range, now } = lab;
+  const guestList = guests ?? [];
+  const guestsUp = guestList.filter((g) => g.status === "running").length;
   const cpu = useSeries("cpu_usage_percent", range);
   const mem = useSeries("mem_used_percent", range);
   const net = useSeries("net_rx_bits_per_sec", range);
@@ -78,6 +80,9 @@ export function Overview({ lab, actions }: { lab: Lab; actions: ReactNode }) {
             <KpiTile label={t("metric.memory")} value={memB.value} unit={memB.unit} sub={t("common.ofTotal", { total: bytesText(memTotal) })} color={palette[1] ?? ""} points={avgByTime(mem.data)} loading={loading} />
             <KpiTile label={t("metric.network")} value={rxB.value} unit={rxB.unit} sub={`↓ ${bitrateText(rx)} · ↑ ${bitrateText(tx)}`} color={palette[2] ?? ""} points={sumByTime(net.data)} loading={loading} />
             <KpiTile label={t("overview.hostsOnline")} value={`${online.length}/${list.length}`} sub={offline.length ? offline.map((h) => h.name).join(", ") : t("status.online")} color={palette[5] ?? ""} loading={loading} />
+            {guestList.length > 0 && (
+              <KpiTile label={t("overview.guestsRunning")} value={`${guestsUp}/${guestList.length}`} sub={t("overview.guestsSub", { vms: guestList.filter((g) => g.kind === "vm").length, lxc: guestList.filter((g) => g.kind === "lxc").length })} color={palette[3] ?? ""} loading={loading} />
+            )}
           </section>
 
           <div className="grid-charts">

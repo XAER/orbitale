@@ -25,6 +25,9 @@ type HostInfo struct {
 	MemTotalBytes uint64 `json:"memTotalBytes"`
 	BootTime      int64  `json:"bootTime"`
 	AgentVersion  string `json:"agentVersion"`
+	// Source is empty for agents, or the integration type (e.g. "proxmox")
+	// for hosts that an integration reports.
+	Source string `json:"source,omitempty"`
 }
 
 // Batch is what an agent pushes to the server on every tick.
@@ -37,21 +40,30 @@ type Batch struct {
 // Metric names produced by the agent. Kept in one place so server and UI
 // agree on spelling.
 const (
-	CPUUsagePercent    = "cpu_usage_percent"
-	Load1              = "load1"
-	MemUsedBytes       = "mem_used_bytes"
-	MemUsedPercent     = "mem_used_percent"
-	SwapUsedBytes      = "swap_used_bytes"
-	DiskUsedBytes      = "disk_used_bytes"
-	DiskTotalBytes     = "disk_total_bytes"
-	DiskUsedPercent    = "disk_used_percent"
-	DiskReadBytesSec   = "disk_read_bytes_per_sec"
-	DiskWriteBytesSec  = "disk_write_bytes_per_sec"
-	NetRxBitsSec       = "net_rx_bits_per_sec"
-	NetTxBitsSec       = "net_tx_bits_per_sec"
-	TempCelsius        = "temp_celsius"
-	UptimeSeconds      = "uptime_seconds"
-	ContainersRunning  = "containers_running"
+	CPUUsagePercent   = "cpu_usage_percent"
+	Load1             = "load1"
+	MemUsedBytes      = "mem_used_bytes"
+	MemUsedPercent    = "mem_used_percent"
+	SwapUsedBytes     = "swap_used_bytes"
+	DiskUsedBytes     = "disk_used_bytes"
+	DiskTotalBytes    = "disk_total_bytes"
+	DiskUsedPercent   = "disk_used_percent"
+	DiskReadBytesSec  = "disk_read_bytes_per_sec"
+	DiskWriteBytesSec = "disk_write_bytes_per_sec"
+	NetRxBitsSec      = "net_rx_bits_per_sec"
+	NetTxBitsSec      = "net_tx_bits_per_sec"
+	TempCelsius       = "temp_celsius"
+	UptimeSeconds     = "uptime_seconds"
+	ContainersRunning = "containers_running"
+
+	// Guest metrics (VMs and containers reported by an integration) carry a
+	// "guest" label with the guest id and are stored under the guest's node.
+	GuestCPUPercent    = "guest_cpu_usage_percent"
+	GuestMemUsedBytes  = "guest_mem_used_bytes"
+	GuestMemPercent    = "guest_mem_used_percent"
+	GuestNetRxBitsSec  = "guest_net_rx_bits_per_sec"
+	GuestNetTxBitsSec  = "guest_net_tx_bits_per_sec"
+	GuestDiskUsedBytes = "guest_disk_used_bytes"
 )
 
 // LabelKey returns a canonical, order-independent string for a label set,

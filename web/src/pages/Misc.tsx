@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { RANGES, type RangeKey } from "../api";
-import { BoxIcon, CheckCircleIcon, PlugIcon } from "../components/Icons";
+import { BoxIcon, CheckCircleIcon } from "../components/Icons";
 import { PageHeader } from "../components/Page";
 import { LOCALES, browserLocale, useT } from "../i18n";
 import { Link } from "../router";
@@ -9,7 +9,6 @@ import type { Settings as SettingsT, ThemePref } from "../settings";
 const PLANNED = {
   containers: <BoxIcon size={28} />,
   services: <CheckCircleIcon size={28} />,
-  integrations: <PlugIcon size={28} />,
 } as const;
 
 /** Honest placeholder for sections that are designed but not built yet. */

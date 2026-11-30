@@ -86,6 +86,22 @@ CREATE TABLE IF NOT EXISTS hosts (
 CREATE TABLE IF NOT EXISTS rollup_state (
   name TEXT PRIMARY KEY, ts INTEGER NOT NULL
 );
+CREATE TABLE IF NOT EXISTS kv (
+  key TEXT PRIMARY KEY, value TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS sessions (
+  token_hash TEXT PRIMARY KEY, expires INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS integrations (
+  id         TEXT PRIMARY KEY,
+  type       TEXT NOT NULL,
+  name       TEXT NOT NULL,
+  settings   TEXT NOT NULL,
+  interval_s INTEGER NOT NULL,
+  enabled    INTEGER NOT NULL DEFAULT 1,
+  created    INTEGER NOT NULL,
+  updated    INTEGER NOT NULL
+);
 `
 
 // Open opens (or creates) the database at path. Use ":memory:" in tests.
@@ -133,6 +149,10 @@ func (s *Store) resolveSeries(ctx context.Context, tx *sql.Tx, host, metric, lab
 // Insert stores one batch of samples for host at ts (unix seconds) and
 // records the host info.
 func (s *Store) Insert(ctx context.Context, host string, info metrics.HostInfo, ts int64, samples []metrics.Sample) error {
+	return s.insert(ctx, host, &info, ts, samples)
+}
+
+func (s *Store) insert(ctx context.Context, host string, info *metrics.HostInfo, ts int64, samples []metrics.Sample) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
@@ -157,15 +177,17 @@ func (s *Store) Insert(ctx context.Context, host string, info metrics.HostInfo, 
 			return err
 		}
 	}
-	infoJSON, err := json.Marshal(info)
-	if err != nil {
-		return err
-	}
-	if _, err := tx.ExecContext(ctx,
-		`INSERT INTO hosts (name, info, last_seen) VALUES (?, ?, ?)
-		 ON CONFLICT(name) DO UPDATE SET info = excluded.info, last_seen = excluded.last_seen`,
-		host, string(infoJSON), ts); err != nil {
-		return err
+	if info != nil {
+		infoJSON, err := json.Marshal(info)
+		if err != nil {
+			return err
+		}
+		if _, err := tx.ExecContext(ctx,
+			`INSERT INTO hosts (name, info, last_seen) VALUES (?, ?, ?)
+			 ON CONFLICT(name) DO UPDATE SET info = excluded.info, last_seen = excluded.last_seen`,
+			host, string(infoJSON), ts); err != nil {
+			return err
+		}
 	}
 	if err := tx.Commit(); err != nil {
 		// The cached ids may refer to rows that were rolled back.

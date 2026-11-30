@@ -11,6 +11,30 @@ export interface HostInfo {
   memTotalBytes: number;
   bootTime: number;
   agentVersion: string;
+  /** Empty for agents, or the integration type that reports this host. */
+  source?: string;
+}
+
+/** A VM or container reported by an integration, running on a host. */
+export interface Guest {
+  id: string;
+  nativeId: string;
+  kind: "vm" | "lxc" | string;
+  name: string;
+  node: string;
+  status: string;
+  source: string;
+  instance: string;
+  cpus: number;
+  cpuPercent: number;
+  memUsedBytes: number;
+  memTotalBytes: number;
+  diskUsedBytes: number;
+  diskTotalBytes: number;
+  netRxBitsPerSec: number;
+  netTxBitsPerSec: number;
+  uptimeSeconds: number;
+  tags?: string[];
 }
 
 export interface Disk {
@@ -62,9 +86,10 @@ export interface SeriesResponse {
 export type RangeKey = "1h" | "6h" | "24h" | "7d" | "30d";
 export const RANGES: RangeKey[] = ["1h", "6h", "24h", "7d", "30d"];
 
-export async function fetchSeries(metric: string, range: RangeKey, host?: string, signal?: AbortSignal): Promise<SeriesResponse> {
+export async function fetchSeries(metric: string, range: RangeKey, host?: string, signal?: AbortSignal, labels?: Record<string, string>): Promise<SeriesResponse> {
   const q = new URLSearchParams({ metric, range });
   if (host) q.set("host", host);
+  for (const [k, v] of Object.entries(labels ?? {})) q.set(`label.${k}`, v);
   const res = await fetch(`/api/v1/series?${q.toString()}`, { signal });
   if (!res.ok) {
     const body = (await res.json().catch(() => ({}))) as { error?: string };
@@ -80,8 +105,9 @@ export type StreamStatus = "connecting" | "live" | "reconnecting";
  * snapshot; later events update one host. EventSource reconnects on its own,
  * and every reconnect starts with a fresh snapshot.
  */
-export function useLiveHosts(): { hosts: HostSnapshot[] | null; status: StreamStatus; serverOffset: number } {
+export function useLiveHosts(): { hosts: HostSnapshot[] | null; guests: Guest[] | null; status: StreamStatus; serverOffset: number } {
   const [hosts, setHosts] = useState<HostSnapshot[] | null>(null);
+  const [guests, setGuests] = useState<Guest[] | null>(null);
   const [status, setStatus] = useState<StreamStatus>("connecting");
   const [serverOffset, setServerOffset] = useState(0);
   const map = useRef(new Map<string, HostSnapshot>());
@@ -91,8 +117,9 @@ export function useLiveHosts(): { hosts: HostSnapshot[] | null; status: StreamSt
     const publish = () => setHosts([...map.current.values()].sort((a, b) => a.name.localeCompare(b.name)));
 
     es.addEventListener("snapshot", (e) => {
-      const data = JSON.parse((e as MessageEvent<string>).data) as { hosts: HostSnapshot[]; serverTime: number };
+      const data = JSON.parse((e as MessageEvent<string>).data) as { hosts: HostSnapshot[]; guests?: Guest[]; serverTime: number };
       map.current = new Map(data.hosts.map((h) => [h.name, h]));
+      setGuests(data.guests ?? []);
       setServerOffset(data.serverTime - Date.now() / 1000);
       setStatus("live");
       publish();
@@ -101,6 +128,12 @@ export function useLiveHosts(): { hosts: HostSnapshot[] | null; status: StreamSt
       const h = JSON.parse((e as MessageEvent<string>).data) as HostSnapshot;
       map.current.set(h.name, h);
       publish();
+    });
+    es.addEventListener("guests", (e) => {
+      setGuests((JSON.parse((e as MessageEvent<string>).data) as { guests: Guest[] }).guests);
+    });
+    es.addEventListener("integration", () => {
+      window.dispatchEvent(new Event("orbitale:integration"));
     });
     es.onerror = () => setStatus(es.readyState === EventSource.CLOSED ? "reconnecting" : "reconnecting");
     return () => es.close();
@@ -123,11 +156,12 @@ export function useLiveHosts(): { hosts: HostSnapshot[] | null; status: StreamSt
     return () => window.clearInterval(id);
   }, [serverOffset]);
 
-  return { hosts, status, serverOffset };
+  return { hosts, guests, status, serverOffset };
 }
 
 /** Polls a metric for a range, refreshing at a rate that fits the range. */
-export function useSeries(metric: string, range: RangeKey, host?: string): { data: SeriesResponse | null; error: string | null } {
+export function useSeries(metric: string, range: RangeKey, host?: string, labels?: Record<string, string>): { data: SeriesResponse | null; error: string | null } {
+  const labelKey = labels ? JSON.stringify(labels) : "";
   const [data, setData] = useState<SeriesResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -137,7 +171,7 @@ export function useSeries(metric: string, range: RangeKey, host?: string): { dat
     let timer = 0;
     const load = async () => {
       try {
-        setData(await fetchSeries(metric, range, host, ctrl.signal));
+        setData(await fetchSeries(metric, range, host, ctrl.signal, labelKey ? (JSON.parse(labelKey) as Record<string, string>) : undefined));
         setError(null);
       } catch (err) {
         if (!ctrl.signal.aborted) setError(err instanceof Error ? err.message : String(err));
@@ -151,7 +185,7 @@ export function useSeries(metric: string, range: RangeKey, host?: string): { dat
       ctrl.abort();
       window.clearTimeout(timer);
     };
-  }, [metric, range, host]);
+  }, [metric, range, host, labelKey]);
 
   return { data, error };
 }
@@ -200,4 +234,29 @@ export function combineByHost(res: SeriesResponse | null, fn: "sum" | "max" = "s
       points: [...acc.entries()].sort((a, b) => a[0] - b[0]).map(([t, v]) => ({ t, v, min: v, max: v })),
     }))
     .filter((s) => s.points.length > 0);
+}
+
+/** Error from an API call, with the field to fix when the server names one. */
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+    readonly field?: string,
+  ) {
+    super(message);
+  }
+}
+
+/** JSON request helper for the admin API. */
+export async function api<T>(method: string, path: string, body?: unknown): Promise<T> {
+  const res = await fetch(path, {
+    method,
+    headers: body === undefined ? undefined : { "Content-Type": "application/json" },
+    body: body === undefined ? undefined : JSON.stringify(body),
+    credentials: "same-origin",
+  });
+  if (res.status === 204) return undefined as T;
+  const data = (await res.json().catch(() => ({}))) as { error?: string; field?: string };
+  if (!res.ok) throw new ApiError(data.error ?? `HTTP ${res.status}`, res.status, data.field);
+  return data as T;
 }

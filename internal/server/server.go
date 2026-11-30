@@ -16,8 +16,11 @@ import (
 	"strings"
 	"time"
 
+	"github.com/XAER/orbitale/internal/auth"
 	"github.com/XAER/orbitale/internal/config"
+	"github.com/XAER/orbitale/internal/integrations"
 	"github.com/XAER/orbitale/internal/metrics"
+	"github.com/XAER/orbitale/internal/secrets"
 	"github.com/XAER/orbitale/internal/store"
 )
 
@@ -36,11 +39,19 @@ type Server struct {
 	ui    fs.FS
 	log   *slog.Logger
 	now   func() time.Time
+
+	// Set by EnableAdmin; nil in agent-only setups and most tests.
+	auth   *auth.Auth
+	box    *secrets.Box
+	mgr    *integrations.Manager
+	guests *guestState
+	runCtx context.Context
 }
 
 // New builds a server. ui may be nil when the UI is not embedded.
 func New(cfg config.Config, st *store.Store, ui fs.FS, log *slog.Logger) *Server {
-	return &Server{cfg: cfg, store: st, live: NewLive(), hub: NewHub(), ui: ui, log: log, now: time.Now}
+	return &Server{cfg: cfg, store: st, live: NewLive(), hub: NewHub(), ui: ui, log: log, now: time.Now,
+		guests: &guestState{byID: map[string][]integrations.Guest{}}, runCtx: context.Background()}
 }
 
 // Prime loads known hosts from the database into the live state.
@@ -66,6 +77,20 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /api/v1/hosts", s.handleHosts)
 	mux.HandleFunc("GET /api/v1/series", s.handleSeries)
 	mux.HandleFunc("GET /api/v1/stream", s.handleStream)
+	mux.HandleFunc("GET /api/v1/guests", s.handleGuests)
+
+	mux.HandleFunc("GET /api/v1/auth", s.handleAuthStatus)
+	mux.HandleFunc("POST /api/v1/auth/setup", s.publicAuth(s.handleSetup))
+	mux.HandleFunc("POST /api/v1/auth/login", s.publicAuth(s.handleLogin))
+	mux.HandleFunc("POST /api/v1/auth/logout", s.publicAuth(s.handleLogout))
+	mux.HandleFunc("POST /api/v1/auth/password", s.admin(s.handlePassword))
+
+	mux.HandleFunc("GET /api/v1/integrations/types", s.admin(s.handleIntegrationTypes))
+	mux.HandleFunc("GET /api/v1/integrations", s.admin(s.handleIntegrations))
+	mux.HandleFunc("POST /api/v1/integrations/test", s.admin(s.handleIntegrationTest))
+	mux.HandleFunc("POST /api/v1/integrations", s.admin(s.handleIntegrationSave))
+	mux.HandleFunc("PUT /api/v1/integrations/{id}", s.admin(s.handleIntegrationSave))
+	mux.HandleFunc("DELETE /api/v1/integrations/{id}", s.admin(s.handleIntegrationDelete))
 	mux.Handle("/", s.uiHandler())
 	return securityHeaders(mux)
 }
@@ -150,7 +175,7 @@ func (s *Server) handleIngest(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) handleHosts(w http.ResponseWriter, _ *http.Request) {
-	writeJSON(w, map[string]any{"hosts": s.live.Snapshot(), "serverTime": s.now().Unix()})
+	writeJSON(w, map[string]any{"hosts": s.live.Snapshot(), "guests": s.guests.all(), "serverTime": s.now().Unix()})
 }
 
 // parseRange reads either range=24h or from/to (unix seconds).
@@ -258,7 +283,7 @@ func (s *Server) handleStream(w http.ResponseWriter, r *http.Request) {
 	events, unsubscribe := s.hub.Subscribe()
 	defer unsubscribe()
 
-	snap, _ := json.Marshal(map[string]any{"hosts": s.live.Snapshot(), "serverTime": s.now().Unix()})
+	snap, _ := json.Marshal(map[string]any{"hosts": s.live.Snapshot(), "guests": s.guests.all(), "serverTime": s.now().Unix()})
 	writeEvent(w, Event{Name: "snapshot", Data: snap})
 	flusher.Flush()
 
@@ -339,9 +364,12 @@ func (s *Server) RunMaintenance(ctx context.Context, every time.Duration) {
 	}
 }
 
-func writeJSON(w http.ResponseWriter, v any) {
+func writeJSON(w http.ResponseWriter, v any) { writeJSONStatus(w, http.StatusOK, v) }
+
+func writeJSONStatus(w http.ResponseWriter, code int, v any) {
 	w.Header().Set("Content-Type", "application/json")
 	w.Header().Set("Cache-Control", "no-store")
+	w.WriteHeader(code)
 	json.NewEncoder(w).Encode(v)
 }
 

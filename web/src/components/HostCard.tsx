@@ -4,11 +4,12 @@ import { useDuration, useT } from "../i18n";
 import { Link } from "../router";
 import { CheckIcon, ServerIcon, XIcon } from "./Icons";
 
-export function Meter({ label, pct, text }: { label: string; pct: number; text: string }) {
+/** A labelled bar. hideLabel keeps the label for screen readers only, for tables that already show it. */
+export function Meter({ label, pct, text, hideLabel }: { label: string; pct: number; text: string; hideLabel?: boolean }) {
   const warn = pct >= 85;
   return (
-    <div style={{ display: "grid", gridTemplateColumns: "48px minmax(0,1fr) 72px", alignItems: "center", gap: 10 }}>
-      <span style={{ fontSize: 12, color: "var(--text-secondary)" }}>{label}</span>
+    <div style={{ display: "grid", gridTemplateColumns: hideLabel ? "minmax(0,1fr) 72px" : "48px minmax(0,1fr) 72px", alignItems: "center", gap: 10 }}>
+      {!hideLabel && <span style={{ fontSize: 12, color: "var(--text-secondary)" }}>{label}</span>}
       <div
         role="meter"
         aria-label={label}

@@ -10,7 +10,7 @@ interface Props {
   loading?: boolean;
 }
 
-function sparkPath(points: Point[], w: number, h: number): { line: string; area: string } | null {
+export function sparkPath(points: Point[], w: number, h: number): { line: string; area: string } | null {
   if (points.length < 2) return null;
   const t0 = points[0]!.t;
   const t1 = points.at(-1)!.t;

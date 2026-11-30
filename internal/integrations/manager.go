@@ -1,0 +1,184 @@
+package integrations
+
+import (
+	"context"
+	"errors"
+	"log/slog"
+	"sync"
+	"time"
+)
+
+// State of an instance as the UI shows it.
+type State string
+
+const (
+	StatePending   State = "pending"
+	StateOK        State = "ok"
+	StateError     State = "error"
+	StateUntrusted State = "untrusted_cert"
+	StateDisabled  State = "disabled"
+)
+
+// Status is the health of one running instance.
+type Status struct {
+	State       State  `json:"state"`
+	Error       string `json:"error,omitempty"`
+	Fingerprint string `json:"fingerprint,omitempty"`
+	LastPoll    int64  `json:"lastPoll,omitempty"`
+	LastSuccess int64  `json:"lastSuccess,omitempty"`
+}
+
+// Sink receives poll results.
+type Sink interface {
+	ApplyResult(instance, typ string, res Result, at time.Time)
+	// Forget drops what an instance reported, after it is removed.
+	Forget(instance string)
+}
+
+// Manager runs one poller per enabled instance.
+type Manager struct {
+	sink Sink
+	log  *slog.Logger
+	now  func() time.Time
+
+	mu      sync.Mutex
+	runners map[string]context.CancelFunc
+	status  map[string]Status
+	// OnStatus, if set, is called after every status change.
+	OnStatus func(id string, st Status)
+}
+
+// NewManager returns an idle manager.
+func NewManager(sink Sink, log *slog.Logger) *Manager {
+	return &Manager{sink: sink, log: log, now: time.Now, runners: map[string]context.CancelFunc{}, status: map[string]Status{}}
+}
+
+// Start (re)starts polling for an instance, replacing any running poller.
+func (m *Manager) Start(parent context.Context, id string, def Definition, inst Instance, interval time.Duration) {
+	m.stop(id)
+	if interval <= 0 {
+		interval = def.DefaultInterval
+	}
+	ctx, cancel := context.WithCancel(parent)
+	m.mu.Lock()
+	m.runners[id] = cancel
+	m.mu.Unlock()
+	m.setStatus(id, Status{State: StatePending})
+	go m.run(ctx, id, def.Type, inst, interval)
+}
+
+// Disable stops polling and marks the instance disabled.
+func (m *Manager) Disable(id string) {
+	m.stop(id)
+	m.setStatus(id, Status{State: StateDisabled})
+}
+
+// Remove stops polling and forgets the instance's data and status.
+func (m *Manager) Remove(id string) {
+	m.stop(id)
+	m.mu.Lock()
+	delete(m.status, id)
+	m.mu.Unlock()
+	m.sink.Forget(id)
+}
+
+// Fail records a configuration error for an instance that cannot start.
+func (m *Manager) Fail(id string, err error) {
+	m.stop(id)
+	m.setStatus(id, statusFor(err, m.now()))
+}
+
+func (m *Manager) stop(id string) {
+	m.mu.Lock()
+	cancel := m.runners[id]
+	delete(m.runners, id)
+	m.mu.Unlock()
+	if cancel != nil {
+		cancel()
+	}
+}
+
+// StopAll stops every poller.
+func (m *Manager) StopAll() {
+	m.mu.Lock()
+	ids := make([]string, 0, len(m.runners))
+	for id := range m.runners {
+		ids = append(ids, id)
+	}
+	m.mu.Unlock()
+	for _, id := range ids {
+		m.stop(id)
+	}
+}
+
+// Status returns the status of an instance.
+func (m *Manager) Status(id string) Status {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if st, ok := m.status[id]; ok {
+		return st
+	}
+	return Status{State: StatePending}
+}
+
+func (m *Manager) setStatus(id string, st Status) {
+	m.mu.Lock()
+	prev := m.status[id]
+	if st.LastSuccess == 0 {
+		st.LastSuccess = prev.LastSuccess
+	}
+	m.status[id] = st
+	cb := m.OnStatus
+	m.mu.Unlock()
+	if cb != nil {
+		cb(id, st)
+	}
+}
+
+func statusFor(err error, at time.Time) Status {
+	st := Status{State: StateError, Error: err.Error(), LastPoll: at.Unix()}
+	var cert *ErrUntrustedCert
+	if errors.As(err, &cert) {
+		st.State = StateUntrusted
+		st.Fingerprint = cert.Fingerprint
+	}
+	return st
+}
+
+func (m *Manager) run(ctx context.Context, id, typ string, inst Instance, interval time.Duration) {
+	timeout := min(interval, 20*time.Second)
+	poll := func() {
+		pctx, cancel := context.WithTimeout(ctx, timeout)
+		defer cancel()
+		res, err := inst.Poll(pctx)
+		if ctx.Err() != nil {
+			return // stopped while polling: drop the result
+		}
+		at := m.now()
+		if err != nil {
+			prev := m.Status(id)
+			// Log on transitions only, so a dead service doesn't flood logs.
+			if prev.State != StateError || prev.Error != err.Error() {
+				m.log.Warn("integration poll failed", "id", id, "type", typ, "err", err)
+			}
+			m.setStatus(id, statusFor(err, at))
+			return
+		}
+		m.sink.ApplyResult(id, typ, res, at)
+		if prev := m.Status(id); prev.State != StateOK {
+			m.log.Info("integration connected", "id", id, "type", typ)
+		}
+		m.setStatus(id, Status{State: StateOK, LastPoll: at.Unix(), LastSuccess: at.Unix()})
+	}
+	poll()
+	t := time.NewTicker(interval)
+	defer t.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-t.C:
+			poll()
+		}
+	}
+}

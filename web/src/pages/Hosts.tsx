@@ -17,6 +17,11 @@ export function StatusPill({ online }: { online: boolean }) {
   );
 }
 
+/** Display name of the integration that reports a host. */
+export function sourceName(source: string): string {
+  return source === "proxmox" ? "Proxmox VE" : source;
+}
+
 export function Hosts({ lab, actions }: { lab: Lab; actions: ReactNode }) {
   const t = useT();
   const duration = useDuration();
@@ -41,6 +46,7 @@ export function Hosts({ lab, actions }: { lab: Lab; actions: ReactNode }) {
                   <th scope="col">{t("hosts.name")}</th>
                   <th scope="col">{t("hosts.status")}</th>
                   <th scope="col">{t("hosts.system")}</th>
+                  <th scope="col">{t("hosts.source")}</th>
                   <th scope="col" className="r">
                     {t("metric.cpu")}
                   </th>
@@ -80,6 +86,7 @@ export function Hosts({ lab, actions }: { lab: Lab; actions: ReactNode }) {
                       <td style={{ color: "var(--text-secondary)" }}>
                         {[h.info.platform, h.info.platformVersion].filter(Boolean).join(" ")} · {t("common.cores", { count: h.info.cpus })}
                       </td>
+                      <td style={{ color: "var(--text-secondary)" }}>{h.info.source ? sourceName(h.info.source) : t("hosts.sourceAgent")}</td>
                       <td className="r num">{percent(h.cpuPercent)}%</td>
                       <td className="r num">
                         {percent(h.memUsedPercent)}% <span style={{ color: "var(--text-muted)" }}>· {bytesText(h.memUsedBytes)}</span>

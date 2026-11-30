@@ -8,6 +8,7 @@ export type Route =
   | { page: "overview" }
   | { page: "hosts" }
   | { page: "host"; name: string }
+  | { page: "guest"; id: string }
   | { page: "containers" }
   | { page: "services" }
   | { page: "network" }
@@ -20,8 +21,10 @@ export function parseRoute(path: string): Route {
   if (parts.length === 0) return { page: "overview" };
   const [head, arg] = parts;
   if (head === "hosts" && arg && parts.length === 2) return { page: "host", name: arg };
+  // Guest ids contain slashes ("pve-1a2b/vm/101"): the rest of the path is the id.
+  if (head === "guests" && parts.length >= 2) return { page: "guest", id: parts.slice(1).join("/") };
   if (parts.length === 1 && (["hosts", "containers", "services", "network", "integrations", "settings"] as const).includes(head as never)) {
-    return { page: head as Exclude<Route["page"], "overview" | "host" | "notFound"> } as Route;
+    return { page: head as Exclude<Route["page"], "overview" | "host" | "guest" | "notFound"> } as Route;
   }
   return { page: "notFound" };
 }
@@ -62,4 +65,9 @@ export function Link({ href, onClick, ...rest }: AnchorHTMLAttributes<HTMLAnchor
     navigate(href);
   };
   return <a href={href} onClick={handle} {...rest} />;
+}
+
+/** Path of a guest's page. Slashes in the id stay readable. */
+export function guestHref(id: string): string {
+  return `/guests/${id.split("/").map(encodeURIComponent).join("/")}`;
 }

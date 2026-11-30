@@ -1,5 +1,6 @@
 import { useMemo, type ReactNode } from "react";
 import { combineByHost, useSeries, type RangeKey } from "../api";
+import { GuestTable } from "../components/Guests";
 import { Meter } from "../components/HostCard";
 import { ChartCard, PageHeader, RES_LABEL } from "../components/Page";
 import { TimeChart, type ChartSeries } from "../components/TimeChart";
@@ -7,7 +8,7 @@ import { bitrateText, bytesText, decimal, percent } from "../format";
 import { useDuration, useT } from "../i18n";
 import type { Lab } from "../lab";
 import { Link } from "../router";
-import { StatusPill } from "./Hosts";
+import { sourceName, StatusPill } from "./Hosts";
 
 function HostChart({ host, metric, range, title, color, format, yRange, combine = "sum" }: { host: string; metric: string; range: RangeKey; title: string; color: string; format: (v: number) => string; yRange?: [number, number]; combine?: "sum" | "max" }) {
   const res = useSeries(metric, range, host);
@@ -68,8 +69,11 @@ export function HostDetail({ lab, name, actions }: { lab: Lab; name: string; act
   ];
   if (host.tempMaxCelsius != null) facts.push([t("metric.temp"), `${Math.round(host.tempMaxCelsius)} °C`]);
   if (host.containersRunning != null) facts.push([t("metric.containers"), String(host.containersRunning)]);
-  facts.push([t("host.kernel"), host.info.kernel], [t("host.arch"), host.info.arch], [t("host.agentVersion"), host.info.agentVersion]);
+  facts.push([t("host.kernel"), host.info.kernel], [t("host.arch"), host.info.arch]);
+  facts.push(host.info.source ? [t("hosts.source"), sourceName(host.info.source)] : [t("host.agentVersion"), host.info.agentVersion]);
 
+  const guests = (lab.guests ?? []).filter((g) => g.node === host.name);
+  const agentHosts = new Set((lab.hosts ?? []).filter((h) => !h.info.source).map((h) => h.name));
   const subtitle = [`${host.info.platform} ${host.info.platformVersion}`.trim(), t("common.cores", { count: host.info.cpus }), bytesText(host.info.memTotalBytes)].filter(Boolean).join(" · ");
 
   return (
@@ -101,6 +105,8 @@ export function HostDetail({ lab, name, actions }: { lab: Lab; name: string; act
         {host.tempMaxCelsius != null && <HostChart host={name} metric="temp_celsius" range={lab.range} title={t("host.tempHistory")} color={lab.palette[1] ?? color} format={(v) => `${Math.round(v)} °C`} combine="max" />}
       </div>
 
+      {(guests.length > 0 || host.info.source === "proxmox") && <GuestTable node={host.name} guests={guests} color={color} agentHosts={agentHosts} />}
+
       {host.disks.length > 0 && (
         <section className="card table-wrap" aria-labelledby="h-disks">
           <h2 id="h-disks" className="section-title" style={{ padding: "16px 16px 4px" }}>
@@ -123,7 +129,7 @@ export function HostDetail({ lab, name, actions }: { lab: Lab; name: string; act
                 <tr key={d.mount}>
                   <td className="num">{d.mount}</td>
                   <td>
-                    <Meter label={d.mount} pct={d.usedPercent} text={`${percent(d.usedPercent)}%`} />
+                    <Meter label={d.mount} hideLabel pct={d.usedPercent} text={`${percent(d.usedPercent)}%`} />
                   </td>
                   <td className="r num">
                     {bytesText(d.usedBytes)} / {bytesText(d.totalBytes)}
