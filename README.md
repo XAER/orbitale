@@ -30,6 +30,11 @@ encrypted and every integration only reads.
 | AdGuard Home | DNS panel on **Network**, blocked share on the overview | Web UI username and password |
 | Pi-hole v6 | Same DNS panel as AdGuard Home | App password (works with 2FA), the web password, or none |
 | Synology DSM | The NAS as a host (CPU, memory, network, temperatures) and volume and disk health, with an overview banner when one is not healthy | A dedicated DSM user in the administrators group, without 2-step verification |
+| Jellyfin / Emby | **Media** page: who is watching what, transcoding, library counts | API key |
+| Plex | **Media** page: active streams with transcoding, size of every library | The owner's `X-Plex-Token` |
+| Sonarr, Radarr, Lidarr | **Media** page: queue with import problems, next 7 days, missing items, health warnings | API key (one integration per app) |
+| qBittorrent | **Media** page: speeds and active torrents | Web UI username and password, or none if Orbitale is whitelisted |
+| Transmission | **Media** page: speeds and active torrents | RPC username and password, if set |
 
 ## How it works
 

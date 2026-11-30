@@ -8,6 +8,7 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"net/http/cookiejar"
 	"net/url"
 	"strings"
 	"time"
@@ -61,6 +62,9 @@ func TLSFields(placeholder string) []Field {
 type HTTPError struct {
 	Status int
 	Path   string
+	// Header is the answer's header, e.g. for a session id that an API
+	// hands out with an error (Transmission's 409).
+	Header http.Header
 }
 
 func (e *HTTPError) Error() string { return fmt.Sprintf("HTTP %d for %s", e.Status, e.Path) }
@@ -92,6 +96,17 @@ func (a *API) PostJSON(ctx context.Context, path string, in, out any) error {
 		return fmt.Errorf("decode %s: %w", path, err)
 	}
 	return nil
+}
+
+// Post sends a raw body and returns at most limit bytes of the answer.
+func (a *API) Post(ctx context.Context, path string, body []byte, contentType string, limit int64) ([]byte, error) {
+	return a.do(ctx, http.MethodPost, path, bytes.NewReader(body), contentType, limit)
+}
+
+// UseCookies keeps cookies between requests, for APIs with a login session.
+func (a *API) UseCookies() {
+	jar, _ := cookiejar.New(nil)
+	a.HTTP.Jar = jar
 }
 
 // Delete sends a DELETE request, e.g. to end a session.
@@ -130,7 +145,7 @@ func (a *API) do(ctx context.Context, method, path string, body io.Reader, conte
 	defer resp.Body.Close()
 	if resp.StatusCode < 200 || resp.StatusCode > 299 {
 		io.Copy(io.Discard, io.LimitReader(resp.Body, 64<<10)) //nolint:errcheck
-		return nil, &HTTPError{Status: resp.StatusCode, Path: p}
+		return nil, &HTTPError{Status: resp.StatusCode, Path: p, Header: resp.Header}
 	}
 	data, err := io.ReadAll(io.LimitReader(resp.Body, limit+1))
 	if err != nil {

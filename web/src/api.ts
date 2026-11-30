@@ -124,6 +124,81 @@ export interface Storage {
   disks: StorageDisk[];
 }
 
+/** One playback on a media server. */
+export interface MediaStream {
+  id: string;
+  user: string;
+  title: string;
+  subtitle?: string;
+  type: "movie" | "episode" | "music" | "other";
+  device?: string;
+  client?: string;
+  paused: boolean;
+  progress: number;
+  transcode: boolean;
+  kbps?: number;
+}
+
+export interface MediaLibrary {
+  name?: string;
+  type: string;
+  count: number;
+}
+
+export interface MediaQueueItem {
+  title: string;
+  status: string;
+  progress: number;
+  timeLeft?: string;
+  problem?: string;
+}
+
+export interface MediaUpcoming {
+  title: string;
+  subtitle?: string;
+  at: number;
+  hasFile: boolean;
+}
+
+export interface MediaTransfer {
+  downBps: number;
+  upBps: number;
+  downloading: number;
+  seeding: number;
+  paused: number;
+  errored: number;
+  total: number;
+}
+
+export interface MediaTorrent {
+  name: string;
+  state: string;
+  progress: number;
+  downBps: number;
+  upBps: number;
+  eta?: number;
+  size: number;
+}
+
+/** A media server, an *arr app or a download client; only its kind's fields are set. */
+export interface Media {
+  instance: string;
+  name: string;
+  source: string;
+  kind: "server" | "arr" | "downloads";
+  app: string;
+  version?: string;
+  streams?: MediaStream[];
+  libraries?: MediaLibrary[];
+  queue?: MediaQueueItem[];
+  upcoming?: MediaUpcoming[];
+  missing?: number;
+  health?: { level: string; message: string }[];
+  transfer?: MediaTransfer;
+  torrents?: MediaTorrent[];
+  updated: number;
+}
+
 /** Everything the server streams; null until the first snapshot. */
 export interface LiveData {
   hosts: HostSnapshot[] | null;
@@ -132,6 +207,7 @@ export interface LiveData {
   containers: Container[] | null;
   dns: DNSStats[] | null;
   storage: Storage[] | null;
+  media: Media[] | null;
   status: StreamStatus;
   serverOffset: number;
 }
@@ -215,6 +291,7 @@ export function useLiveHosts(): LiveData {
   const [containers, setContainers] = useState<Container[] | null>(null);
   const [dns, setDNS] = useState<DNSStats[] | null>(null);
   const [storage, setStorage] = useState<Storage[] | null>(null);
+  const [media, setMedia] = useState<Media[] | null>(null);
   const [status, setStatus] = useState<StreamStatus>("connecting");
   const [serverOffset, setServerOffset] = useState(0);
   const map = useRef(new Map<string, HostSnapshot>());
@@ -231,6 +308,7 @@ export function useLiveHosts(): LiveData {
         containers?: Container[];
         dns?: DNSStats[];
         storage?: Storage[];
+        media?: Media[];
         serverTime: number;
       };
       map.current = new Map(data.hosts.map((h) => [h.name, h]));
@@ -239,6 +317,7 @@ export function useLiveHosts(): LiveData {
       setContainers(data.containers ?? []);
       setDNS(data.dns ?? []);
       setStorage(data.storage ?? []);
+      setMedia(data.media ?? []);
       setServerOffset(data.serverTime - Date.now() / 1000);
       setStatus("live");
       publish();
@@ -266,6 +345,9 @@ export function useLiveHosts(): LiveData {
     });
     es.addEventListener("storage", (e) => {
       setStorage((JSON.parse((e as MessageEvent<string>).data) as { storage: Storage[] }).storage);
+    });
+    es.addEventListener("media", (e) => {
+      setMedia((JSON.parse((e as MessageEvent<string>).data) as { media: Media[] }).media);
     });
     es.addEventListener("integration", () => {
       window.dispatchEvent(new Event("orbitale:integration"));
@@ -297,7 +379,7 @@ export function useLiveHosts(): LiveData {
     return () => window.clearInterval(id);
   }, [serverOffset]);
 
-  return { hosts, guests, monitors, containers, dns, storage, status, serverOffset };
+  return { hosts, guests, monitors, containers, dns, storage, media, status, serverOffset };
 }
 
 /** Polls a metric for a range, refreshing at a rate that fits the range. */

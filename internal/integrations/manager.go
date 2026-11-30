@@ -34,6 +34,9 @@ type Status struct {
 	Containers int      `json:"containers"`
 	Volumes    int      `json:"volumes,omitempty"`
 	Disks      int      `json:"disks,omitempty"`
+	Streams    int      `json:"streams,omitempty"`
+	Queue      int      `json:"queue,omitempty"`
+	Torrents   int      `json:"torrents,omitempty"`
 	Warnings   []string `json:"warnings,omitempty"`
 }
 
@@ -189,6 +192,12 @@ func (m *Manager) run(ctx context.Context, id, typ string, inst Instance, interv
 		for _, s := range res.Storage {
 			st.Volumes += len(s.Volumes)
 			st.Disks += len(s.Disks)
+		}
+		if m := res.Media; m != nil {
+			st.Streams, st.Queue = len(m.Streams), len(m.Queue)
+			if m.Transfer != nil {
+				st.Torrents = m.Transfer.Total
+			}
 		}
 		m.setStatus(id, st)
 	}

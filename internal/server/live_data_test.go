@@ -69,3 +69,31 @@ func TestMonitorsContainersDNS(t *testing.T) {
 		t.Fatalf("other instances stay: %d", n)
 	}
 }
+
+func TestMedia(t *testing.T) {
+	srv, ts := newTestServer(t)
+	srv.state.setName("jf", "Jellyfin")
+	srv.state.setName("son", "Sonarr")
+	srv.state.setName("qb", "qBittorrent")
+	now := time.Now()
+	srv.ApplyResult("son", "arr", integrations.Result{Media: &integrations.Media{Kind: integrations.MediaArr, App: "Sonarr"}}, now)
+	srv.ApplyResult("qb", "qbittorrent", integrations.Result{Media: &integrations.Media{Kind: integrations.MediaDownloads, Transfer: &integrations.MediaTransfer{Total: 3}}}, now)
+	srv.ApplyResult("jf", "jellyfin", integrations.Result{Media: &integrations.Media{Kind: integrations.MediaServer, Streams: []integrations.MediaStream{{ID: "s", Title: "Dune"}}}}, now)
+
+	c := &client{t: t, base: ts.URL, http: http.DefaultClient}
+	_, body := c.do("GET", "/api/v1/media", nil, "")
+	list := body["media"].([]any)
+	kinds := []string{}
+	for _, m := range list {
+		mm := m.(map[string]any)
+		kinds = append(kinds, mm["kind"].(string)+":"+mm["name"].(string)+":"+mm["instance"].(string))
+	}
+	if len(kinds) != 3 || kinds[0] != "server:Jellyfin:jf" || kinds[1] != "downloads:qBittorrent:qb" || kinds[2] != "arr:Sonarr:son" {
+		t.Fatalf("media order and names: %v", kinds)
+	}
+	srv.Forget("jf")
+	_, body = c.do("GET", "/api/v1/media", nil, "")
+	if n := len(body["media"].([]any)); n != 2 {
+		t.Fatalf("forgotten instance still listed: %d", n)
+	}
+}

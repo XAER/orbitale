@@ -12,6 +12,7 @@ export type Route =
   | { page: "containers" }
   | { page: "services" }
   | { page: "network" }
+  | { page: "media" }
   | { page: "integrations" }
   | { page: "settings" }
   | { page: "notFound" };
@@ -23,7 +24,7 @@ export function parseRoute(path: string): Route {
   if (head === "hosts" && arg && parts.length === 2) return { page: "host", name: arg };
   // Guest ids contain slashes ("pve-1a2b/vm/101"): the rest of the path is the id.
   if (head === "guests" && parts.length >= 2) return { page: "guest", id: parts.slice(1).join("/") };
-  if (parts.length === 1 && (["hosts", "containers", "services", "network", "integrations", "settings"] as const).includes(head as never)) {
+  if (parts.length === 1 && (["hosts", "containers", "services", "network", "media", "integrations", "settings"] as const).includes(head as never)) {
     return { page: head as Exclude<Route["page"], "overview" | "host" | "guest" | "notFound"> } as Route;
   }
   return { page: "notFound" };

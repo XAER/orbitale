@@ -68,6 +68,7 @@ type liveState struct {
 	containers *perInstance[integrations.Container]
 	dns        *perInstance[integrations.DNSStats]
 	storage    *perInstance[integrations.Storage]
+	media      *perInstance[integrations.Media]
 
 	mu    sync.RWMutex
 	names map[string]string // instance id -> display name
@@ -95,7 +96,13 @@ func newLiveState() *liveState {
 		}),
 		dns:     newPerInstance(func(a, b integrations.DNSStats) bool { return a.Name < b.Name }),
 		storage: newPerInstance(func(a, b integrations.Storage) bool { return a.Host < b.Host }),
-		names:   map[string]string{},
+		media: newPerInstance(func(a, b integrations.Media) bool {
+			if a.Kind != b.Kind {
+				return a.Kind > b.Kind // servers, then downloads, then *arr apps
+			}
+			return strings.ToLower(a.Name) < strings.ToLower(b.Name)
+		}),
+		names: map[string]string{},
 	}
 }
 
@@ -120,6 +127,7 @@ func (s *Server) snapshot() map[string]any {
 		"containers": s.state.containers.all(),
 		"dns":        s.state.dns.all(),
 		"storage":    s.state.storage.all(),
+		"media":      s.state.media.all(),
 		"serverTime": s.now().Unix(),
 	}
 }
@@ -210,6 +218,14 @@ func (s *Server) ApplyResult(instance, typ string, res integrations.Result, at t
 		s.state.storage.set(instance, res.Storage)
 		s.publishList("storage", s.state.storage.all())
 	}
+	if res.Media != nil {
+		m := *res.Media
+		m.Instance = instance
+		m.Name = s.state.name(instance)
+		m.Updated = ts
+		s.state.media.set(instance, []integrations.Media{m})
+		s.publishList("media", s.state.media.all())
+	}
 }
 
 // Forget implements integrations.Sink.
@@ -229,6 +245,9 @@ func (s *Server) Forget(instance string) {
 	if s.state.storage.drop(instance) {
 		s.publishList("storage", s.state.storage.all())
 	}
+	if s.state.media.drop(instance) {
+		s.publishList("media", s.state.media.all())
+	}
 }
 
 func (s *Server) handleGuests(w http.ResponseWriter, _ *http.Request) {
@@ -245,6 +264,10 @@ func (s *Server) handleContainers(w http.ResponseWriter, _ *http.Request) {
 
 func (s *Server) handleStorage(w http.ResponseWriter, _ *http.Request) {
 	writeJSON(w, map[string]any{"storage": s.state.storage.all()})
+}
+
+func (s *Server) handleMedia(w http.ResponseWriter, _ *http.Request) {
+	writeJSON(w, map[string]any{"media": s.state.media.all()})
 }
 
 func (s *Server) handleDNS(w http.ResponseWriter, _ *http.Request) {

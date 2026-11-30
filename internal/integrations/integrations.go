@@ -104,6 +104,9 @@ type Result struct {
 	// Storage replaces the volumes and disks reported by this instance,
 	// one entry per host (e.g. a NAS).
 	Storage []Storage
+	// Media is the latest state of a media server, *arr app or download
+	// client, if the type reports one.
+	Media *Media
 	// Warnings are partial failures (e.g. one node unreadable) shown on the
 	// instance's status without failing the whole poll.
 	Warnings []string
@@ -174,6 +177,107 @@ type DNSStats struct {
 	TopQueried  []TopEntry `json:"topQueried"`
 	TopClients  []TopEntry `json:"topClients"`
 	Updated     int64      `json:"updated"`
+}
+
+// Media kinds.
+const (
+	MediaServer    = "server"    // Jellyfin, Plex: streams and libraries
+	MediaArr       = "arr"       // Sonarr, Radarr, Lidarr: queue, calendar, health
+	MediaDownloads = "downloads" // qBittorrent, Transmission: speeds and torrents
+)
+
+// Media is what a media server, an *arr app or a download client reports.
+// Only the fields of its Kind are filled.
+type Media struct {
+	Instance string `json:"instance"`
+	Name     string `json:"name"` // the instance's display name, set by the server
+	Source   string `json:"source"`
+	Kind     string `json:"kind"`
+	App      string `json:"app"` // product, e.g. "Jellyfin" or "Sonarr"
+	Version  string `json:"version,omitempty"`
+
+	Streams   []MediaStream  `json:"streams,omitempty"`
+	Libraries []MediaLibrary `json:"libraries,omitempty"`
+
+	Queue    []MediaQueueItem `json:"queue,omitempty"`
+	Upcoming []MediaUpcoming  `json:"upcoming,omitempty"`
+	Missing  *int             `json:"missing,omitempty"`
+	Health   []MediaHealth    `json:"health,omitempty"`
+
+	Transfer *MediaTransfer `json:"transfer,omitempty"`
+	Torrents []MediaTorrent `json:"torrents,omitempty"`
+
+	Updated int64 `json:"updated"`
+}
+
+// MediaStream is one playback session.
+type MediaStream struct {
+	ID       string  `json:"id"`
+	User     string  `json:"user"`
+	Title    string  `json:"title"`
+	Subtitle string  `json:"subtitle,omitempty"` // e.g. "Severance · S02E03"
+	Type     string  `json:"type"`               // movie, episode, music, other
+	Device   string  `json:"device,omitempty"`
+	Client   string  `json:"client,omitempty"`
+	Paused   bool    `json:"paused"`
+	Progress float64 `json:"progress"` // percent
+	// Transcode is true when the server converts video or audio.
+	Transcode bool    `json:"transcode"`
+	Kbps      float64 `json:"kbps,omitempty"`
+}
+
+// MediaLibrary is a library with its item count. Name may be empty when
+// the server counts by type only (the UI then names it by Type).
+type MediaLibrary struct {
+	Name  string `json:"name,omitempty"`
+	Type  string `json:"type"` // movies, shows, episodes, music, songs, books, photos, other
+	Count int    `json:"count"`
+}
+
+// MediaQueueItem is a download an *arr app is waiting for.
+type MediaQueueItem struct {
+	Title    string  `json:"title"`
+	Status   string  `json:"status"`
+	Progress float64 `json:"progress"` // percent
+	TimeLeft string  `json:"timeLeft,omitempty"`
+	// Problem is set when the app flags the item (warning or error).
+	Problem string `json:"problem,omitempty"`
+}
+
+// MediaUpcoming is a release in the next days.
+type MediaUpcoming struct {
+	Title    string `json:"title"`
+	Subtitle string `json:"subtitle,omitempty"`
+	At       int64  `json:"at"` // unix seconds
+	HasFile  bool   `json:"hasFile"`
+}
+
+// MediaHealth is a health check message of an *arr app.
+type MediaHealth struct {
+	Level   string `json:"level"` // warning, error
+	Message string `json:"message"`
+}
+
+// MediaTransfer is a download client's totals.
+type MediaTransfer struct {
+	DownBps     float64 `json:"downBps"`
+	UpBps       float64 `json:"upBps"`
+	Downloading int     `json:"downloading"`
+	Seeding     int     `json:"seeding"`
+	Paused      int     `json:"paused"`
+	Errored     int     `json:"errored"`
+	Total       int     `json:"total"`
+}
+
+// MediaTorrent is an active torrent.
+type MediaTorrent struct {
+	Name     string  `json:"name"`
+	State    string  `json:"state"`    // downloading, seeding, paused, queued, checking, error, stalled
+	Progress float64 `json:"progress"` // percent
+	DownBps  float64 `json:"downBps"`
+	UpBps    float64 `json:"upBps"`
+	ETA      int64   `json:"eta,omitempty"` // seconds, 0 when unknown
+	Size     float64 `json:"size"`
 }
 
 // Storage is the volumes and physical disks of one host.
@@ -359,4 +463,37 @@ func AsFieldError(err error) (*FieldError, bool) {
 	var fe *FieldError
 	ok := errors.As(err, &fe)
 	return fe, ok
+}
+
+// ActiveTorrents keeps the n torrents worth showing: errors first, then
+// the busiest by speed, then those still downloading.
+func ActiveTorrents(list []MediaTorrent, n int) []MediaTorrent {
+	rank := func(t MediaTorrent) int {
+		switch {
+		case t.State == "error":
+			return 0
+		case t.DownBps+t.UpBps > 0:
+			return 1
+		case t.Progress < 100 && t.State != "paused":
+			return 2
+		}
+		return 3
+	}
+	out := make([]MediaTorrent, 0, len(list))
+	for _, t := range list {
+		if rank(t) < 3 {
+			out = append(out, t)
+		}
+	}
+	sort.SliceStable(out, func(i, j int) bool {
+		ri, rj := rank(out[i]), rank(out[j])
+		if ri != rj {
+			return ri < rj
+		}
+		return out[i].DownBps+out[i].UpBps > out[j].DownBps+out[j].UpBps
+	})
+	if len(out) > n {
+		out = out[:n]
+	}
+	return out
 }

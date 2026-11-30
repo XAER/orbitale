@@ -14,6 +14,7 @@ import { Hosts } from "./pages/Hosts";
 import { Containers } from "./pages/Containers";
 import { NotFound, SettingsPage } from "./pages/Misc";
 import { Services } from "./pages/Services";
+import { MediaPage } from "./pages/Media";
 import { Network } from "./pages/Network";
 import { Overview } from "./pages/Overview";
 import { useRoute } from "./router";
@@ -52,7 +53,7 @@ function useHostColors(hosts: HostSnapshot[] | null, palette: string[]): Map<str
 function Shell({ settings, update, theme }: { settings: Settings; update: (p: Partial<Settings>) => void; theme: "dark" | "light" }) {
   const t = useT();
   const route = useRoute();
-  const { hosts, guests, monitors, containers, dns, storage, status, serverOffset } = useLiveHosts();
+  const { hosts, guests, monitors, containers, dns, storage, media, status, serverOffset } = useLiveHosts();
   const now = useNow(serverOffset);
   const palette = useCssColors(SERIES_VARS, theme);
   const colors = useHostColors(hosts, palette);
@@ -70,7 +71,9 @@ function Shell({ settings, update, theme }: { settings: Settings; update: (p: Pa
     "/containers": containers?.length ? { text: String(containers.filter((c) => c.state === "running").length) } : undefined,
     "/services": down > 0 ? { text: String(down), alert: t("overview.servicesDown", { count: down }) } : monitors?.length ? { text: String(monitors.length) } : undefined,
   };
-  const lab: Lab = { hosts, guests, monitors, containers, dns, storage, status, now, colors, palette, range: settings.range, setRange: (range) => update({ range }) };
+  const streams = (media ?? []).reduce((a, m) => a + (m.streams?.length ?? 0), 0);
+  navMeta["/media"] = streams > 0 ? { text: String(streams) } : undefined;
+  const lab: Lab = { hosts, guests, monitors, containers, dns, storage, media, status, now, colors, palette, range: settings.range, setRange: (range) => update({ range }) };
   const actions = (
     <>
       <RangePicker value={settings.range} onChange={lab.setRange} />
@@ -98,6 +101,9 @@ function Shell({ settings, update, theme }: { settings: Settings; update: (p: Pa
     case "containers":
       page = <Containers lab={lab} />;
       break;
+    case "media":
+      page = <MediaPage lab={lab} actions={<ThemeToggle theme={theme} onToggle={() => update({ theme: theme === "dark" ? "light" : "dark" })} />} />;
+      break;
     case "services":
       page = <Services lab={lab} actions={actions} />;
       break;
@@ -120,6 +126,7 @@ function Shell({ settings, update, theme }: { settings: Settings; update: (p: Pa
       containers: t("nav.containers"),
       services: t("nav.services"),
       network: t("nav.network"),
+      media: t("nav.media"),
       integrations: t("nav.integrations"),
       settings: t("nav.settings"),
       notFound: t("notFound.title"),

@@ -47,6 +47,9 @@ interface Integration {
     containers?: number;
     volumes?: number;
     disks?: number;
+    streams?: number;
+    queue?: number;
+    torrents?: number;
     warnings?: string[];
   };
 }
@@ -170,7 +173,7 @@ function IntegrationCard({ item, typeName, onEdit, onChanged }: { item: Integrat
 /** "Last read: 2 hosts, 14 VMs and containers", from whatever the type reports. */
 function lastRead(t: ReturnType<typeof useT>, st: Integration["status"]): string {
   const parts: string[] = [];
-  for (const k of ["hosts", "guests", "monitors", "containers", "volumes", "disks"] as const) {
+  for (const k of ["hosts", "guests", "monitors", "containers", "volumes", "disks", "streams", "queue", "torrents"] as const) {
     const n = st[k] ?? 0;
     if (n > 0) parts.push(t(`integrations.counts.${k}` as MessageKey, { count: n }));
   }

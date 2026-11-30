@@ -3,7 +3,7 @@ import type { StreamStatus } from "../api";
 import { useT, type MessageKey } from "../i18n";
 import { Link, type Route } from "../router";
 import { clampSidebar, SIDEBAR_DEFAULT, SIDEBAR_MAX, SIDEBAR_MIN } from "../settings";
-import { BoxIcon, CheckCircleIcon, ChevronsLeftIcon, ChevronsRightIcon, GridIcon, Logo, PlugIcon, PulseIcon, ServerIcon, SettingsIcon } from "./Icons";
+import { BoxIcon, CheckCircleIcon, ChevronsLeftIcon, ChevronsRightIcon, GridIcon, Logo, PlayIcon, PlugIcon, PulseIcon, ServerIcon, SettingsIcon } from "./Icons";
 
 interface Item {
   href: string;
@@ -19,6 +19,7 @@ const MAIN: Item[] = [
   { href: "/containers", label: "nav.containers", icon: <BoxIcon />, pages: ["containers"] },
   { href: "/services", label: "nav.services", icon: <CheckCircleIcon />, pages: ["services"] },
   { href: "/network", label: "nav.network", icon: <PulseIcon />, pages: ["network"] },
+  { href: "/media", label: "nav.media", icon: <PlayIcon />, pages: ["media"] },
   { href: "/integrations", label: "nav.integrations", icon: <PlugIcon />, pages: ["integrations"] },
 ];
 
