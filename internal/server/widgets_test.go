@@ -35,6 +35,8 @@ func TestWidgets(t *testing.T) {
 		{map[string]any{"type": "weather", "config": map[string]any{"place": "Roma", "lat": 120.0, "lon": 12.0}}, "place"},
 		{map[string]any{"type": "metric", "config": map[string]any{"metric": "gpu"}}, "metric"},
 		{map[string]any{"type": "note", "config": map[string]any{"text": "x", "colour": "red"}}, "config"},
+		{map[string]any{"type": "values", "config": map[string]any{"items": []any{}}}, "items"},
+		{map[string]any{"type": "values", "config": map[string]any{"items": []any{map[string]any{"instance": "ha", "key": ""}}}}, "items"},
 	}
 	for _, b := range bad {
 		if code, body := c.do("PUT", "/api/v1/widgets", map[string]any{"widgets": []any{b.w}}, ""); code != 400 || body["field"] != b.field {
@@ -49,6 +51,7 @@ func TestWidgets(t *testing.T) {
 		map[string]any{"type": "note", "size": "l", "config": map[string]any{"title": "Turni", "text": "Backup NAS domenica"}},
 		map[string]any{"type": "metric", "config": map[string]any{"metric": "cpu", "host": "nas"}},
 		map[string]any{"type": "embed", "config": map[string]any{"url": "https://grafana.lan/d/1"}},
+		map[string]any{"type": "values", "config": map[string]any{"title": " Casa ", "items": []any{map[string]any{"instance": "ha", "key": "sensor.temp", "label": " Soggiorno "}}}},
 	}
 	code, body := c.do("PUT", "/api/v1/widgets", map[string]any{"widgets": good}, "")
 	if code != 200 {
@@ -56,7 +59,10 @@ func TestWidgets(t *testing.T) {
 	}
 	_, body = anon.do("GET", "/api/v1/widgets", nil, "")
 	list := body["widgets"].([]any)
-	if len(list) != 6 {
+	if v := list[6].(map[string]any)["config"].(map[string]any); v["title"] != "Casa" || v["items"].([]any)[0].(map[string]any)["label"] != "Soggiorno" {
+		t.Errorf("values widget: %v", v)
+	}
+	if len(list) != 7 {
 		t.Fatalf("widgets %v", list)
 	}
 	first := list[0].(map[string]any)

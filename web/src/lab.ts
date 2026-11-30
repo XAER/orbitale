@@ -1,4 +1,4 @@
-import type { Container, DNSStats, Guest, HostSnapshot, Media, Monitor, RangeKey, Storage, StreamStatus } from "./api";
+import type { Container, DNSStats, Guest, HostSnapshot, Media, Monitor, RangeKey, Storage, StreamStatus, ValueSet } from "./api";
 
 /** Live state shared by every page. */
 export interface Lab {
@@ -15,6 +15,8 @@ export interface Lab {
   storage: Storage[] | null;
   /** Media servers, *arr apps and download clients. */
   media: Media[] | null;
+  /** Single readings from Home Assistant and JSON APIs, for widgets. */
+  values: ValueSet[] | null;
   status: StreamStatus;
   /** Current server time in seconds. */
   now: number;

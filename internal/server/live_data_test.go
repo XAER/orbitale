@@ -97,3 +97,33 @@ func TestMedia(t *testing.T) {
 		t.Fatalf("forgotten instance still listed: %d", n)
 	}
 }
+
+func TestValues(t *testing.T) {
+	srv, ts := newTestServer(t)
+	srv.state.setName("ha", "Home Assistant")
+	srv.state.setName("j", "Router")
+	now := time.Now()
+	n := 21.5
+	srv.ApplyResult("j", "json", integrations.Result{Values: []integrations.Value{{Key: "wan.up", Label: "WAN", Value: "true", State: "on"}}}, now)
+	srv.ApplyResult("ha", "homeassistant", integrations.Result{Values: []integrations.Value{{Key: "sensor.t", Label: "T", Value: "21.5", Number: &n, Unit: "°C"}}}, now)
+	srv.ApplyResult("ha", "homeassistant", integrations.Result{}, now) // a type without values leaves them alone
+
+	c := &client{t: t, base: ts.URL, http: http.DefaultClient}
+	_, body := c.do("GET", "/api/v1/values", nil, "")
+	list := body["values"].([]any)
+	if len(list) != 2 {
+		t.Fatalf("values: %v", list)
+	}
+	first := list[0].(map[string]any)
+	if first["name"] != "Home Assistant" || first["source"] != "homeassistant" || first["instance"] != "ha" || first["updated"].(float64) == 0 {
+		t.Fatalf("first set: %v", first)
+	}
+	if v := first["values"].([]any)[0].(map[string]any); v["number"] != 21.5 || v["unit"] != "°C" {
+		t.Errorf("value: %v", v)
+	}
+	srv.Forget("ha")
+	_, body = c.do("GET", "/api/v1/values", nil, "")
+	if n := len(body["values"].([]any)); n != 1 {
+		t.Fatalf("forgotten instance still listed: %d", n)
+	}
+}

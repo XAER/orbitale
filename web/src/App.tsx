@@ -53,7 +53,7 @@ function useHostColors(hosts: HostSnapshot[] | null, palette: string[]): Map<str
 function Shell({ settings, update, theme }: { settings: Settings; update: (p: Partial<Settings>) => void; theme: "dark" | "light" }) {
   const t = useT();
   const route = useRoute();
-  const { hosts, guests, monitors, containers, dns, storage, media, status, serverOffset } = useLiveHosts();
+  const { hosts, guests, monitors, containers, dns, storage, media, values, status, serverOffset } = useLiveHosts();
   const now = useNow(serverOffset);
   const palette = useCssColors(SERIES_VARS, theme);
   const colors = useHostColors(hosts, palette);
@@ -73,7 +73,7 @@ function Shell({ settings, update, theme }: { settings: Settings; update: (p: Pa
   };
   const streams = (media ?? []).reduce((a, m) => a + (m.streams?.length ?? 0), 0);
   navMeta["/media"] = streams > 0 ? { text: String(streams) } : undefined;
-  const lab: Lab = { hosts, guests, monitors, containers, dns, storage, media, status, now, colors, palette, range: settings.range, setRange: (range) => update({ range }) };
+  const lab: Lab = { hosts, guests, monitors, containers, dns, storage, media, values, status, now, colors, palette, range: settings.range, setRange: (range) => update({ range }) };
   const actions = (
     <>
       <RangePicker value={settings.range} onChange={lab.setRange} />

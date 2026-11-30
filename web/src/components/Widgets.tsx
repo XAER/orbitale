@@ -1,16 +1,16 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent, type FormEvent, type ReactNode } from "react";
-import { api, ApiError, useSeries, type HostSnapshot, type Point, type SeriesResponse } from "../api";
+import { api, ApiError, useSeries, type HostSnapshot, type Point, type SeriesResponse, type Value, type ValueSet } from "../api";
 import { useAuth } from "../auth";
 import { bitrateText, decimal, percent } from "../format";
 import { useI18n, useT, type MessageKey } from "../i18n";
 import type { Lab } from "../lab";
 import { errorText, FormError, LoginForm, SetupForm } from "./Auth";
-import { ArrowLeftIcon, ArrowRightIcon, ExternalIcon, GripIcon, PencilIcon, TrashIcon } from "./Icons";
+import { ArrowLeftIcon, ArrowRightIcon, ExternalIcon, GripIcon, PencilIcon, TrashIcon, XIcon } from "./Icons";
 import { Spark } from "./Spark";
 
 // ---------- Types ----------
 
-export type WidgetType = "weather" | "clock" | "note" | "search" | "metric" | "embed";
+export type WidgetType = "weather" | "clock" | "note" | "search" | "metric" | "embed" | "values";
 export type WidgetSize = "s" | "m" | "l";
 
 interface WeatherConfig {
@@ -44,6 +44,16 @@ interface EmbedConfig {
   height?: number;
 }
 
+interface ValueItem {
+  instance: string;
+  key: string;
+  label?: string;
+}
+interface ValuesConfig {
+  title?: string;
+  items: ValueItem[];
+}
+
 type MetricName = "cpu" | "mem" | "net" | "temp" | "disk";
 
 interface ConfigByType {
@@ -53,12 +63,13 @@ interface ConfigByType {
   search: SearchConfig;
   metric: MetricConfig;
   embed: EmbedConfig;
+  values: ValuesConfig;
 }
 
 export type Widget = { [K in WidgetType]: { id: string; type: K; size: WidgetSize; config: ConfigByType[K] } }[WidgetType];
 type Draft = { id?: string; type: WidgetType; size: WidgetSize; config: Record<string, unknown> };
 
-const TYPES: WidgetType[] = ["weather", "clock", "note", "search", "metric", "embed"];
+const TYPES: WidgetType[] = ["weather", "clock", "note", "search", "metric", "values", "embed"];
 const SIZES: WidgetSize[] = ["s", "m", "l"];
 
 const DEFAULTS: { [K in WidgetType]: { size: WidgetSize; config: Record<string, unknown> } } = {
@@ -68,6 +79,7 @@ const DEFAULTS: { [K in WidgetType]: { size: WidgetSize; config: Record<string, 
   search: { size: "m", config: { engine: "duckduckgo" } },
   metric: { size: "s", config: { metric: "cpu", host: "" } },
   embed: { size: "l", config: { url: "", title: "", height: 320 } },
+  values: { size: "m", config: { title: "", items: [] } },
 };
 
 const ENGINES: Record<string, { name: string; url: string }> = {
@@ -104,7 +116,7 @@ function useWidgets(): [Widget[] | null, string | null, (w: Widget[]) => void] {
 function widgetName(w: Widget | Draft, t: (k: MessageKey, p?: Record<string, string | number>) => string): string {
   const c = w.config as Record<string, unknown>;
   const base = t(`widgets.types.${w.type}.name` as MessageKey);
-  const extra = w.type === "weather" ? c.place : w.type === "note" || w.type === "embed" ? c.title : w.type === "metric" ? c.label : undefined;
+  const extra = w.type === "weather" ? c.place : w.type === "note" || w.type === "embed" || w.type === "values" ? c.title : w.type === "metric" ? c.label : undefined;
   return typeof extra === "string" && extra.trim() ? `${base} · ${extra.trim()}` : base;
 }
 
@@ -476,6 +488,93 @@ function MetricWidget({ w, lab }: { w: Extract<Widget, { type: "metric" }>; lab:
   );
 }
 
+// ---------- Values (Home Assistant, JSON) ----------
+
+const MAX_VALUE_ITEMS = 12;
+
+/** Device classes whose on/off reads better as open/closed or detected/clear. */
+const STATE_WORDS: Record<string, "open" | "detected"> = {
+  door: "open",
+  window: "open",
+  garage_door: "open",
+  opening: "open",
+  motion: "detected",
+  occupancy: "detected",
+  presence: "detected",
+  moisture: "detected",
+  smoke: "detected",
+  gas: "detected",
+};
+
+function valueDigits(v: Value): number {
+  const frac = v.value.split(".")[1] ?? "";
+  return Math.min(frac.replace(/[^0-9]/g, "").length, 2);
+}
+
+/** The reading as text and, for on/off readings, the pill state. */
+function valueText(v: Value, t: (k: MessageKey) => string): { text: string; state?: "on" | "off" | "unavailable" } {
+  if (v.state === "unavailable") return { text: t("widgets.values.unavailable"), state: "unavailable" };
+  if (v.number != null) return { text: `${decimal(v.number, valueDigits(v))}${v.unit ? (v.unit === "%" || v.unit === "°" ? "" : " ") + v.unit : ""}` };
+  if (v.state === "on" || v.state === "off") {
+    const words = v.kind === "json" ? "yes" : v.kind === "lock" ? "lock" : v.kind === "cover" ? "open" : (v.deviceClass && STATE_WORDS[v.deviceClass]) || "on";
+    return { text: t(`widgets.values.states.${words}.${v.state}` as MessageKey), state: v.state };
+  }
+  return { text: v.value === "" ? "–" : v.value + (v.unit ? ` ${v.unit}` : "") };
+}
+
+function findValue(sets: ValueSet[] | null, item: ValueItem): Value | undefined {
+  return sets?.find((s) => s.instance === item.instance)?.values.find((v) => v.key === item.key);
+}
+
+function ValuesWidget({ w, lab }: { w: Extract<Widget, { type: "values" }>; lab: Lab }) {
+  const t = useT();
+  const items = w.config.items ?? [];
+  const rows = items.map((it) => {
+    const v = findValue(lab.values, it);
+    const shown = v ? valueText(v, t) : { text: lab.values === null ? "…" : "–", state: undefined };
+    return { it, v, label: it.label || v?.label || it.key, ...shown };
+  });
+  if (rows.length === 1 && w.size !== "l") {
+    const r = rows[0]!;
+    return (
+      <div className="metric-widget values-single">
+        <span className="metric-name">{w.config.title || r.label}</span>
+        {r.state ? (
+          <span className="values-state" data-state={r.state}>
+            <span aria-hidden="true" className="pill-dot" />
+            {r.text}
+          </span>
+        ) : (
+          <span className="kpi-value num">{r.text}</span>
+        )}
+        {w.config.title && <span className="muted">{r.label}</span>}
+      </div>
+    );
+  }
+  return (
+    <div className="values-widget">
+      {w.config.title && <h3 className="widget-title">{w.config.title}</h3>}
+      <dl className="values-list" data-size={w.size}>
+        {rows.map((r) => (
+          <div key={`${r.it.instance}/${r.it.key}`} title={r.v ? r.it.key : t("widgets.values.missing")}>
+            <dt>{r.label}</dt>
+            <dd>
+              {r.state ? (
+                <span className="values-state" data-state={r.state}>
+                  <span aria-hidden="true" className="pill-dot" />
+                  {r.text}
+                </span>
+              ) : (
+                <span className={r.v ? "num" : "muted"}>{r.text}</span>
+              )}
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </div>
+  );
+}
+
 function WidgetBody({ w, lab }: { w: Widget; lab: Lab }) {
   switch (w.type) {
     case "weather":
@@ -490,6 +589,8 @@ function WidgetBody({ w, lab }: { w: Widget; lab: Lab }) {
       return <MetricWidget w={w} lab={lab} />;
     case "embed":
       return <EmbedWidget w={w} />;
+    case "values":
+      return <ValuesWidget w={w} lab={lab} />;
   }
 }
 
@@ -627,7 +728,135 @@ function Check({ label, checked, onChange }: { label: string; checked: boolean; 
   );
 }
 
-function ConfigFields({ draft, set, field, hosts }: { draft: Draft; set: (patch: Record<string, unknown>) => void; field?: string; hosts: string[] }) {
+function ValuesPicker({ items, onChange, sets, invalid }: { items: ValueItem[]; onChange: (items: ValueItem[]) => void; sets: ValueSet[]; invalid: boolean }) {
+  const t = useT();
+  const [source, setSource] = useState(() => items[0]?.instance ?? sets[0]?.instance ?? "");
+  const [query, setQuery] = useState("");
+  const set = sets.find((s) => s.instance === source);
+  const q = query.trim().toLowerCase();
+  const shown = (set?.values ?? []).filter((v) => !q || v.label.toLowerCase().includes(q) || v.key.toLowerCase().includes(q));
+  const has = (inst: string, key: string) => items.some((i) => i.instance === inst && i.key === key);
+  const toggle = (key: string) =>
+    onChange(has(source, key) ? items.filter((i) => !(i.instance === source && i.key === key)) : items.length < MAX_VALUE_ITEMS ? [...items, { instance: source, key }] : items);
+  const move = (from: number, to: number) => {
+    if (to < 0 || to >= items.length) return;
+    const next = [...items];
+    const [x] = next.splice(from, 1);
+    next.splice(to, 0, x!);
+    onChange(next);
+  };
+
+  if (sets.length === 0) {
+    return (
+      <p className="notice" role="status" style={{ margin: 0 }}>
+        <span>
+          {t("widgets.values.noSources")} <a href="/integrations">{t("widgets.values.addSource")}</a>
+        </span>
+      </p>
+    );
+  }
+  return (
+    <>
+      <fieldset className="stack values-picked" aria-invalid={invalid || undefined}>
+        <legend style={{ fontWeight: 500 }}>{t("widgets.values.chosen", { count: items.length, max: MAX_VALUE_ITEMS })}</legend>
+        {items.length === 0 ? (
+          <small className={invalid ? "field-error" : undefined}>{t("widgets.values.chooseHint")}</small>
+        ) : (
+          <ol className="values-chosen">
+            {items.map((it, i) => {
+              const v = findValue(sets, it);
+              const name = v?.label || it.key;
+              return (
+                <li key={`${it.instance}/${it.key}`}>
+                  <input
+                    className="input"
+                    value={it.label ?? ""}
+                    placeholder={name}
+                    maxLength={40}
+                    onChange={(e) => onChange(items.map((x, j) => (j === i ? { ...x, label: e.target.value } : x)))}
+                    aria-label={t("widgets.values.labelFor", { name })}
+                  />
+                  <span className="muted values-src" title={it.key}>
+                    {sets.find((s) => s.instance === it.instance)?.name ?? t("widgets.values.missing")}
+                  </span>
+                  <button type="button" className="icon-btn" disabled={i === 0} onClick={() => move(i, i - 1)} aria-label={t("widgets.moveBefore", { name })} title={t("widgets.moveBefore", { name })}>
+                    <span style={{ display: "inline-flex", transform: "rotate(90deg)" }}>
+                      <ArrowLeftIcon size={16} />
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    className="icon-btn"
+                    disabled={i === items.length - 1}
+                    onClick={() => move(i, i + 1)}
+                    aria-label={t("widgets.moveAfter", { name })}
+                    title={t("widgets.moveAfter", { name })}
+                  >
+                    <span style={{ display: "inline-flex", transform: "rotate(90deg)" }}>
+                      <ArrowRightIcon size={16} />
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    className="icon-btn"
+                    onClick={() => onChange(items.filter((_, j) => j !== i))}
+                    aria-label={t("widgets.values.remove", { name })}
+                    title={t("widgets.values.remove", { name })}
+                  >
+                    <XIcon size={16} />
+                  </button>
+                </li>
+              );
+            })}
+          </ol>
+        )}
+      </fieldset>
+      <div className="stack">
+        <span id="w-vsrc" style={{ fontWeight: 500 }}>
+          {t("widgets.values.add")}
+        </span>
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+          <select className="input" aria-labelledby="w-vsrc" value={source} onChange={(e) => setSource(e.target.value)} style={{ flex: "1 1 160px" }}>
+            {sets.map((s) => (
+              <option key={s.instance} value={s.instance}>
+                {s.name}
+              </option>
+            ))}
+          </select>
+          <input
+            className="input"
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder={t("widgets.values.search")}
+            aria-label={t("widgets.values.search")}
+            style={{ flex: "2 1 200px" }}
+          />
+        </div>
+        <ul className="values-options" aria-labelledby="w-vsrc">
+          {shown.length === 0 && <li className="muted">{t("widgets.values.noMatch")}</li>}
+          {shown.map((v) => {
+            const checked = has(source, v.key);
+            return (
+              <li key={v.key}>
+                <label className="check">
+                  <input type="checkbox" checked={checked} disabled={!checked && items.length >= MAX_VALUE_ITEMS} onChange={() => toggle(v.key)} />
+                  <span className="values-opt">
+                    <span>{v.label}</span>
+                    <span className="muted">{v.key}</span>
+                  </span>
+                  <span className="num muted values-now">{valueText(v, t).text}</span>
+                </label>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+    </>
+  );
+}
+
+function ConfigFields({ draft, set, field, hosts, sets }: { draft: Draft; set: (patch: Record<string, unknown>) => void; field?: string; hosts: string[]; sets: ValueSet[] }) {
   const t = useT();
   const c = draft.config;
   const str = (k: string) => (typeof c[k] === "string" ? (c[k] as string) : "");
@@ -767,6 +996,21 @@ function ConfigFields({ draft, set, field, hosts }: { draft: Draft; set: (patch:
           />
         </>
       );
+    case "values":
+      return (
+        <>
+          <TextField
+            id="w-vtitle"
+            label={t("widgets.values.title")}
+            help={t("widgets.values.titleHelp")}
+            value={str("title")}
+            onChange={(v) => set({ title: v })}
+            maxLength={60}
+            invalid={field === "title"}
+          />
+          <ValuesPicker items={Array.isArray(c.items) ? (c.items as ValueItem[]) : []} onChange={(items) => set({ items })} sets={sets} invalid={field === "items"} />
+        </>
+      );
     case "embed":
       return (
         <>
@@ -814,7 +1058,7 @@ function SegmentedRadio({ labelledBy, value, options, onChange }: { labelledBy: 
   );
 }
 
-function WidgetDialog({ widget, hosts, onSave, onClose }: { widget: Widget | null; hosts: string[]; onSave: (d: Draft) => Promise<void>; onClose: () => void }) {
+function WidgetDialog({ widget, hosts, sets, onSave, onClose }: { widget: Widget | null; hosts: string[]; sets: ValueSet[]; onSave: (d: Draft) => Promise<void>; onClose: () => void }) {
   const t = useT();
   const ref = useRef<HTMLDialogElement>(null);
   const [draft, setDraft] = useState<Draft | null>(widget ? { id: widget.id, type: widget.type, size: widget.size, config: { ...(widget.config as unknown as Record<string, unknown>) } } : null);
@@ -832,6 +1076,11 @@ function WidgetDialog({ widget, hosts, onSave, onClose }: { widget: Widget | nul
     if (draft.type === "weather" && !(typeof draft.config.place === "string" && draft.config.place && (draft.config.lat !== 0 || draft.config.lon !== 0))) {
       setField("place");
       setError(t("widgets.weather.placeHelp"));
+      return;
+    }
+    if (draft.type === "values" && !(Array.isArray(draft.config.items) && draft.config.items.length > 0)) {
+      setField("items");
+      setError(t("widgets.values.chooseHint"));
       return;
     }
     setBusy(true);
@@ -876,7 +1125,7 @@ function WidgetDialog({ widget, hosts, onSave, onClose }: { widget: Widget | nul
           <h2 id="widget-dialog-title" className="section-title">
             {widget ? t("widgets.editTitle", { name: typeName }) : t("widgets.addTitle", { name: typeName })}
           </h2>
-          <ConfigFields draft={draft} set={(patch) => setDraft({ ...draft, config: { ...draft.config, ...patch } })} field={field} hosts={hosts} />
+          <ConfigFields draft={draft} set={(patch) => setDraft({ ...draft, config: { ...draft.config, ...patch } })} field={field} hosts={hosts} sets={sets} />
           <div className="stack">
             <span id="w-size" style={{ fontWeight: 500 }}>
               {t("widgets.size")}
@@ -1105,6 +1354,7 @@ export function Widgets({ lab }: { lab: Lab }) {
         <WidgetDialog
           widget={dialog.widget}
           hosts={hosts}
+          sets={lab.values ?? []}
           onClose={() => setDialog(null)}
           onSave={async (d) => {
             const list: (Widget | Draft)[] = widgets.map((x) => (x.id === d.id ? d : x));

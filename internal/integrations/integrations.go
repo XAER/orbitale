@@ -25,6 +25,8 @@ const (
 	// FieldSecret values are encrypted at rest and never sent back to clients.
 	FieldSecret FieldType = "secret"
 	FieldBool   FieldType = "bool"
+	// FieldText is multi-line text, such as one entity or path per line.
+	FieldText FieldType = "text"
 	// FieldHidden values are set by flows such as "trust this certificate",
 	// not typed by the user.
 	FieldHidden FieldType = "hidden"
@@ -107,6 +109,10 @@ type Result struct {
 	// Media is the latest state of a media server, *arr app or download
 	// client, if the type reports one.
 	Media *Media
+	// Values replaces the single values reported by this instance (Home
+	// Assistant entities, numbers read from a JSON API), which widgets show.
+	// nil means the type does not report values.
+	Values []Value
 	// Warnings are partial failures (e.g. one node unreadable) shown on the
 	// instance's status without failing the whole poll.
 	Warnings []string
@@ -496,4 +502,35 @@ func ActiveTorrents(list []MediaTorrent, n int) []MediaTorrent {
 		out = out[:n]
 	}
 	return out
+}
+
+// Value is one reading that a widget can show: a Home Assistant entity or a
+// field of a JSON API.
+type Value struct {
+	// Key is stable within the instance: an entity id or a JSON path.
+	Key   string `json:"key"`
+	Label string `json:"label"`
+	// Value is the reading as text, as the service reports it.
+	Value string `json:"value"`
+	// Number is set when the reading is numeric.
+	Number *float64 `json:"number,omitempty"`
+	Unit   string   `json:"unit,omitempty"`
+	// Kind is a hint for the icon and formatting: a Home Assistant domain
+	// (sensor, binary_sensor, light...) or "json".
+	Kind        string `json:"kind,omitempty"`
+	DeviceClass string `json:"deviceClass,omitempty"`
+	// State is set for readings with an on/off meaning: "on", "off", or
+	// "unavailable" when the service has no reading.
+	State string `json:"state,omitempty"`
+	// Changed is when the reading last changed, if the service says.
+	Changed int64 `json:"changed,omitempty"`
+}
+
+// ValueSet is what the server keeps per instance.
+type ValueSet struct {
+	Instance string  `json:"instance"`
+	Name     string  `json:"name"`
+	Source   string  `json:"source"`
+	Values   []Value `json:"values"`
+	Updated  int64   `json:"updated"`
 }

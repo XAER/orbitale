@@ -35,6 +35,8 @@ encrypted and every integration only reads.
 | Sonarr, Radarr, Lidarr | **Media** page: queue with import problems, next 7 days, missing items, health warnings | API key (one integration per app) |
 | qBittorrent | **Media** page: speeds and active torrents | Web UI username and password, or none if Orbitale is whitelisted |
 | Transmission | **Media** page: speeds and active torrents | RPC username and password, if set |
+| Home Assistant | Chosen entities (temperatures, doors, lights, energy) for **Values** widgets; patterns like `sensor.*_temperature` work | Long-lived access token |
+| JSON API | Any value of any HTTP API that answers JSON, picked by path (`Label = data.items.0.value unit`), for **Values** widgets | Optional header (e.g. `Authorization` or `X-Api-Key`) |
 
 ## How it works
 

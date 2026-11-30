@@ -65,6 +65,21 @@ type embedConfig struct {
 	Height int    `json:"height,omitempty"`
 }
 
+// valuesConfig lists readings of integrations (Home Assistant entities,
+// JSON fields) shown together.
+type valuesConfig struct {
+	Title string      `json:"title,omitempty"`
+	Items []valueItem `json:"items"`
+}
+
+type valueItem struct {
+	Instance string `json:"instance"`
+	Key      string `json:"key"`
+	Label    string `json:"label,omitempty"`
+}
+
+const maxValueItems = 12
+
 var widgetID = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{0,39}$`)
 
 func fieldErr(field, reason string) error {
@@ -205,6 +220,32 @@ func (w *Widget) normalize() error {
 			return fieldErr("title", "must be at most 60 characters")
 		case c.Height < 120 || c.Height > 1200:
 			return fieldErr("height", "must be between 120 and 1200")
+		}
+		cfg = c
+	case "values":
+		var c valuesConfig
+		if err := strictDecode(w.Config, &c); err != nil {
+			return err
+		}
+		c.Title = strings.TrimSpace(c.Title)
+		if tooLong(c.Title, 60) {
+			return fieldErr("title", "must be at most 60 characters")
+		}
+		if len(c.Items) == 0 {
+			return fieldErr("items", "choose at least one value")
+		}
+		if len(c.Items) > maxValueItems {
+			return fieldErr("items", fmt.Sprintf("at most %d values", maxValueItems))
+		}
+		for i := range c.Items {
+			it := &c.Items[i]
+			it.Label = strings.TrimSpace(it.Label)
+			switch {
+			case it.Instance == "" || tooLong(it.Instance, 80) || it.Key == "" || tooLong(it.Key, 300):
+				return fieldErr("items", "invalid value")
+			case tooLong(it.Label, 40):
+				return fieldErr("items", "labels must be at most 40 characters")
+			}
 		}
 		cfg = c
 	default:

@@ -15,20 +15,22 @@ import (
 
 	"github.com/XAER/orbitale/internal/auth"
 	"github.com/XAER/orbitale/internal/config"
-	_ "github.com/XAER/orbitale/internal/integrations/adguard"      // registers AdGuard Home
-	_ "github.com/XAER/orbitale/internal/integrations/arr"          // registers Sonarr, Radarr, Lidarr
-	_ "github.com/XAER/orbitale/internal/integrations/docker"       // registers Docker
-	_ "github.com/XAER/orbitale/internal/integrations/jellyfin"     // registers Jellyfin (and Emby)
-	_ "github.com/XAER/orbitale/internal/integrations/pihole"       // registers Pi-hole v6
-	_ "github.com/XAER/orbitale/internal/integrations/plex"         // registers Plex
-	_ "github.com/XAER/orbitale/internal/integrations/portainer"    // registers Portainer
-	_ "github.com/XAER/orbitale/internal/integrations/proxmox"      // registers Proxmox VE
-	_ "github.com/XAER/orbitale/internal/integrations/qbittorrent"  // registers qBittorrent
-	_ "github.com/XAER/orbitale/internal/integrations/synology"     // registers Synology DSM
-	_ "github.com/XAER/orbitale/internal/integrations/transmission" // registers Transmission
-	_ "github.com/XAER/orbitale/internal/integrations/truenas"      // registers TrueNAS
-	_ "github.com/XAER/orbitale/internal/integrations/unraid"       // registers Unraid
-	_ "github.com/XAER/orbitale/internal/integrations/uptimekuma"   // registers Uptime Kuma
+	_ "github.com/XAER/orbitale/internal/integrations/adguard"       // registers AdGuard Home
+	_ "github.com/XAER/orbitale/internal/integrations/arr"           // registers Sonarr, Radarr, Lidarr
+	_ "github.com/XAER/orbitale/internal/integrations/docker"        // registers Docker
+	_ "github.com/XAER/orbitale/internal/integrations/homeassistant" // registers Home Assistant
+	_ "github.com/XAER/orbitale/internal/integrations/jellyfin"      // registers Jellyfin (and Emby)
+	_ "github.com/XAER/orbitale/internal/integrations/jsonapi"       // registers the generic JSON API
+	_ "github.com/XAER/orbitale/internal/integrations/pihole"        // registers Pi-hole v6
+	_ "github.com/XAER/orbitale/internal/integrations/plex"          // registers Plex
+	_ "github.com/XAER/orbitale/internal/integrations/portainer"     // registers Portainer
+	_ "github.com/XAER/orbitale/internal/integrations/proxmox"       // registers Proxmox VE
+	_ "github.com/XAER/orbitale/internal/integrations/qbittorrent"   // registers qBittorrent
+	_ "github.com/XAER/orbitale/internal/integrations/synology"      // registers Synology DSM
+	_ "github.com/XAER/orbitale/internal/integrations/transmission"  // registers Transmission
+	_ "github.com/XAER/orbitale/internal/integrations/truenas"       // registers TrueNAS
+	_ "github.com/XAER/orbitale/internal/integrations/unraid"        // registers Unraid
+	_ "github.com/XAER/orbitale/internal/integrations/uptimekuma"    // registers Uptime Kuma
 	"github.com/XAER/orbitale/internal/secrets"
 	"github.com/XAER/orbitale/internal/server"
 	"github.com/XAER/orbitale/internal/store"

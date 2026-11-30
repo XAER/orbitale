@@ -9,7 +9,7 @@ import { useDuration, useT, type MessageKey } from "../i18n";
 
 // ---------- API types ----------
 
-type FieldType = "string" | "url" | "secret" | "bool" | "hidden";
+type FieldType = "string" | "url" | "secret" | "bool" | "hidden" | "text";
 
 interface FieldDef {
   key: string;
@@ -50,6 +50,7 @@ interface Integration {
     streams?: number;
     queue?: number;
     torrents?: number;
+    values?: number;
     warnings?: string[];
   };
 }
@@ -173,7 +174,7 @@ function IntegrationCard({ item, typeName, onEdit, onChanged }: { item: Integrat
 /** "Last read: 2 hosts, 14 VMs and containers", from whatever the type reports. */
 function lastRead(t: ReturnType<typeof useT>, st: Integration["status"]): string {
   const parts: string[] = [];
-  for (const k of ["hosts", "guests", "monitors", "containers", "volumes", "disks", "streams", "queue", "torrents"] as const) {
+  for (const k of ["hosts", "guests", "monitors", "containers", "volumes", "disks", "streams", "queue", "torrents", "values"] as const) {
     const n = st[k] ?? 0;
     if (n > 0) parts.push(t(`integrations.counts.${k}` as MessageKey, { count: n }));
   }
@@ -248,20 +249,36 @@ function Field({ type, f, value, onChange, saved, error }: { type: string; f: Fi
         {label}
         {f.required && <span aria-hidden="true"> *</span>}
       </label>
-      <input
-        id={id}
-        className="input"
-        type={f.type === "secret" ? "password" : "text"}
-        inputMode={f.type === "url" ? "url" : undefined}
-        value={String(value)}
-        placeholder={saved ? "••••••••" : f.placeholder}
-        onChange={(e) => onChange(e.target.value)}
-        autoComplete="off"
-        spellCheck={false}
-        required={f.required && !saved}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={describedBy}
-      />
+      {f.type === "text" ? (
+        <textarea
+          id={id}
+          className="input"
+          rows={5}
+          value={String(value)}
+          placeholder={f.placeholder}
+          onChange={(e) => onChange(e.target.value)}
+          spellCheck={false}
+          required={f.required}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={describedBy}
+          style={{ fontFamily: "var(--font-num)", fontSize: 13, resize: "vertical" }}
+        />
+      ) : (
+        <input
+          id={id}
+          className="input"
+          type={f.type === "secret" ? "password" : "text"}
+          inputMode={f.type === "url" ? "url" : undefined}
+          value={String(value)}
+          placeholder={saved ? "••••••••" : f.placeholder}
+          onChange={(e) => onChange(e.target.value)}
+          autoComplete="off"
+          spellCheck={false}
+          required={f.required && !saved}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={describedBy}
+        />
+      )}
       {help && <small id={`${id}-help`}>{help}</small>}
       {error && (
         <small id={`${id}-err`} className="field-error">

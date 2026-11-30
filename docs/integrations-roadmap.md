@@ -9,7 +9,8 @@ homelabs run it. Every integration only reads, uses the shared API helper
 Proxmox VE, Portainer, Uptime Kuma, AdGuard Home, Synology DSM, Pi-hole v6,
 Docker (socket, socket proxy or TCP), TrueNAS (25.04+, WebSocket API), Unraid
 (7.2+, GraphQL API), and the Media page: Jellyfin (and Emby), Plex, Sonarr,
-Radarr, Lidarr, qBittorrent, Transmission.
+Radarr, Lidarr, qBittorrent, Transmission; Home Assistant and generic JSON
+APIs, shown through the Values widget.
 
 ## Before the first public release
 
@@ -17,9 +18,7 @@ These cover most homelab screenshots on Reddit and in self-hosted forums.
 
 | Integration | What it adds | Where it shows | Auth |
 | --- | --- | --- | --- |
-| Home Assistant | Chosen entities as widgets (temperatures, switches state, energy) | Widget zone | Long-lived token |
 | Traefik / Caddy / Nginx Proxy Manager | Routers and certificates expiry | Services page | API / admin endpoint |
-| Generic HTTP JSON | Any value from any JSON API, with a path | Widget zone | Optional header |
 
 ## Soon after
 
@@ -38,8 +37,9 @@ These cover most homelab screenshots on Reddit and in self-hosted forums.
 ## Framework work that helps every integration
 
 - Integration icons in the catalog (dashboardicons.com, already used by links).
-- "Widget from integration": an integration can offer widgets (e.g. Home
-  Assistant entity, Jellyfin now playing) next to the built-in ones.
+- "Widget from integration": the Values widget already shows readings that
+  integrations report (Home Assistant, JSON). Next: media widgets (now
+  playing, download speed) and history charts for numeric values.
 - Alert rules shared by all integrations (banner plus optional notification
   through ntfy, Gotify or a webhook).
 - A contributor guide with a template package and fake-server test.
@@ -58,3 +58,9 @@ These cover most homelab screenshots on Reddit and in self-hosted forums.
 - Plex libraries are counted by section and cached for 10 minutes; Jellyfin
   reports totals by type only, without library names.
 - Prowlarr, Readarr and Bazarr are not supported by the *arr integration.
+- Home Assistant: reads `/api/states` over REST on every poll (one request);
+  no WebSocket subscription yet, so changes show at the next poll (15 s by
+  default). Entities are listed by id or pattern in the integration, not
+  picked from a list.
+- JSON API: GET only, one header; no JSONPath filters, only dotted paths with
+  array indexes and `#` for counts.

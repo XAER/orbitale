@@ -37,6 +37,7 @@ type Status struct {
 	Streams    int      `json:"streams,omitempty"`
 	Queue      int      `json:"queue,omitempty"`
 	Torrents   int      `json:"torrents,omitempty"`
+	Values     int      `json:"values,omitempty"`
 	Warnings   []string `json:"warnings,omitempty"`
 }
 
@@ -193,6 +194,7 @@ func (m *Manager) run(ctx context.Context, id, typ string, inst Instance, interv
 			st.Volumes += len(s.Volumes)
 			st.Disks += len(s.Disks)
 		}
+		st.Values = len(res.Values)
 		if m := res.Media; m != nil {
 			st.Streams, st.Queue = len(m.Streams), len(m.Queue)
 			if m.Transfer != nil {

@@ -69,6 +69,7 @@ type liveState struct {
 	dns        *perInstance[integrations.DNSStats]
 	storage    *perInstance[integrations.Storage]
 	media      *perInstance[integrations.Media]
+	values     *perInstance[integrations.ValueSet]
 
 	mu    sync.RWMutex
 	names map[string]string // instance id -> display name
@@ -102,6 +103,9 @@ func newLiveState() *liveState {
 			}
 			return strings.ToLower(a.Name) < strings.ToLower(b.Name)
 		}),
+		values: newPerInstance(func(a, b integrations.ValueSet) bool {
+			return strings.ToLower(a.Name) < strings.ToLower(b.Name)
+		}),
 		names: map[string]string{},
 	}
 }
@@ -128,6 +132,7 @@ func (s *Server) snapshot() map[string]any {
 		"dns":        s.state.dns.all(),
 		"storage":    s.state.storage.all(),
 		"media":      s.state.media.all(),
+		"values":     s.state.values.all(),
 		"serverTime": s.now().Unix(),
 	}
 }
@@ -226,6 +231,11 @@ func (s *Server) ApplyResult(instance, typ string, res integrations.Result, at t
 		s.state.media.set(instance, []integrations.Media{m})
 		s.publishList("media", s.state.media.all())
 	}
+	if res.Values != nil {
+		v := integrations.ValueSet{Instance: instance, Name: s.state.name(instance), Source: typ, Values: res.Values, Updated: ts}
+		s.state.values.set(instance, []integrations.ValueSet{v})
+		s.publishList("values", s.state.values.all())
+	}
 }
 
 // Forget implements integrations.Sink.
@@ -248,6 +258,9 @@ func (s *Server) Forget(instance string) {
 	if s.state.media.drop(instance) {
 		s.publishList("media", s.state.media.all())
 	}
+	if s.state.values.drop(instance) {
+		s.publishList("values", s.state.values.all())
+	}
 }
 
 func (s *Server) handleGuests(w http.ResponseWriter, _ *http.Request) {
@@ -268,6 +281,10 @@ func (s *Server) handleStorage(w http.ResponseWriter, _ *http.Request) {
 
 func (s *Server) handleMedia(w http.ResponseWriter, _ *http.Request) {
 	writeJSON(w, map[string]any{"media": s.state.media.all()})
+}
+
+func (s *Server) handleValues(w http.ResponseWriter, _ *http.Request) {
+	writeJSON(w, map[string]any{"values": s.state.values.all()})
 }
 
 func (s *Server) handleDNS(w http.ResponseWriter, _ *http.Request) {

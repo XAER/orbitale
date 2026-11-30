@@ -199,6 +199,30 @@ export interface Media {
   updated: number;
 }
 
+/** One reading a widget can show: a Home Assistant entity or a JSON field. */
+export interface Value {
+  key: string;
+  label: string;
+  value: string;
+  number?: number;
+  unit?: string;
+  /** Home Assistant domain (sensor, light...) or "json". */
+  kind?: string;
+  deviceClass?: string;
+  /** "on", "off" or "unavailable" for readings with that meaning. */
+  state?: "on" | "off" | "unavailable";
+  changed?: number;
+}
+
+/** The values one integration instance reports. */
+export interface ValueSet {
+  instance: string;
+  name: string;
+  source: string;
+  values: Value[];
+  updated: number;
+}
+
 /** Everything the server streams; null until the first snapshot. */
 export interface LiveData {
   hosts: HostSnapshot[] | null;
@@ -208,6 +232,7 @@ export interface LiveData {
   dns: DNSStats[] | null;
   storage: Storage[] | null;
   media: Media[] | null;
+  values: ValueSet[] | null;
   status: StreamStatus;
   serverOffset: number;
 }
@@ -292,6 +317,7 @@ export function useLiveHosts(): LiveData {
   const [dns, setDNS] = useState<DNSStats[] | null>(null);
   const [storage, setStorage] = useState<Storage[] | null>(null);
   const [media, setMedia] = useState<Media[] | null>(null);
+  const [values, setValues] = useState<ValueSet[] | null>(null);
   const [status, setStatus] = useState<StreamStatus>("connecting");
   const [serverOffset, setServerOffset] = useState(0);
   const map = useRef(new Map<string, HostSnapshot>());
@@ -309,6 +335,7 @@ export function useLiveHosts(): LiveData {
         dns?: DNSStats[];
         storage?: Storage[];
         media?: Media[];
+        values?: ValueSet[];
         serverTime: number;
       };
       map.current = new Map(data.hosts.map((h) => [h.name, h]));
@@ -318,6 +345,7 @@ export function useLiveHosts(): LiveData {
       setDNS(data.dns ?? []);
       setStorage(data.storage ?? []);
       setMedia(data.media ?? []);
+      setValues(data.values ?? []);
       setServerOffset(data.serverTime - Date.now() / 1000);
       setStatus("live");
       publish();
@@ -349,6 +377,9 @@ export function useLiveHosts(): LiveData {
     es.addEventListener("media", (e) => {
       setMedia((JSON.parse((e as MessageEvent<string>).data) as { media: Media[] }).media);
     });
+    es.addEventListener("values", (e) => {
+      setValues((JSON.parse((e as MessageEvent<string>).data) as { values: ValueSet[] }).values);
+    });
     es.addEventListener("integration", () => {
       window.dispatchEvent(new Event("orbitale:integration"));
     });
@@ -379,7 +410,7 @@ export function useLiveHosts(): LiveData {
     return () => window.clearInterval(id);
   }, [serverOffset]);
 
-  return { hosts, guests, monitors, containers, dns, storage, media, status, serverOffset };
+  return { hosts, guests, monitors, containers, dns, storage, media, values, status, serverOffset };
 }
 
 /** Polls a metric for a range, refreshing at a rate that fits the range. */
