@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import uPlot from "uplot";
 import "uplot/dist/uPlot.min.css";
 import type { Point } from "../api";
@@ -34,12 +34,26 @@ function align(series: ChartSeries[]): uPlot.AlignedData {
   return [ts, ...cols] as uPlot.AlignedData;
 }
 
+/** Default chart height follows the viewport: 220px on laptops, up to 420px on 27" and taller screens. */
+function useAutoHeight(fixed?: number): number {
+  const pick = () => Math.round(Math.min(420, Math.max(220, window.innerHeight * 0.28)));
+  const [h, setH] = useState(pick);
+  useEffect(() => {
+    if (fixed) return;
+    const on = () => setH(pick());
+    window.addEventListener("resize", on);
+    return () => window.removeEventListener("resize", on);
+  }, [fixed]);
+  return fixed ?? h;
+}
+
 /**
  * Line chart for time series, rendered on canvas by uPlot so tens of
  * thousands of points stay cheap on a wall tablet. Hovering shows a
  * crosshair and the values of every series in the legend.
  */
-export function TimeChart({ series, format, yRange, height = 260, label }: Props) {
+export function TimeChart({ series, format, yRange, height: fixedHeight, label }: Props) {
+  const height = useAutoHeight(fixedHeight);
   const host = useRef<HTMLDivElement>(null);
   const plot = useRef<uPlot | null>(null);
   const { locale, t } = useI18n();

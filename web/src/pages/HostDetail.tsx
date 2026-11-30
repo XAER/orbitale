@@ -14,7 +14,7 @@ function HostChart({ host, metric, range, title, color, format, yRange, combine 
   const series: ChartSeries[] = useMemo(() => combineByHost(res.data, combine).map((s) => ({ name: s.host, color, points: s.points })), [res.data, color, combine]);
   return (
     <ChartCard title={title} sub={`${range} · ${res.data ? RES_LABEL[res.data.resolution] : ""}`} error={res.error} empty={!!res.data && series.length === 0}>
-      <TimeChart series={series} format={format} yRange={yRange} height={200} label={title} />
+      <TimeChart series={series} format={format} yRange={yRange} label={title} />
     </ChartCard>
   );
 }
@@ -33,7 +33,7 @@ function NetChart({ host, range, palette }: { host: string; range: RangeKey; pal
   const title = t("host.netHistory");
   return (
     <ChartCard title={title} sub={range} error={rx.error ?? tx.error} empty={!!rx.data && series.length === 0}>
-      <TimeChart series={series} format={bitrateText} height={200} label={title} />
+      <TimeChart series={series} format={bitrateText} label={title} />
     </ChartCard>
   );
 }

@@ -271,9 +271,10 @@ a {
   color: var(--text-muted);
 }
 
+/* No max width: on 27" and ultrawide screens the grids add columns instead
+ * of leaving an empty band on the right. */
 .main {
   min-width: 0;
-  max-width: 1440px;
   width: 100%;
   padding: 28px 32px 48px;
   display: flex;
