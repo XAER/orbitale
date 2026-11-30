@@ -506,7 +506,7 @@ const en = {
           token: { label: "Long-lived access token", help: "Stored encrypted." },
           entities: {
             label: "Entities",
-            help: "One entity id per line, as in Settings → Entities. * matches anything, e.g. sensor.*_temperature. At most 60 entities are read.",
+            help: "One entity id per line, as in Settings → Entities. * matches anything, e.g. sensor.*_temperature. To read attributes too, add them after a colon: event.pet_feeder: Feed number. At most 60 entities are read.",
           },
           insecure_tls: { label: "Skip certificate checks", help: "Not recommended: test first and trust the certificate instead." },
           tls_fingerprint: { label: "Trusted certificate", help: "" },
@@ -693,6 +693,8 @@ const en = {
       noMatch: "Nothing matches.",
       noSources: "No integration reports values yet: add Home Assistant or a JSON API first.",
       addSource: "Go to Integrations",
+      formatFor: "Format of {name}",
+      formats: { relative: "Relative", datetime: "Date and time", text: "Raw" },
       labelFor: "Label for {name}",
       remove: "Remove {name}",
       missing: "Not reported any more",

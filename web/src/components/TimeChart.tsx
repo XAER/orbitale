@@ -22,13 +22,37 @@ interface Props {
 
 const cssVar = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 
-/** Aligns series on a shared, sorted time axis as uPlot expects. */
-function align(series: ChartSeries[]): uPlot.AlignedData {
+/** Typical spacing of a series' points, in seconds. */
+function medianStep(points: Point[]): number {
+  if (points.length < 2) return 0;
+  const d = points
+    .slice(1)
+    .map((p, i) => p.t - points[i]!.t)
+    .sort((a, b) => a - b);
+  return d[Math.floor(d.length / 2)]!;
+}
+
+/**
+ * Aligns series on a shared, sorted time axis as uPlot expects. Hosts poll
+ * at their own times, so on the shared axis a series has holes at the other
+ * series' timestamps; those are filled by interpolating between its own
+ * neighbours, or every line would break into isolated dots. Holes longer
+ * than a few polls stay empty and show as real gaps.
+ */
+export function align(series: ChartSeries[]): uPlot.AlignedData {
   const ts = [...new Set(series.flatMap((s) => s.points.map((p) => p.t)))].sort((a, b) => a - b);
   const index = new Map(ts.map((t, i) => [t, i]));
   const cols = series.map((s) => {
     const col: (number | null)[] = new Array<number | null>(ts.length).fill(null);
-    for (const p of s.points) col[index.get(p.t)!] = p.v;
+    const pts = [...s.points].sort((a, b) => a.t - b.t);
+    for (const p of pts) col[index.get(p.t)!] = p.v;
+    const maxGap = Math.max(3 * medianStep(pts), 30);
+    for (let k = 1; k < pts.length; k++) {
+      const a = pts[k - 1]!,
+        b = pts[k]!;
+      if (b.t - a.t > maxGap) continue;
+      for (let i = index.get(a.t)! + 1; i < index.get(b.t)!; i++) col[i] = a.v + ((b.v - a.v) * (ts[i]! - a.t)) / (b.t - a.t);
+    }
     return col;
   });
   return [ts, ...cols] as uPlot.AlignedData;
@@ -77,7 +101,8 @@ export function TimeChart({ series, format, yRange, height: fixedHeight, label }
       scales: {
         // A single sample (e.g. right after adding a host) would otherwise stretch the axis over years.
         x: { time: true, range: (_u, min, max) => (max - min < 60 ? [min - 300, max + 60] : [min, max]) },
-        y: yRange ? { range: yRange } : { range: (_u, _min, max) => [0, max > 0 ? max * 1.1 : 1] } },
+        y: yRange ? { range: yRange } : { range: (_u, _min, max) => [0, max > 0 ? max * 1.1 : 1] },
+      },
       axes: [
         {
           stroke: axis,

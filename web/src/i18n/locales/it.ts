@@ -502,7 +502,7 @@ const it: Messages = {
           token: { label: "Token di accesso a lunga vita", help: "Salvato cifrato." },
           entities: {
             label: "Entità",
-            help: "Un id di entità per riga, come in Impostazioni → Entità. * vale qualsiasi cosa, ad esempio sensor.*_temperature. Si leggono al massimo 60 entità.",
+            help: "Un id di entità per riga, come in Impostazioni → Entità. * vale qualsiasi cosa, ad esempio sensor.*_temperature. Per leggere anche gli attributi, aggiungili dopo i due punti: event.pet_feeder: Feed number. Si leggono al massimo 60 entità.",
           },
           insecure_tls: { label: "Salta il controllo del certificato", help: "Sconsigliato: meglio provare la connessione e fidarsi del certificato." },
           tls_fingerprint: { label: "Certificato attendibile", help: "" },
@@ -689,6 +689,8 @@ const it: Messages = {
       noMatch: "Nessun risultato.",
       noSources: "Nessuna integrazione fornisce ancora valori: aggiungi prima Home Assistant o un'API JSON.",
       addSource: "Vai a Integrazioni",
+      formatFor: "Formato di {name}",
+      formats: { relative: "Relativo", datetime: "Data e ora", text: "Testo" },
       labelFor: "Etichetta per {name}",
       remove: "Rimuovi {name}",
       missing: "Non più disponibile",

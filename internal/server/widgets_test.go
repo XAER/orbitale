@@ -37,6 +37,7 @@ func TestWidgets(t *testing.T) {
 		{map[string]any{"type": "note", "config": map[string]any{"text": "x", "colour": "red"}}, "config"},
 		{map[string]any{"type": "values", "config": map[string]any{"items": []any{}}}, "items"},
 		{map[string]any{"type": "values", "config": map[string]any{"items": []any{map[string]any{"instance": "ha", "key": ""}}}}, "items"},
+		{map[string]any{"type": "values", "config": map[string]any{"items": []any{map[string]any{"instance": "ha", "key": "k", "format": "hex"}}}}, "items"},
 	}
 	for _, b := range bad {
 		if code, body := c.do("PUT", "/api/v1/widgets", map[string]any{"widgets": []any{b.w}}, ""); code != 400 || body["field"] != b.field {
@@ -51,7 +52,7 @@ func TestWidgets(t *testing.T) {
 		map[string]any{"type": "note", "size": "l", "config": map[string]any{"title": "Turni", "text": "Backup NAS domenica"}},
 		map[string]any{"type": "metric", "config": map[string]any{"metric": "cpu", "host": "nas"}},
 		map[string]any{"type": "embed", "config": map[string]any{"url": "https://grafana.lan/d/1"}},
-		map[string]any{"type": "values", "config": map[string]any{"title": " Casa ", "items": []any{map[string]any{"instance": "ha", "key": "sensor.temp", "label": " Soggiorno "}}}},
+		map[string]any{"type": "values", "config": map[string]any{"title": " Casa ", "items": []any{map[string]any{"instance": "ha", "key": "sensor.temp", "label": " Soggiorno ", "format": "relative"}}}},
 	}
 	code, body := c.do("PUT", "/api/v1/widgets", map[string]any{"widgets": good}, "")
 	if code != 200 {

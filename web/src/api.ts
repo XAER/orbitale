@@ -444,26 +444,56 @@ export function useSeries(metric: string, range: RangeKey, host?: string, labels
   return { data, error };
 }
 
-/** Sums every series of a response into one, aligned on timestamps. */
-export function sumByTime(res: SeriesResponse | null): Point[] {
-  if (!res) return [];
-  const acc = new Map<number, number>();
-  for (const s of res.series) for (const p of s.points ?? []) acc.set(p.t, (acc.get(p.t) ?? 0) + p.v);
-  return [...acc.entries()].sort((a, b) => a[0] - b[0]).map(([t, v]) => ({ t, v, min: v, max: v }));
+function median(xs: number[]): number {
+  if (xs.length === 0) return 0;
+  const v = [...xs].sort((a, b) => a - b);
+  return v[Math.floor(v.length / 2)]!;
 }
 
-/** Averages every series of a response into one, aligned on timestamps. */
-export function avgByTime(res: SeriesResponse | null): Point[] {
+/**
+ * Folds every series of a response into one. Hosts poll at their own times,
+ * so points are first put on a shared grid as wide as the slowest series'
+ * step, each series keeping its last value for a few steps; grouping by exact
+ * timestamps instead would mix one host per point and draw a sawtooth.
+ */
+export function combineSeries(res: SeriesResponse | null, how: "avg" | "sum" | "max"): Point[] {
   if (!res) return [];
-  const acc = new Map<number, { s: number; n: number }>();
-  for (const s of res.series)
-    for (const p of s.points ?? []) {
-      const a = acc.get(p.t) ?? { s: 0, n: 0 };
-      a.s += p.v;
-      a.n += 1;
-      acc.set(p.t, a);
+  const series = res.series.map((s) => [...(s.points ?? [])].sort((a, b) => a.t - b.t)).filter((p) => p.length > 0);
+  if (series.length === 0) return [];
+  const step = Math.max(10, ...series.map((pts) => median(pts.slice(1).map((p, i) => p.t - pts[i]!.t))));
+  const from = Math.min(...series.map((pts) => pts[0]!.t));
+  const to = Math.max(...series.map((pts) => pts[pts.length - 1]!.t));
+  const bucket = (t: number) => Math.floor((t - from) / step);
+  const n = bucket(to) + 1;
+  const cols = series.map((pts) => {
+    const col: (number | null)[] = new Array<number | null>(n).fill(null);
+    for (const p of pts) col[bucket(p.t)] = p.v;
+    // Carry the last value over short holes, so a host that polls a little
+    // later than the bucket edge still counts.
+    for (let i = 1, last = -1; i < n; i++) {
+      if (col[i - 1] != null) last = i - 1;
+      if (col[i] == null && last >= 0 && i - last <= 3) col[i] = col[last]!;
     }
-  return [...acc.entries()].sort((a, b) => a[0] - b[0]).map(([t, a]) => ({ t, v: a.s / a.n, min: a.s / a.n, max: a.s / a.n }));
+    return col;
+  });
+  const out: Point[] = [];
+  for (let i = 0; i < n; i++) {
+    const vs = cols.map((c) => c[i]).filter((v): v is number => v != null);
+    if (vs.length === 0) continue;
+    const v = how === "sum" ? vs.reduce((a, x) => a + x, 0) : how === "max" ? Math.max(...vs) : vs.reduce((a, x) => a + x, 0) / vs.length;
+    out.push({ t: from + i * step, v, min: v, max: v });
+  }
+  return out;
+}
+
+/** Sums every series of a response into one. */
+export function sumByTime(res: SeriesResponse | null): Point[] {
+  return combineSeries(res, "sum");
+}
+
+/** Averages every series of a response into one. */
+export function avgByTime(res: SeriesResponse | null): Point[] {
+  return combineSeries(res, "avg");
 }
 
 /**

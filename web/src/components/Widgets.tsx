@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent, type FormEvent, type ReactNode } from "react";
-import { api, ApiError, useSeries, type HostSnapshot, type Point, type SeriesResponse, type Value, type ValueSet } from "../api";
+import { api, ApiError, combineSeries, useSeries, type HostSnapshot, type Point, type SeriesResponse, type Value, type ValueSet } from "../api";
 import { useAuth } from "../auth";
 import { bitrateText, decimal, percent } from "../format";
 import { useI18n, useT, type MessageKey } from "../i18n";
@@ -44,10 +44,12 @@ interface EmbedConfig {
   height?: number;
 }
 
+type ValueFormat = "" | "relative" | "datetime" | "text";
 interface ValueItem {
   instance: string;
   key: string;
   label?: string;
+  format?: ValueFormat;
 }
 interface ValuesConfig {
   title?: string;
@@ -422,16 +424,7 @@ const METRIC_SERIES: Record<MetricName, { metric: string; combine: "avg" | "sum"
 
 /** Folds every series (hosts, interfaces, mounts, sensors) into one line. */
 function fold(res: SeriesResponse | null, how: "avg" | "sum" | "max"): Point[] {
-  if (!res) return [];
-  const byT = new Map<number, number[]>();
-  for (const s of res.series) for (const p of s.points ?? []) byT.set(p.t, [...(byT.get(p.t) ?? []), p.v]);
-  const reduce = (vs: number[]) => (how === "sum" ? vs.reduce((a, v) => a + v, 0) : how === "max" ? Math.max(...vs) : vs.reduce((a, v) => a + v, 0) / vs.length);
-  return [...byT.entries()]
-    .sort(([a], [b]) => a - b)
-    .map(([t, vs]) => {
-      const v = reduce(vs);
-      return { t, v, min: v, max: v };
-    });
+  return combineSeries(res, how);
 }
 
 function metricNow(m: MetricName, hosts: HostSnapshot[]): number | null {
@@ -511,15 +504,60 @@ function valueDigits(v: Value): number {
   return Math.min(frac.replace(/[^0-9]/g, "").length, 2);
 }
 
+const ISO_TIME = /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:?\d{2})?$/;
+
+/** Milliseconds since the epoch when the reading is a date and time. */
+function valueTime(v: Value): number | null {
+  if (!ISO_TIME.test(v.value.trim())) return null;
+  const ms = Date.parse(v.value.trim());
+  return Number.isNaN(ms) ? null : ms;
+}
+
+const UNITS: [Intl.RelativeTimeFormatUnit, number][] = [
+  ["year", 365 * 86400],
+  ["month", 30 * 86400],
+  ["week", 7 * 86400],
+  ["day", 86400],
+  ["hour", 3600],
+  ["minute", 60],
+];
+
+function relative(ms: number, now: number, locale: string): string {
+  const diff = (ms - now) / 1000;
+  const rtf = new Intl.RelativeTimeFormat(locale, { numeric: "auto" });
+  for (const [unit, secs] of UNITS) if (Math.abs(diff) >= secs) return rtf.format(Math.round(diff / secs), unit);
+  return rtf.format(0, "minute");
+}
+
+function dateTime(ms: number, now: number, locale: string): string {
+  const d = new Date(ms);
+  const sameDay = new Date(now).toDateString() === d.toDateString();
+  return sameDay ? d.toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" }) : d.toLocaleString(locale, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+}
+
+interface Shown {
+  text: string;
+  state?: "on" | "off" | "unavailable";
+  /** Full date and time, as a tooltip, when the text is relative. */
+  title?: string;
+}
+
 /** The reading as text and, for on/off readings, the pill state. */
-function valueText(v: Value, t: (k: MessageKey) => string): { text: string; state?: "on" | "off" | "unavailable" } {
+function valueText(v: Value, t: (k: MessageKey) => string, opts: { format?: ValueFormat; now: number; locale: string }): Shown {
   if (v.state === "unavailable") return { text: t("widgets.values.unavailable"), state: "unavailable" };
+  const raw = v.value === "" ? "–" : v.value + (v.unit ? ` ${v.unit}` : "");
+  if (opts.format === "text") return { text: raw };
+  const ms = valueTime(v);
+  if (ms != null) {
+    const full = new Date(ms).toLocaleString(opts.locale, { dateStyle: "medium", timeStyle: "short" });
+    return opts.format === "datetime" ? { text: dateTime(ms, opts.now, opts.locale), title: full } : { text: relative(ms, opts.now, opts.locale), title: full };
+  }
   if (v.number != null) return { text: `${decimal(v.number, valueDigits(v))}${v.unit ? (v.unit === "%" || v.unit === "°" ? "" : " ") + v.unit : ""}` };
   if (v.state === "on" || v.state === "off") {
     const words = v.kind === "json" ? "yes" : v.kind === "lock" ? "lock" : v.kind === "cover" ? "open" : (v.deviceClass && STATE_WORDS[v.deviceClass]) || "on";
     return { text: t(`widgets.values.states.${words}.${v.state}` as MessageKey), state: v.state };
   }
-  return { text: v.value === "" ? "–" : v.value + (v.unit ? ` ${v.unit}` : "") };
+  return { text: raw };
 }
 
 function findValue(sets: ValueSet[] | null, item: ValueItem): Value | undefined {
@@ -528,14 +566,18 @@ function findValue(sets: ValueSet[] | null, item: ValueItem): Value | undefined 
 
 function ValuesWidget({ w, lab }: { w: Extract<Widget, { type: "values" }>; lab: Lab }) {
   const t = useT();
+  const { locale } = useI18n();
+  const now = useNow(30_000).getTime();
   const items = w.config.items ?? [];
   const rows = items.map((it) => {
     const v = findValue(lab.values, it);
-    const shown = v ? valueText(v, t) : { text: lab.values === null ? "…" : "–", state: undefined };
+    const shown: Shown = v ? valueText(v, t, { format: it.format, now, locale }) : { text: lab.values === null ? "…" : "–" };
     return { it, v, label: it.label || v?.label || it.key, ...shown };
   });
-  if (rows.length === 1 && w.size !== "l") {
-    const r = rows[0]!;
+  // One reading, or a small tile with up to three: the first one large,
+  // the others as a caption ("3 hours ago" then "Feed number 4").
+  if ((rows.length === 1 && w.size !== "l") || (w.size === "s" && rows.length <= 3)) {
+    const [r, ...rest] = rows as [(typeof rows)[number], ...typeof rows];
     return (
       <div className="metric-widget values-single">
         <span className="metric-name">{w.config.title || r.label}</span>
@@ -545,9 +587,19 @@ function ValuesWidget({ w, lab }: { w: Extract<Widget, { type: "values" }>; lab:
             {r.text}
           </span>
         ) : (
-          <span className="kpi-value num">{r.text}</span>
+          <span className="kpi-value num values-big" data-long={r.text.length > 14 || undefined} title={r.title}>
+            {r.text}
+          </span>
         )}
-        {w.config.title && <span className="muted">{r.label}</span>}
+        {w.config.title && rows.length === 1 && <span className="muted">{r.label}</span>}
+        {rest.map((x) => (
+          <span key={`${x.it.instance}/${x.it.key}`} className="values-caption">
+            <span className="muted">{x.label}</span>{" "}
+            <span className={x.state === "on" ? "values-on" : undefined} title={x.title}>
+              {x.text}
+            </span>
+          </span>
+        ))}
       </div>
     );
   }
@@ -565,7 +617,9 @@ function ValuesWidget({ w, lab }: { w: Extract<Widget, { type: "values" }>; lab:
                   {r.text}
                 </span>
               ) : (
-                <span className={r.v ? "num" : "muted"}>{r.text}</span>
+                <span className={r.v ? "num" : "muted"} title={r.title}>
+                  {r.text}
+                </span>
               )}
             </dd>
           </div>
@@ -730,6 +784,7 @@ function Check({ label, checked, onChange }: { label: string; checked: boolean; 
 
 function ValuesPicker({ items, onChange, sets, invalid }: { items: ValueItem[]; onChange: (items: ValueItem[]) => void; sets: ValueSet[]; invalid: boolean }) {
   const t = useT();
+  const { locale } = useI18n();
   const [source, setSource] = useState(() => items[0]?.instance ?? sets[0]?.instance ?? "");
   const [query, setQuery] = useState("");
   const set = sets.find((s) => s.instance === source);
@@ -776,9 +831,24 @@ function ValuesPicker({ items, onChange, sets, invalid }: { items: ValueItem[]; 
                     onChange={(e) => onChange(items.map((x, j) => (j === i ? { ...x, label: e.target.value } : x)))}
                     aria-label={t("widgets.values.labelFor", { name })}
                   />
-                  <span className="muted values-src" title={it.key}>
-                    {sets.find((s) => s.instance === it.instance)?.name ?? t("widgets.values.missing")}
-                  </span>
+                  {((v && valueTime(v) != null) || it.format) && (
+                    <select
+                      className="input values-format"
+                      value={it.format ?? ""}
+                      onChange={(e) => onChange(items.map((x, j) => (j === i ? { ...x, format: e.target.value as ValueFormat } : x)))}
+                      aria-label={t("widgets.values.formatFor", { name })}
+                      title={t("widgets.values.formatFor", { name })}
+                    >
+                      <option value="">{t("widgets.values.formats.relative")}</option>
+                      <option value="datetime">{t("widgets.values.formats.datetime")}</option>
+                      <option value="text">{t("widgets.values.formats.text")}</option>
+                    </select>
+                  )}
+                  {sets.length > 1 && (
+                    <span className="muted values-src" title={it.key}>
+                      {sets.find((s) => s.instance === it.instance)?.name ?? t("widgets.values.missing")}
+                    </span>
+                  )}
                   <button type="button" className="icon-btn" disabled={i === 0} onClick={() => move(i, i - 1)} aria-label={t("widgets.moveBefore", { name })} title={t("widgets.moveBefore", { name })}>
                     <span style={{ display: "inline-flex", transform: "rotate(90deg)" }}>
                       <ArrowLeftIcon size={16} />
@@ -845,7 +915,7 @@ function ValuesPicker({ items, onChange, sets, invalid }: { items: ValueItem[]; 
                     <span>{v.label}</span>
                     <span className="muted">{v.key}</span>
                   </span>
-                  <span className="num muted values-now">{valueText(v, t).text}</span>
+                  <span className="num muted values-now">{valueText(v, t, { now: Date.now(), locale }).text}</span>
                 </label>
               </li>
             );

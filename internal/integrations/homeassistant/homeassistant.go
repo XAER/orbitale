@@ -4,6 +4,7 @@ package homeassistant
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
@@ -22,6 +23,9 @@ const Type = "homeassistant"
 // MaxEntities caps what one instance reports, so a broad pattern such as
 // sensor.* cannot flood the dashboard.
 const MaxEntities = 60
+
+// MaxAttributes caps the attribute values read on top of the entities.
+const MaxAttributes = 120
 
 func init() {
 	integrations.Register(Definition())
@@ -46,7 +50,14 @@ func Definition() integrations.Definition {
 // Client polls one Home Assistant instance.
 type Client struct {
 	api      *integrations.API
-	patterns []string
+	patterns []Pattern
+}
+
+// Pattern is one line of the entity list: an id or glob, and optionally
+// the attributes to read as values of their own ("*" for all of them).
+type Pattern struct {
+	Glob  string
+	Attrs []string
 }
 
 // New validates settings and builds a client.
@@ -69,20 +80,47 @@ func New(_ string, s integrations.Settings) (integrations.Instance, error) {
 }
 
 // ParsePatterns reads one entity id or pattern per line (commas work too).
-// Patterns use * and ? as in shell globs, e.g. sensor.*_temperature.
-func ParsePatterns(raw string) ([]string, error) {
-	var out []string
-	seen := map[string]bool{}
-	for _, line := range strings.FieldsFunc(raw, func(r rune) bool { return r == '\n' || r == ',' || r == '\r' }) {
-		p := strings.ToLower(strings.TrimSpace(line))
-		if p == "" || strings.HasPrefix(p, "#") || seen[p] {
+// Patterns use * and ? as in shell globs, e.g. sensor.*_temperature. After a
+// colon come attributes to read too, separated by commas:
+// event.pet_feeder: Feed number, event_type; "*" reads every attribute.
+func ParsePatterns(raw string) ([]Pattern, error) {
+	var out []Pattern
+	seen := map[string]int{}
+	for _, line := range strings.Split(strings.ReplaceAll(raw, "\r", ""), "\n") {
+		line = strings.TrimSpace(line)
+		if line == "" || strings.HasPrefix(line, "#") {
 			continue
 		}
-		if _, err := path.Match(p, ""); err != nil || strings.ContainsAny(p, " /") || !strings.Contains(p, ".") && p != "*" {
-			return nil, &integrations.FieldError{Field: "entities", Reason: fmt.Sprintf("%q is not an entity id like sensor.kitchen_temperature", line)}
+		var globs []string
+		var attrs []string
+		if g, a, ok := strings.Cut(line, ":"); ok {
+			globs = []string{g}
+			for _, x := range strings.Split(a, ",") {
+				if x = normAttr(x); x != "" {
+					attrs = append(attrs, x)
+				}
+			}
+			if len(attrs) == 0 {
+				return nil, &integrations.FieldError{Field: "entities", Reason: fmt.Sprintf("%q: name the attributes after the colon, e.g. event.pet_feeder: feed_number", line)}
+			}
+		} else {
+			globs = strings.Split(line, ",")
 		}
-		seen[p] = true
-		out = append(out, p)
+		for _, g := range globs {
+			p := strings.ToLower(strings.TrimSpace(g))
+			if p == "" {
+				continue
+			}
+			if _, err := path.Match(p, ""); err != nil || strings.ContainsAny(p, " /") || !strings.Contains(p, ".") && p != "*" {
+				return nil, &integrations.FieldError{Field: "entities", Reason: fmt.Sprintf("%q is not an entity id like sensor.kitchen_temperature", strings.TrimSpace(g))}
+			}
+			if i, ok := seen[p]; ok {
+				out[i].Attrs = append(out[i].Attrs, attrs...)
+				continue
+			}
+			seen[p] = len(out)
+			out = append(out, Pattern{Glob: p, Attrs: attrs})
+		}
 	}
 	if len(out) == 0 {
 		return nil, &integrations.FieldError{Field: "entities", Reason: "list at least one entity"}
@@ -91,6 +129,12 @@ func ParsePatterns(raw string) ([]string, error) {
 		return nil, &integrations.FieldError{Field: "entities", Reason: "at most 100 lines"}
 	}
 	return out, nil
+}
+
+// normAttr compares attribute names the way people write them: "Feed
+// number" in the UI is feed_number in the API.
+func normAttr(s string) string {
+	return strings.ReplaceAll(strings.ToLower(strings.TrimSpace(s)), " ", "_")
 }
 
 func (c *Client) get(ctx context.Context, p string, out any) error {
@@ -160,31 +204,102 @@ func (c *Client) Poll(ctx context.Context) (integrations.Result, error) {
 }
 
 // pick keeps the states matching the patterns, in the order of the list,
-// and names the exact ids that matched nothing.
+// with the attributes asked for, and names the exact ids that matched
+// nothing.
 func (c *Client) pick(states []state) ([]integrations.Value, []string) {
 	sort.Slice(states, func(i, j int) bool { return states[i].EntityID < states[j].EntityID })
 	out := []integrations.Value{}
 	taken := map[string]bool{}
+	entities, attrs := 0, 0
 	var missing []string
 	for _, p := range c.patterns {
 		found := false
 		for _, s := range states {
 			id := strings.ToLower(s.EntityID)
-			if ok, _ := path.Match(p, id); !ok {
+			if ok, _ := path.Match(p.Glob, id); !ok {
 				continue
 			}
 			found = true
-			if taken[id] || len(out) >= MaxEntities {
+			if !taken[id] && entities < MaxEntities {
+				taken[id] = true
+				entities++
+				out = append(out, toValue(s))
+			}
+			if !taken[id] {
 				continue
 			}
-			taken[id] = true
-			out = append(out, toValue(s))
+			for _, a := range attrValues(s, p.Attrs) {
+				if taken[a.Key] || attrs >= MaxAttributes {
+					continue
+				}
+				taken[a.Key] = true
+				attrs++
+				out = append(out, a)
+			}
 		}
-		if !found && !strings.ContainsAny(p, "*?[") {
-			missing = append(missing, p)
+		if !found && !strings.ContainsAny(p.Glob, "*?[") {
+			missing = append(missing, p.Glob)
 		}
 	}
 	return out, missing
+}
+
+// skipAttrs are attributes that only describe how to draw the entity.
+var skipAttrs = map[string]bool{"friendly_name": true, "icon": true, "entity_picture": true, "supported_features": true, "unit_of_measurement": true, "device_class": true,
+	"state_class": true, "attribution": true, "event_types": true, "options": true, "supported_color_modes": true, "color_mode": true, "editable": true, "restored": true}
+
+// attrValues turns the chosen attributes of a state into values keyed
+// entity_id:attribute, labelled "Entity · Attribute".
+func attrValues(s state, want []string) []integrations.Value {
+	if len(want) == 0 {
+		return nil
+	}
+	all := false
+	wanted := map[string]bool{}
+	for _, w := range want {
+		all = all || w == "*"
+		wanted[w] = true
+	}
+	keys := make([]string, 0, len(s.Attributes))
+	for k := range s.Attributes {
+		if all && !skipAttrs[k] || wanted[normAttr(k)] {
+			keys = append(keys, k)
+		}
+	}
+	sort.Strings(keys)
+	name, _ := s.Attributes["friendly_name"].(string)
+	if name == "" {
+		name = s.EntityID
+	}
+	domain, _, _ := strings.Cut(s.EntityID, ".")
+	out := make([]integrations.Value, 0, len(keys))
+	for _, k := range keys {
+		pretty := strings.ReplaceAll(k, "_", " ")
+		if pretty != "" {
+			pretty = strings.ToUpper(pretty[:1]) + pretty[1:]
+		}
+		v := integrations.Value{Key: s.EntityID + ":" + k, Label: name + " · " + pretty, Kind: domain}
+		switch x := s.Attributes[k].(type) {
+		case float64:
+			v.Number = &x
+			v.Value = strconv.FormatFloat(x, 'f', -1, 64)
+		case string:
+			v.Value = x
+		case bool:
+			v.Value = strconv.FormatBool(x)
+			v.State = map[bool]string{true: "on", false: "off"}[x]
+		case nil:
+			v.State = "unavailable"
+		default:
+			raw, _ := json.Marshal(x)
+			v.Value = string(raw)
+			if len(v.Value) > 120 {
+				v.Value = v.Value[:117] + "..."
+			}
+		}
+		out = append(out, v)
+	}
+	return out
 }
 
 // onOff are domains whose state is a switch-like on/off.

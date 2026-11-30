@@ -30,6 +30,7 @@ func fake() *httptest.Server {
 				{"entity_id": "climate.studio", "state": "heat", "attributes": map[string]any{"friendly_name": "Studio", "current_temperature": 19.5}},
 				{"entity_id": "lock.gate", "state": "unlocked", "attributes": map[string]any{}},
 				{"entity_id": "sun.sun", "state": "above_horizon", "attributes": map[string]any{"friendly_name": "Sun"}},
+				{"entity_id": "event.feeder", "state": "2026-11-30T19:04:59.749+00:00", "attributes": map[string]any{"friendly_name": "Feeder", "event_type": "feed", "Feed number": 4.0, "event_types": []any{"feed"}, "extra": map[string]any{"a": 1}}},
 			})
 		default:
 			http.NotFound(w, r)
@@ -93,7 +94,41 @@ func TestParsePatterns(t *testing.T) {
 		}
 	}
 	p, err := ParsePatterns(" Sensor.A \nsensor.a\n# note\nlight.*")
-	if err != nil || len(p) != 2 || p[0] != "sensor.a" {
+	if err != nil || len(p) != 2 || p[0].Glob != "sensor.a" {
 		t.Errorf("parse: %v %v", p, err)
+	}
+}
+
+func TestAttributes(t *testing.T) {
+	srv := fake()
+	defer srv.Close()
+	inst, err := New("ha", integrations.Settings{"url": srv.URL, "token": "tok", "entities": "event.feeder: feed number, Event type\nsun.sun: *"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	res, err := inst.Poll(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	keys := []string{}
+	for _, v := range res.Values {
+		keys = append(keys, v.Key)
+	}
+	if len(keys) != 4 || keys[0] != "event.feeder" || keys[1] != "event.feeder:Feed number" || keys[2] != "event.feeder:event_type" || keys[3] != "sun.sun" {
+		t.Fatalf("keys: %v", keys)
+	}
+	if v := res.Values[1]; v.Number == nil || *v.Number != 4 || v.Label != "Feeder · Feed number" {
+		t.Errorf("feed number: %+v", v)
+	}
+	if v := res.Values[2]; v.Value != "feed" || v.Label != "Feeder · Event type" {
+		t.Errorf("event type: %+v", v)
+	}
+	all, _ := New("ha", integrations.Settings{"url": srv.URL, "token": "tok", "entities": "event.feeder: *"})
+	res, _ = all.Poll(context.Background())
+	if len(res.Values) != 4 || res.Values[3].Value != `{"a":1}` {
+		t.Errorf("all attributes, without event_types and friendly_name: %+v", res.Values)
+	}
+	if _, err := ParsePatterns("event.feeder:"); err == nil {
+		t.Error("colon without attributes accepted")
 	}
 }

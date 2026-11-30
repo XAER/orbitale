@@ -1973,3 +1973,27 @@ td.media-cell .muted {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.values-big {
+  overflow-wrap: anywhere;
+}
+.values-big[data-long] {
+  font-size: 22px;
+  line-height: 1.25;
+}
+.values-caption {
+  font-size: 13px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.values-on {
+  color: var(--status-good-ink);
+}
+.values-chosen li {
+  flex-wrap: wrap;
+}
+.values-chosen .values-format {
+  flex: 0 1 130px;
+  min-width: 0;
+  padding-right: 28px;
+}

@@ -76,6 +76,8 @@ type valueItem struct {
 	Instance string `json:"instance"`
 	Key      string `json:"key"`
 	Label    string `json:"label,omitempty"`
+	// Format: "" (automatic), relative ("3 hours ago"), datetime or text.
+	Format string `json:"format,omitempty"`
 }
 
 const maxValueItems = 12
@@ -245,6 +247,8 @@ func (w *Widget) normalize() error {
 				return fieldErr("items", "invalid value")
 			case tooLong(it.Label, 40):
 				return fieldErr("items", "labels must be at most 40 characters")
+			case !oneOf(it.Format, "relative", "datetime", "text"):
+				return fieldErr("items", "unknown format")
 			}
 		}
 		cfg = c
