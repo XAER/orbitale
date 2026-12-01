@@ -2,6 +2,7 @@ package caddy
 
 import (
 	"context"
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -17,7 +18,7 @@ const adapted = `{"apps":{"http":{"servers":{"srv0":{"listen":[":443"],"routes":
    {"handle":[{"handler":"reverse_proxy","upstreams":[{"dial":"192.168.1.30:8096"}]}]}]}],"terminal":true},
  {"match":[{"host":["app.lan"]}],"handle":[{"handler":"subroute","routes":[
    {"match":[{"path":["/api/*"]}],"handle":[{"handler":"reverse_proxy","upstreams":[{"dial":"10.0.0.2:9000"},{"dial":"10.0.0.3:9000"}]}]},
-   {"handle":[{"handler":"headers"},{"handler":"reverse_proxy","upstreams":[{"dial":"10.0.0.2:3000"}]}]}]}],"terminal":true},
+   {"handle":[{"handler":"headers","response":{"set":{"X-Frame-Options":["DENY"]}}},{"handler":"reverse_proxy","headers":{"request":{"set":{"X-Real-Ip":["{http.request.remote.host}"]}}},"upstreams":[{"dial":"10.0.0.2:3000"}]}]}]}],"terminal":true},
  {"match":[{"host":["Docs.lan"]}],"handle":[{"handler":"subroute","routes":[{"handle":[{"handler":"vars","root":"/srv"},{"handler":"file_server"}]}]}],"terminal":true},
  {"match":[{"host":["www.lan"]}],"handle":[{"handler":"subroute","routes":[{"handle":[{"handler":"static_response","headers":{"Location":["https://app.lan{http.request.uri}"]},"status_code":302}]}]}],"terminal":true}
 ]},"srv1":{"listen":[":8081"],"automatic_https":{"disable":true},"routes":[
@@ -80,5 +81,18 @@ func TestCaddyOrigins(t *testing.T) {
 	inst, _ := New("c", integrations.Settings{"url": srv.URL})
 	if _, err := inst.Test(context.Background()); err == nil || !strings.Contains(err.Error(), "origins") {
 		t.Fatalf("want origins hint, got %v", err)
+	}
+}
+
+func TestAdminWindowHidden(t *testing.T) {
+	var cfg config
+	if err := json.Unmarshal([]byte(`{"apps":{"http":{"servers":{"srv1":{"listen":[":2020"],"routes":[
+	 {"match":[{"remote_ip":{"ranges":["192.168.1.67"]},"method":["GET"],"path":["/config/*","/reverse_proxy/upstreams"]}],
+	  "handle":[{"handler":"subroute","routes":[{"handle":[{"handler":"reverse_proxy","headers":{"request":{"set":{"Host":["localhost:2019"]}}},"upstreams":[{"dial":"localhost:2019"}]}]}]}]},
+	 {"handle":[{"handler":"static_response","status_code":403}]}]}}}}}`), &cfg); err != nil {
+		t.Fatal(err)
+	}
+	if routes := Routes(cfg); len(routes) != 0 {
+		t.Errorf("the read-only admin site should not be listed: %+v", routes)
 	}
 }

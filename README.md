@@ -13,11 +13,13 @@ One container. No Prometheus, no Grafana, no YAML to start.
 [![React](https://img.shields.io/badge/React-TypeScript-3178C6?style=flat-square&logo=react&logoColor=white)](web/)
 [![SQLite](https://img.shields.io/badge/storage-SQLite-003B57?style=flat-square&logo=sqlite&logoColor=white)](#how-it-works)
 [![Docker](https://img.shields.io/badge/one-container-2496ED?style=flat-square&logo=docker&logoColor=white)](#quick-start)
-[![Status](https://img.shields.io/badge/status-early%20v0.1-f59e0b?style=flat-square)](#roadmap)
+[![Release](https://img.shields.io/badge/release-v0.2.1-7c5cff?style=flat-square)](https://git.homelab.local/xaer/orbitale/releases)
+[![Build](https://git.homelab.local/xaer/orbitale/actions/workflows/build.yml/badge.svg?branch=master)](https://git.homelab.local/xaer/orbitale/actions?workflow=build.yml)
+[![Status](https://img.shields.io/badge/status-pre--1.0-f59e0b?style=flat-square)](#releases)
 
 **English** · [Italiano](README.it.md)
 
-[Features](#features) · [Integrations](#integrations) · [Quick start](#quick-start) · [Screenshots](#screenshots) · [Configuration](#configuration) · [Roadmap](#roadmap) · [Contributing](#contributing)
+[Features](#features) · [Integrations](#integrations) · [Quick start](#quick-start) · [Screenshots](#screenshots) · [Configuration](#configuration) · [Releases](#releases) · [Roadmap](#roadmap) · [Contributing](#contributing)
 
 <br>
 
@@ -323,19 +325,50 @@ trust it.
 
 ### Caddy admin API
 
-Caddy's admin API listens on `localhost:2019` and can also change the config,
-so expose it only to Orbitale. For example, with Orbitale on `192.168.1.67`
-and Caddy on `192.168.1.13`:
+Caddy's admin API has no login and can replace the whole config, so don't
+open it to the network. Leave it on `localhost:2019` (the default) and let
+Caddy itself publish a read-only copy for Orbitale: only `GET`, only the two
+paths Orbitale reads, only from Orbitale's address. With Orbitale on
+`192.168.1.67`, add this site to the Caddyfile and reload:
 
 ```caddyfile
-{
-	admin 192.168.1.13:2019 {
-		origins 192.168.1.13:2019
+# Read-only window on the admin API, for Orbitale only.
+:2020 {
+	@orbitale {
+		remote_ip 192.168.1.67
+		method GET
+		path /config/* /reverse_proxy/upstreams
 	}
+	handle @orbitale {
+		reverse_proxy localhost:2019 {
+			header_up Host localhost:2019
+		}
+	}
+	respond 403
 }
 ```
 
-and allow port 2019 only from Orbitale's address in your firewall.
+Then add the Caddy integration with the URL `http://<caddy>:2020`. The
+certificate check connects to `<caddy>:443` by default; change **TLS address**
+if Caddy serves HTTPS elsewhere. If Caddy runs in Docker, publish port 2020 as
+well. A `403` means the request came from another address: Caddy's access log
+shows which one.
+
+<details>
+<summary>Alternative: the admin API on the LAN</summary>
+
+<br>
+
+```caddyfile
+{
+	admin 192.168.1.13:2019
+}
+```
+
+This exposes the read-write API, so allow port 2019 only from Orbitale's
+address in the host firewall.
+
+</details>
 
 ### Security notes
 
@@ -343,6 +376,26 @@ and allow port 2019 only from Orbitale's address in your firewall.
 - Dashboards are readable without login, like most homelab start pages;
   changing anything needs the admin password. Keep Orbitale on your LAN or
   behind your reverse proxy's authentication.
+
+## Releases
+
+| | |
+| --- | --- |
+| Latest release | **[0.2.1](https://git.homelab.local/xaer/orbitale/releases/tag/v0.2.1)** · 1 December 2026 · Caddy configs with `header_up` work, safer Caddy setup |
+| What changed | [CHANGELOG.md](CHANGELOG.md) · [all releases](https://git.homelab.local/xaer/orbitale/releases) |
+| Known issues | [open issues](https://git.homelab.local/xaer/orbitale/issues?state=open) |
+
+Orbitale is before 1.0. A minor version (0.**x**.0) adds features and may
+change settings or the HTTP API; the changelog says when it does. A patch
+version (0.2.**x**) only fixes bugs.
+
+Every release is a `vX.Y.Z` tag, and CI publishes the image under three tags:
+
+| Image tag | Follows | Use it for |
+| --- | --- | --- |
+| `:0.2` | the latest fix of 0.2 | a stack you want to update safely |
+| `:0.2.1` | exactly that release | pinning, or going back |
+| `:latest` | `master`, also between releases | trying what's next |
 
 ## Roadmap
 

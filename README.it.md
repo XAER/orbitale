@@ -13,11 +13,13 @@ Un solo container. Niente Prometheus, niente Grafana, niente YAML per partire.
 [![React](https://img.shields.io/badge/React-TypeScript-3178C6?style=flat-square&logo=react&logoColor=white)](web/)
 [![SQLite](https://img.shields.io/badge/storage-SQLite-003B57?style=flat-square&logo=sqlite&logoColor=white)](#come-funziona)
 [![Docker](https://img.shields.io/badge/un-container-2496ED?style=flat-square&logo=docker&logoColor=white)](#avvio-rapido)
-[![Stato](https://img.shields.io/badge/stato-prime%20fasi%20v0.1-f59e0b?style=flat-square)](#roadmap)
+[![Release](https://img.shields.io/badge/release-v0.2.1-7c5cff?style=flat-square)](https://git.homelab.local/xaer/orbitale/releases)
+[![Build](https://git.homelab.local/xaer/orbitale/actions/workflows/build.yml/badge.svg?branch=master)](https://git.homelab.local/xaer/orbitale/actions?workflow=build.yml)
+[![Stato](https://img.shields.io/badge/stato-pre--1.0-f59e0b?style=flat-square)](#release)
 
 [English](README.md) · **Italiano**
 
-[Funzioni](#funzioni) · [Integrazioni](#integrazioni) · [Avvio rapido](#avvio-rapido) · [Screenshot](#screenshot) · [Configurazione](#configurazione) · [Roadmap](#roadmap) · [Contribuire](#contribuire)
+[Funzioni](#funzioni) · [Integrazioni](#integrazioni) · [Avvio rapido](#avvio-rapido) · [Screenshot](#screenshot) · [Configurazione](#configurazione) · [Release](#release) · [Roadmap](#roadmap) · [Contribuire](#contribuire)
 
 <br>
 
@@ -325,19 +327,51 @@ integrazione, e il controllo dei certificati dei reverse proxy, la useranno.
 
 ### API di amministrazione di Caddy
 
-L'API di amministrazione di Caddy ascolta su `localhost:2019` e permette anche
-di cambiare la configurazione, quindi esponila solo a Orbitale. Ad esempio,
-con Orbitale su `192.168.1.67` e Caddy su `192.168.1.13`:
+L'API di amministrazione di Caddy non ha login e può sostituire l'intera
+configurazione, quindi non aprirla alla rete. Lasciala su `localhost:2019`
+(il default) e fai pubblicare a Caddy stesso una copia in sola lettura per
+Orbitale: solo `GET`, solo i due percorsi che Orbitale legge, solo
+dall'indirizzo di Orbitale. Con Orbitale su `192.168.1.67`, aggiungi questo
+sito al Caddyfile e ricarica:
 
 ```caddyfile
-{
-	admin 192.168.1.13:2019 {
-		origins 192.168.1.13:2019
+# Finestra in sola lettura sull'API di amministrazione, solo per Orbitale.
+:2020 {
+	@orbitale {
+		remote_ip 192.168.1.67
+		method GET
+		path /config/* /reverse_proxy/upstreams
 	}
+	handle @orbitale {
+		reverse_proxy localhost:2019 {
+			header_up Host localhost:2019
+		}
+	}
+	respond 403
 }
 ```
 
-e nel firewall apri la porta 2019 solo all'indirizzo di Orbitale.
+Poi aggiungi l'integrazione Caddy con l'URL `http://<caddy>:2020`. Il
+controllo dei certificati si collega di default a `<caddy>:443`; cambia
+**Indirizzo TLS** se Caddy serve HTTPS altrove. Se Caddy gira in Docker,
+pubblica anche la porta 2020. Un `403` vuol dire che la richiesta arriva da un
+altro indirizzo: il log di accesso di Caddy mostra quale.
+
+<details>
+<summary>Alternativa: l'API di amministrazione sulla LAN</summary>
+
+<br>
+
+```caddyfile
+{
+	admin 192.168.1.13:2019
+}
+```
+
+Così l'API è esposta in lettura e scrittura: nel firewall dell'host apri la
+porta 2019 solo all'indirizzo di Orbitale.
+
+</details>
 
 ### Note sulla sicurezza
 
@@ -346,6 +380,26 @@ e nel firewall apri la porta 2019 solo all'indirizzo di Orbitale.
   iniziali per homelab; per cambiare qualcosa serve la password di
   amministratore. Tieni Orbitale nella tua LAN o dietro l'autenticazione del
   tuo reverse proxy.
+
+## Release
+
+| | |
+| --- | --- |
+| Ultima release | **[0.2.1](https://git.homelab.local/xaer/orbitale/releases/tag/v0.2.1)** · 1 dicembre 2026 · Caddy funziona con `header_up`, setup di Caddy più sicuro |
+| Cosa è cambiato | [CHANGELOG.md](CHANGELOG.md) (in inglese) · [tutte le release](https://git.homelab.local/xaer/orbitale/releases) |
+| Problemi noti | [issue aperte](https://git.homelab.local/xaer/orbitale/issues?state=open) |
+
+Orbitale è prima della 1.0. Una versione minor (0.**x**.0) aggiunge funzioni e
+può cambiare impostazioni o API HTTP; il changelog lo segnala. Una versione
+patch (0.2.**x**) corregge soltanto bug.
+
+Ogni release è un tag `vX.Y.Z` e la CI pubblica l'immagine con tre tag:
+
+| Tag dell'immagine | Segue | Usalo per |
+| --- | --- | --- |
+| `:0.2` | l'ultima correzione della 0.2 | uno stack da aggiornare in sicurezza |
+| `:0.2.1` | esattamente quella release | fissare una versione o tornare indietro |
+| `:latest` | `master`, anche tra una release e l'altra | provare le novità |
 
 ## Roadmap
 

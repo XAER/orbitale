@@ -592,9 +592,9 @@ const en = {
       },
       caddy: {
         description: "Every site of your Caddyfile with its backends, and certificate expiry, on the Services page.",
-        help: "Orbitale reads the admin API (port 2019), which only listens on localhost by default. Expose it to Orbitale's address only: it can also change the config. See the README for a safe Caddyfile snippet.",
+        help: "Orbitale reads Caddy's admin API, which has no login and can change the config. Keep it on localhost and add the read-only site from the README (port 2020): GET only, from Orbitale's address only.",
         fields: {
-          url: { label: "Admin API URL", help: "E.g. http://192.168.1.13:2019. Caddy must list this host in the admin origins." },
+          url: { label: "Admin API URL", help: "E.g. http://192.168.1.13:2020 for the read-only site, or the admin API itself on port 2019." },
           check_certs: { label: "Check certificates", help: "Orbitale opens a TLS connection to each site, at most once an hour, and reads the certificate's expiry and issuer." },
           tls_address: { label: "HTTPS address of the proxy", help: "Where sites are served, if not the API host on port 443, e.g. 192.168.1.13:443." },
           insecure_tls: { label: "Skip certificate checks", help: "Not recommended: test first and trust the certificate instead." },

@@ -19,7 +19,7 @@ import (
 // Type is the integration type id.
 const Type = "caddy"
 
-const example = "http://192.168.1.13:2019"
+const example = "http://192.168.1.13:2020"
 
 func init() {
 	integrations.Register(Definition())
@@ -65,9 +65,9 @@ func (c *Client) get(ctx context.Context, p string, out any) error {
 	if errors.As(err, &he) {
 		switch he.Status {
 		case http.StatusForbidden:
-			return fmt.Errorf("Caddy refused the request: add this address to the admin origins, e.g. admin 192.168.1.13:2019 { origins %s }", c.api.Base.Host)
+			return fmt.Errorf("Caddy refused the request (403): with the read-only site from the README, check that it allows this server's address; with the admin API itself, add %s to its origins", c.api.Base.Host)
 		case http.StatusNotFound:
-			return fmt.Errorf("%s not found: is this the Caddy admin API (port 2019)?", he.Path)
+			return fmt.Errorf("%s not found: is this the Caddy admin API, or the read-only site from the README?", he.Path)
 		}
 		return fmt.Errorf("Caddy returned %w", he)
 	}
@@ -103,11 +103,26 @@ type matcher struct {
 }
 
 type handler struct {
-	Handler    string              `json:"handler"`
-	Routes     []route             `json:"routes"`
-	Upstreams  []upstream          `json:"upstreams"`
-	StatusCode json.RawMessage     `json:"status_code"`
-	Headers    map[string][]string `json:"headers"`
+	Handler    string          `json:"handler"`
+	Routes     []route         `json:"routes"`
+	Upstreams  []upstream      `json:"upstreams"`
+	StatusCode json.RawMessage `json:"status_code"`
+	// Headers is a map of values for static_response but an object of
+	// operations for reverse_proxy (header_up) and headers, so it is read
+	// only where it is needed.
+	Headers json.RawMessage `json:"headers"`
+}
+
+// location is the redirect target of a static_response, if any.
+func (h handler) location() string {
+	var hs map[string][]string
+	if json.Unmarshal(h.Headers, &hs) != nil {
+		return ""
+	}
+	if loc := hs["Location"]; len(loc) > 0 {
+		return loc[0]
+	}
+	return ""
 }
 
 type upstream struct {
@@ -240,12 +255,15 @@ func (w walker) route(r route, hosts []string, path, id string) {
 			for _, u := range h.Upstreams {
 				ups = append(ups, integrations.ProxyUpstream{Address: u.Dial})
 			}
+			if adminWindow(ups) {
+				continue // the read-only site Orbitale reads Caddy through
+			}
 			w.add(hosts, path, id, "proxy", ups, "")
 		case "file_server":
 			w.add(hosts, path, id, "files", nil, "")
 		case "static_response":
-			if loc := h.Headers["Location"]; len(loc) > 0 {
-				w.add(hosts, path, id, "redirect", nil, loc[0])
+			if loc := h.location(); loc != "" {
+				w.add(hosts, path, id, "redirect", nil, loc)
 			}
 		}
 	}
@@ -276,4 +294,20 @@ func lower(in []string) []string {
 		out[i] = strings.ToLower(s)
 	}
 	return out
+}
+
+// adminWindow reports whether a proxy only forwards to Caddy's own admin API
+// on this machine, like the read-only site the README suggests for Orbitale.
+func adminWindow(ups []integrations.ProxyUpstream) bool {
+	if len(ups) == 0 {
+		return false
+	}
+	for _, u := range ups {
+		switch u.Address {
+		case "localhost:2019", "127.0.0.1:2019", "[::1]:2019":
+		default:
+			return false
+		}
+	}
+	return true
 }

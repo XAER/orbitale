@@ -22,7 +22,8 @@ cd web && npm run typecheck && npm run build
 - Every change worth telling users goes under `[Unreleased]` in
   [CHANGELOG.md](CHANGELOG.md). A release moves those lines under the new
   version, updates `version` in `web/package.json` and
-  `web/package-lock.json`, commits, tags `vX.Y.Z` (annotated) and pushes
+  `web/package-lock.json`, updates the release badge and the "Latest
+  release" row in both READMEs, commits, tags `vX.Y.Z` (annotated) and pushes
   both at once:
 
   ```sh

@@ -588,9 +588,9 @@ const it: Messages = {
       },
       caddy: {
         description: "Ogni sito del tuo Caddyfile con i suoi backend, e la scadenza dei certificati, nella pagina Servizi.",
-        help: "Orbitale legge l'API di amministrazione (porta 2019), che di default ascolta solo su localhost. Esponila solo all'indirizzo di Orbitale: permette anche di cambiare la configurazione. Nel README trovi uno snippet di Caddyfile sicuro.",
+        help: "Orbitale legge l'API di amministrazione di Caddy, che non ha login e può cambiare la configurazione. Lasciala su localhost e aggiungi il sito in sola lettura descritto nel README (porta 2020): solo GET, solo dall'indirizzo di Orbitale.",
         fields: {
-          url: { label: "URL dell'API di amministrazione", help: "Ad esempio http://192.168.1.13:2019. Caddy deve elencare questo host tra le origins dell'admin." },
+          url: { label: "URL dell'API di amministrazione", help: "Ad esempio http://192.168.1.13:2020 per il sito in sola lettura, oppure l'API di amministrazione stessa sulla porta 2019." },
           check_certs: { label: "Controlla i certificati", help: "Orbitale apre una connessione TLS verso ogni sito, al massimo una volta l'ora, e legge scadenza ed emittente del certificato." },
           tls_address: { label: "Indirizzo HTTPS del proxy", help: "Dove vengono serviti i siti, se non è l'host dell'API sulla porta 443, ad esempio 192.168.1.13:443." },
           insecure_tls: { label: "Salta il controllo del certificato", help: "Sconsigliato: meglio provare la connessione e fidarsi del certificato." },

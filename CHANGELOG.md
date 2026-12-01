@@ -11,8 +11,21 @@ minor version. `:latest` follows `master`.
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-01
+
+### Fixed
+
+- Caddy: the integration failed to read any config where a `reverse_proxy`
+  sets headers (`header_up`, `header_down`) or a `header` directive is used.
+
 ### Changed
 
+- Caddy: the README and the wizard now suggest keeping the admin API on
+  localhost and publishing a read-only site for Orbitale (GET only, two
+  paths, Orbitale's address only). That site is not listed on the Services
+  page.
+- README: badges and a Releases section with the latest version, image tags
+  and what "before 1.0" means.
 - CI builds a release once: master and its tag are pushed together, and the
   run for `master` skips a tagged commit, so the tag run publishes `:X.Y.Z`,
   `:X.Y` and `:latest`.
@@ -73,7 +86,8 @@ First versioned release.
   Integrations were off-screen).
 - Phones: the host page no longer scrolls sideways.
 
-[Unreleased]: https://git.homelab.local/xaer/orbitale/compare/v0.2.0...master
+[Unreleased]: https://git.homelab.local/xaer/orbitale/compare/v0.2.1...master
+[0.2.1]: https://git.homelab.local/xaer/orbitale/compare/v0.2.0...v0.2.1
 [0.2.0]: https://git.homelab.local/xaer/orbitale/compare/v0.1.1...v0.2.0
 [0.1.1]: https://git.homelab.local/xaer/orbitale/compare/v0.1.0...v0.1.1
 [0.1.0]: https://git.homelab.local/xaer/orbitale/releases/tag/v0.1.0
