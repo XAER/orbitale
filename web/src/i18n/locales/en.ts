@@ -664,7 +664,7 @@ const en = {
         },
       },
       traefik: {
-        description: "Routers with their backends and health, and the certificate of every site, on the Services page.",
+        description: "Routers with their backends and health, and the certificate of every site, on the Network page.",
         help: "Orbitale reads the Traefik API (api.insecure on port 8080, or the dashboard router with its basic auth) and only reads.",
         fields: {
           url: { label: "Traefik API URL", help: "Where the dashboard opens, e.g. http://192.168.1.13:8080 or https://traefik.lan. The /dashboard/ address works too." },
@@ -677,7 +677,7 @@ const en = {
         },
       },
       caddy: {
-        description: "Every site of your Caddyfile with its backends, and certificate expiry, on the Services page.",
+        description: "Every site of your Caddyfile with its backends, and certificate expiry, on the Network page.",
         help: "Orbitale reads Caddy's admin API, which has no login and can change the config. Keep it on localhost and add the read-only site from the README (port 2020): GET only, from Orbitale's address only.",
         fields: {
           url: { label: "Admin API URL", help: "E.g. http://192.168.1.13:2020 for the read-only site, or the admin API itself on port 2019." },
@@ -688,7 +688,7 @@ const en = {
         },
       },
       npm: {
-        description: "Proxy and redirection hosts with their Let's Encrypt certificates, on the Services page.",
+        description: "Proxy and redirection hosts with their Let's Encrypt certificates, on the Network page.",
         help: "Create a user for Orbitale in Nginx Proxy Manager (Users → Add User) with view-only permissions on hosts and certificates, without two-factor authentication.",
         fields: {
           url: { label: "Admin URL", help: "The admin interface, usually on port 81, e.g. http://192.168.1.13:81." },
@@ -724,7 +724,7 @@ const en = {
         },
       },
       immich: {
-        description: "Photos, videos and library size, free disk space and background jobs, as values for widgets.",
+        description: "Photos and videos, library and disk, space per user and background jobs on the Media page, and as values for widgets.",
         help: "In Immich: Account settings → API keys → New API key. Use an admin's key: library totals are admin-only. Orbitale only reads.",
         fields: {
           url: { label: "Immich URL", help: "The web address, e.g. http://192.168.1.30:2283." },
@@ -734,7 +734,7 @@ const en = {
         },
       },
       speedtest: {
-        description: "Download, upload and ping of the latest Speedtest Tracker run, as values for widgets.",
+        description: "Download, upload and ping with history and charts on the Network page, and as values for widgets.",
         help: "Recent versions need an API token: in Speedtest Tracker open API Tokens and create one with the results:read ability. Older versions answer without one.",
         fields: {
           url: { label: "Speedtest Tracker URL", help: "The web address, e.g. http://192.168.1.30:8765." },
@@ -744,7 +744,7 @@ const en = {
         },
       },
       tailscale: {
-        description: "Devices online, when each was last seen, keys about to expire and pending client updates, as values for widgets.",
+        description: "Devices online, addresses, keys about to expire and client updates on the Network page, and as values for widgets.",
         help: "In the Tailscale admin console: Settings → Keys → Generate access token. Access tokens last 90 days at most; an OAuth client with the devices:core:read scope does not expire.",
         fields: {
           api_key: { label: "API access token", help: "Starts with tskey-api-. Stored encrypted." },

@@ -13,17 +13,17 @@ One container. No Prometheus, no Grafana, no YAML to start.
 [![React](https://img.shields.io/badge/React-TypeScript-3178C6?style=flat-square&logo=react&logoColor=white)](web/)
 [![SQLite](https://img.shields.io/badge/storage-SQLite-003B57?style=flat-square&logo=sqlite&logoColor=white)](#how-it-works)
 [![Docker](https://img.shields.io/badge/one-container-2496ED?style=flat-square&logo=docker&logoColor=white)](#quick-start)
-[![Release](https://img.shields.io/badge/release-v0.4.0-7c5cff?style=flat-square)](https://git.homelab.local/xaer/orbitale/releases)
+[![Release](https://img.shields.io/badge/release-v0.4.1-7c5cff?style=flat-square)](https://git.homelab.local/xaer/orbitale/releases)
 [![Build](https://git.homelab.local/xaer/orbitale/actions/workflows/build.yml/badge.svg?branch=master)](https://git.homelab.local/xaer/orbitale/actions?workflow=build.yml)
 [![Status](https://img.shields.io/badge/status-pre--1.0-f59e0b?style=flat-square)](#releases)
 
 **English** · [Italiano](README.it.md)
 
-[Features](#features) · [Integrations](#integrations) · [Quick start](#quick-start) · [Screenshots](#screenshots) · [Configuration](#configuration) · [Releases](#releases) · [Roadmap](#roadmap) · [Contributing](#contributing)
+[Features](#features) · [Integrations](#integrations) · [Quick start](#quick-start) · [Screenshots](#screenshots) · [Configuration](#configuration) · [Releases](#releases) · [Roadmap](#roadmap) · [Built with AI](#built-with-ai) · [Contributing](#contributing)
 
 <br>
 
-<img src="docs/screenshots/hero.webp" alt="Orbitale overview in dark mode on a desktop and a phone: weather, clock, Home Assistant values, quick links, lab KPIs with sparklines" width="100%">
+<img src="docs/screenshots/hero.webp" alt="Orbitale overview in dark mode: alerts, clock, weather, Home Assistant and Forgejo values, Speedtest result and quick links" width="100%">
 
 </div>
 
@@ -144,13 +144,13 @@ every integration **only reads**.
 | <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/adguard-home.png" width="28" alt=""> | **AdGuard Home** | DNS panel on **Network**, blocked share on the overview | Web UI username and password |
 | <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/pi-hole.png" width="28" alt=""> | **Pi-hole** v6 | The same DNS panel | App password, the web password, or none |
 | <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/jellyfin.png" width="28" alt=""> | **Jellyfin / Emby** | **Media**: streams with transcoding, library counts | API key |
-| <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/plex.png" width="28" alt=""> | **Plex** | **Media**: streams, size of every library | The owner's `X-Plex-Token` |
+| <img src="https://cdn.jsdelivr.net/gh/selfhst/icons/png/plex.png" width="28" alt=""> | **Plex** | **Media**: streams, size of every library | The owner's `X-Plex-Token` |
 | <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/sonarr.png" width="28" alt=""> | **Sonarr, Radarr, Lidarr** | **Media**: queue with problems, next 7 days, missing, health | API key (one integration per app) |
 | <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/qbittorrent.png" width="28" alt=""> | **qBittorrent** | **Media**: speeds and active torrents | Web UI login, or none if whitelisted |
 | <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/transmission.png" width="28" alt=""> | **Transmission** | **Media**: speeds and active torrents | RPC login, if set |
-| <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/home-assistant.png" width="28" alt=""> | **Home Assistant** | Entities and attributes for **Values** widgets; patterns like `sensor.*_temperature` | Long-lived access token |
+| <img src="https://cdn.jsdelivr.net/gh/selfhst/icons/png/home-assistant.png" width="28" alt=""> | **Home Assistant** | Entities and attributes for **Values** widgets; patterns like `sensor.*_temperature` | Long-lived access token |
 | <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/forgejo.png" width="28" alt=""> | **Forgejo / Gitea** | Open PRs and issues, unread notifications, whether the last Actions run of chosen repositories passed | Access token with read scopes |
-| <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/immich.png" width="28" alt=""> | **Immich** | **Media** page: photos, videos, library and disk, space per user and quota, background jobs, updates | An admin's API key |
+| <img src="https://cdn.jsdelivr.net/gh/selfhst/icons/png/immich.png" width="28" alt=""> | **Immich** | **Media** page: photos, videos, library and disk, space per user and quota, background jobs, updates | An admin's API key |
 | <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/speedtest-tracker.png" width="28" alt=""> | **Speedtest Tracker** | Last download, upload, ping and result | API token (`results:read`), or none on older versions |
 | <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/tailscale.png" width="28" alt=""> | **Tailscale** | **Network** page: devices online and last seen, keys expiring within 14 days, client updates | API access token or OAuth client (`devices:core:read`) |
 | `{ }` | **JSON API** | Any field of any HTTP API that answers JSON (`Label = data.items.0.value unit`) | Optional header, e.g. `X-Api-Key` |
@@ -251,23 +251,27 @@ project in Container Manager.
 <table>
 <tr>
 <td width="50%"><img src="docs/screenshots/overview-light.webp" alt="Overview in light mode: lab KPIs and CPU and memory charts by host"><br><sub><b>Overview</b> · KPIs, charts by host, live host cards</sub></td>
-<td width="50%"><img src="docs/screenshots/proxies.webp" alt="Services page with Caddy and Traefik routes, backends and certificate days"><br><sub><b>Reverse proxies</b> · routes, backend health, certificates</sub></td>
+<td width="50%"><img src="docs/screenshots/proxies.webp" alt="Network page in dark mode with Caddy and Traefik routes, backends and certificate days"><br><sub><b>Reverse proxies</b> · routes, backend health, certificates</sub></td>
 </tr>
 <tr>
 <td><img src="docs/screenshots/services.webp" alt="Services page with Uptime Kuma monitors"><br><sub><b>Services</b> · monitors, response times, uptime</sub></td>
-<td><img src="docs/screenshots/media.webp" alt="Media page in dark mode with now playing, libraries and qBittorrent"><br><sub><b>Media</b> · now playing, libraries, downloads</sub></td>
+<td><img src="docs/screenshots/media.webp" alt="Media page in dark mode with now playing, Jellyfin libraries and the Immich panel"><br><sub><b>Media</b> · now playing, libraries, Immich</sub></td>
 </tr>
 <tr>
 <td><img src="docs/screenshots/containers.webp" alt="Containers page grouped by stack"><br><sub><b>Containers</b> · by environment and stack</sub></td>
-<td><img src="docs/screenshots/network.webp" alt="Network page with traffic by host and the DNS panel"><br><sub><b>Network</b> · traffic and DNS filtering</sub></td>
+<td><img src="docs/screenshots/network.webp" alt="Network page with its section index, traffic by host and the Speedtest panel"><br><sub><b>Network</b> · traffic, internet speed, DNS</sub></td>
 </tr>
 <tr>
 <td><img src="docs/screenshots/host.webp" alt="Host detail page in dark mode with CPU, memory, network and temperature charts"><br><sub><b>Host detail</b> · every metric over time</sub></td>
 <td><img src="docs/screenshots/integrations.webp" alt="Integrations catalog with a card per service"><br><sub><b>Integrations</b> · a wizard for every service</sub></td>
 </tr>
+<tr>
+<td><img src="docs/screenshots/vpn.webp" alt="Tailscale panel on the Network page: devices online, addresses, keys expiring and client updates"><br><sub><b>Tailscale</b> · devices, keys, updates</sub></td>
+<td align="center"><img src="docs/screenshots/phone.webp" alt="Overview on a phone in dark mode" width="45%"><br><sub><b>Phone</b> · the same dashboard, one column</sub></td>
+</tr>
 </table>
 
-<sub>Screenshots use fake servers with demo data.</sub>
+<sub>Screenshots are taken from the current release, connected to demo servers with made-up data.</sub>
 
 ## How it works
 
@@ -383,7 +387,7 @@ address in the host firewall.
 
 | | |
 | --- | --- |
-| Latest release | **[0.4.0](https://git.homelab.local/xaer/orbitale/releases/tag/v0.4.0)** · 1 December 2026 · Immich on the Media page: library, users, disk and background jobs |
+| Latest release | **[0.4.1](https://git.homelab.local/xaer/orbitale/releases/tag/v0.4.1)** · 1 December 2026 · Immich, Home Assistant and Plex icons, new screenshots, "Built with AI" |
 | What changed | [CHANGELOG.md](CHANGELOG.md) · [all releases](https://git.homelab.local/xaer/orbitale/releases) |
 | Known issues | [open issues](https://git.homelab.local/xaer/orbitale/issues?state=open) |
 
@@ -396,7 +400,7 @@ Every release is a `vX.Y.Z` tag, and CI publishes the image under three tags:
 | Image tag | Follows | Use it for |
 | --- | --- | --- |
 | `:0.4` | the latest fix of 0.4 | a stack you want to update safely |
-| `:0.4.0` | exactly that release | pinning, or going back |
+| `:0.4.1` | exactly that release | pinning, or going back |
 | `:latest` | `master`, also between releases | trying what's next |
 
 ## Roadmap
@@ -412,6 +416,14 @@ Next, from [docs/integrations-roadmap.md](docs/integrations-roadmap.md):
 - [ ] Media widgets and history charts for any value
 - [ ] Alert rules with ntfy, Gotify or webhooks
 - [ ] A public container image
+
+## Built with AI
+
+Orbitale is built with substantial help from AI coding assistants (Claude,
+by Anthropic). AI writes much of the code, tests and documentation. A human
+maintainer decides what goes in, reviews and tests every change on a real
+homelab, and is responsible for it. Contributions made with AI are welcome
+on the same terms: see [CONTRIBUTING.md](CONTRIBUTING.md#ai-assisted-contributions).
 
 ## Contributing
 
@@ -434,10 +446,10 @@ cd web && npm run dev                              # hot reload on :5173, API pr
 
 | Endpoint | Description |
 | --- | --- |
-| `GET /api/v1/stream` | Server-Sent Events: a `snapshot`, then updates (`host`, `guests`, `monitors`, `containers`, `media`, `values`, `proxies`, ...) |
+| `GET /api/v1/stream` | Server-Sent Events: a `snapshot`, then updates (`host`, `guests`, `monitors`, `containers`, `media`, `values`, `proxies`, `tailnets`, `photos`, ...) |
 | `GET /api/v1/hosts` | Current state of every host |
 | `GET /api/v1/series?metric=cpu_usage_percent&range=24h` | History; `host=` and `label.<k>=` filter, resolution from the range |
-| `GET /api/v1/monitors`, `/containers`, `/media`, `/values`, `/proxies` | What the integrations report |
+| `GET /api/v1/monitors`, `/containers`, `/media`, `/values`, `/proxies`, `/tailnets`, `/photos` | What the integrations report |
 | `POST /api/v1/ingest` | Agent push, `Authorization: Bearer <token>`, JSON array of batches, gzip optional |
 
 </details>

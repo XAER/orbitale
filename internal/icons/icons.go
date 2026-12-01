@@ -24,6 +24,10 @@ const MaxBytes = 512 << 10
 // DashboardIconsBase serves icons by name (https://github.com/homarr-labs/dashboard-icons).
 var DashboardIconsBase = "https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons"
 
+// SelfhstIconsBase is the fallback collection (https://github.com/selfhst/icons),
+// for names Dashboard Icons does not have (immich, home-assistant, plex).
+var SelfhstIconsBase = "https://cdn.jsdelivr.net/gh/selfhst/icons"
+
 // Icon is an image and its MIME type.
 type Icon struct {
 	Mime string
@@ -189,16 +193,19 @@ var nameRe = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{0,63}$`)
 // ErrBadName rejects names outside the collection's naming scheme.
 var ErrBadName = errors.New("icon names use lowercase letters, digits and dashes, e.g. proxmox or home-assistant")
 
-// FromDashboardIcons fetches an icon by name, SVG first, then PNG.
+// FromDashboardIcons fetches an icon by name, SVG first, then PNG, from
+// Dashboard Icons and then from selfh.st.
 func (f *Fetcher) FromDashboardIcons(ctx context.Context, name string) (Icon, error) {
 	name = strings.ToLower(strings.TrimSpace(name))
 	if !nameRe.MatchString(name) {
 		return Icon{}, ErrBadName
 	}
-	for _, p := range []string{"/svg/" + name + ".svg", "/png/" + name + ".png"} {
-		if ic, err := f.image(ctx, DashboardIconsBase+p); err == nil {
-			return ic, nil
+	for _, base := range []string{DashboardIconsBase, SelfhstIconsBase} {
+		for _, p := range []string{"/svg/" + name + ".svg", "/png/" + name + ".png"} {
+			if ic, err := f.image(ctx, base+p); err == nil {
+				return ic, nil
+			}
 		}
 	}
-	return Icon{}, fmt.Errorf("no icon called %q in Dashboard Icons", name)
+	return Icon{}, fmt.Errorf("no icon called %q in Dashboard Icons or selfh.st", name)
 }

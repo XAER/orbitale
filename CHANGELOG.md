@@ -11,6 +11,28 @@ minor version. `:latest` follows `master`.
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-12-01
+
+### Fixed
+
+- Icons for Immich, Home Assistant and Plex did not load: Dashboard Icons
+  no longer has them. Orbitale now falls back to the selfh.st collection
+  for any name Dashboard Icons lacks, in the integration catalog and for
+  quick links. The READMEs take those three icons from selfh.st too.
+- Integration catalog: Traefik, Caddy and Nginx Proxy Manager now say they
+  show up on the Network page; Immich, Speedtest Tracker and Tailscale
+  mention their panels on the Media and Network pages.
+
+### Added
+
+- "Built with AI" section in both READMEs, and rules for AI-assisted
+  contributions in CONTRIBUTING.
+
+### Changed
+
+- README screenshots retaken from the current version (EN and IT), with
+  real logos, plus new ones for Tailscale and the phone layout.
+
 ## [0.4.0] - 2026-12-01
 
 ### Added
@@ -126,7 +148,8 @@ First versioned release.
   Integrations were off-screen).
 - Phones: the host page no longer scrolls sideways.
 
-[Unreleased]: https://git.homelab.local/xaer/orbitale/compare/v0.4.0...master
+[Unreleased]: https://git.homelab.local/xaer/orbitale/compare/v0.4.1...master
+[0.4.1]: https://git.homelab.local/xaer/orbitale/compare/v0.4.0...v0.4.1
 [0.4.0]: https://git.homelab.local/xaer/orbitale/compare/v0.3.1...v0.4.0
 [0.3.1]: https://git.homelab.local/xaer/orbitale/compare/v0.3.0...v0.3.1
 [0.3.0]: https://git.homelab.local/xaer/orbitale/compare/v0.2.1...v0.3.0

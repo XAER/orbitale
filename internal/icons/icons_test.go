@@ -47,6 +47,20 @@ func TestDashboardIcons(t *testing.T) {
 	if _, err := New().FromDashboardIcons(context.Background(), "Proxmox"); err != nil {
 		t.Fatal(err)
 	}
+	// Names Dashboard Icons lacks come from selfh.st.
+	fb := http.NewServeMux()
+	fb.HandleFunc("/png/immich.png", func(w http.ResponseWriter, _ *http.Request) { w.Write(png) })
+	fallback := httptest.NewServer(fb)
+	defer fallback.Close()
+	oldFB := SelfhstIconsBase
+	SelfhstIconsBase = fallback.URL
+	defer func() { SelfhstIconsBase = oldFB }()
+	if _, err := New().FromDashboardIcons(context.Background(), "immich"); err != nil {
+		t.Fatalf("fallback: %v", err)
+	}
+	if _, err := New().FromDashboardIcons(context.Background(), "nothing-here"); err == nil {
+		t.Fatal("missing icon found")
+	}
 	if _, err := New().FromDashboardIcons(context.Background(), "../etc"); err != ErrBadName {
 		t.Fatalf("want ErrBadName, got %v", err)
 	}

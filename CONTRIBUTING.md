@@ -72,6 +72,18 @@ the chosen language, so they need no translation.
 The language follows the browser by default and can be changed under
 Settings; the choice is saved in that browser.
 
+## AI-assisted contributions
+
+Orbitale itself is built with AI coding assistants, and contributions made
+with them are welcome on the same terms as any other:
+
+- You understand the change and can explain it in review.
+- You ran the checks above and tried the change yourself, on a real service
+  when it touches an integration.
+- The pull request says that AI helped and which parts it wrote.
+- Don't send changes you haven't read, and don't let a tool open issues or
+  pull requests on its own.
+
 ## License
 
 By contributing you agree that your contribution is licensed under the

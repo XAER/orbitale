@@ -660,7 +660,7 @@ const it: Messages = {
         },
       },
       traefik: {
-        description: "I router con i backend e il loro stato, e il certificato di ogni sito, nella pagina Servizi.",
+        description: "I router con i backend e il loro stato, e il certificato di ogni sito, nella pagina Rete.",
         help: "Orbitale legge l'API di Traefik (api.insecure sulla porta 8080, oppure il router della dashboard con la sua basic auth) e legge soltanto.",
         fields: {
           url: { label: "URL dell'API di Traefik", help: "Dove si apre la dashboard, ad esempio http://192.168.1.13:8080 o https://traefik.lan. Va bene anche l'indirizzo /dashboard/." },
@@ -673,7 +673,7 @@ const it: Messages = {
         },
       },
       caddy: {
-        description: "Ogni sito del tuo Caddyfile con i suoi backend, e la scadenza dei certificati, nella pagina Servizi.",
+        description: "Ogni sito del tuo Caddyfile con i suoi backend, e la scadenza dei certificati, nella pagina Rete.",
         help: "Orbitale legge l'API di amministrazione di Caddy, che non ha login e può cambiare la configurazione. Lasciala su localhost e aggiungi il sito in sola lettura descritto nel README (porta 2020): solo GET, solo dall'indirizzo di Orbitale.",
         fields: {
           url: { label: "URL dell'API di amministrazione", help: "Ad esempio http://192.168.1.13:2020 per il sito in sola lettura, oppure l'API di amministrazione stessa sulla porta 2019." },
@@ -684,7 +684,7 @@ const it: Messages = {
         },
       },
       npm: {
-        description: "Proxy host e redirect con i certificati Let's Encrypt, nella pagina Servizi.",
+        description: "Proxy host e redirect con i certificati Let's Encrypt, nella pagina Rete.",
         help: "Crea un utente per Orbitale in Nginx Proxy Manager (Users → Add User) con permessi di sola lettura su host e certificati, senza autenticazione a due fattori.",
         fields: {
           url: { label: "URL di amministrazione", help: "L'interfaccia di amministrazione, di solito sulla porta 81, ad esempio http://192.168.1.13:81." },
@@ -720,7 +720,7 @@ const it: Messages = {
         },
       },
       immich: {
-        description: "Foto, video e spazio della libreria, disco libero e lavori in background, come valori per i widget.",
+        description: "Foto e video, libreria e disco, spazio per utente e lavori in background nella pagina Media, e come valori per i widget.",
         help: "In Immich: Impostazioni account → Chiavi API → Nuova chiave API. Usa la chiave di un amministratore: i totali della libreria sono solo per gli admin. Orbitale legge soltanto.",
         fields: {
           url: { label: "URL di Immich", help: "L'indirizzo web, ad esempio http://192.168.1.30:2283." },
@@ -730,7 +730,7 @@ const it: Messages = {
         },
       },
       speedtest: {
-        description: "Download, upload e ping dell'ultimo test di Speedtest Tracker, come valori per i widget.",
+        description: "Download, upload e ping con storico e grafici nella pagina Rete, e come valori per i widget.",
         help: "Le versioni recenti vogliono un token API: in Speedtest Tracker apri API Tokens e creane uno con l'abilità results:read. Le versioni vecchie rispondono senza.",
         fields: {
           url: { label: "URL di Speedtest Tracker", help: "L'indirizzo web, ad esempio http://192.168.1.30:8765." },
@@ -740,7 +740,7 @@ const it: Messages = {
         },
       },
       tailscale: {
-        description: "Dispositivi online, quando è stato visto ognuno, chiavi in scadenza e aggiornamenti del client, come valori per i widget.",
+        description: "Dispositivi online, indirizzi, chiavi in scadenza e aggiornamenti del client nella pagina Rete, e come valori per i widget.",
         help: "Nella console di Tailscale: Settings → Keys → Generate access token. I token durano al massimo 90 giorni; un client OAuth con lo scope devices:core:read non scade.",
         fields: {
           api_key: { label: "Token di accesso API", help: "Inizia con tskey-api-. Salvato cifrato." },

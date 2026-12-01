@@ -13,17 +13,17 @@ Un solo container. Niente Prometheus, niente Grafana, niente YAML per partire.
 [![React](https://img.shields.io/badge/React-TypeScript-3178C6?style=flat-square&logo=react&logoColor=white)](web/)
 [![SQLite](https://img.shields.io/badge/storage-SQLite-003B57?style=flat-square&logo=sqlite&logoColor=white)](#come-funziona)
 [![Docker](https://img.shields.io/badge/un-container-2496ED?style=flat-square&logo=docker&logoColor=white)](#avvio-rapido)
-[![Release](https://img.shields.io/badge/release-v0.4.0-7c5cff?style=flat-square)](https://git.homelab.local/xaer/orbitale/releases)
+[![Release](https://img.shields.io/badge/release-v0.4.1-7c5cff?style=flat-square)](https://git.homelab.local/xaer/orbitale/releases)
 [![Build](https://git.homelab.local/xaer/orbitale/actions/workflows/build.yml/badge.svg?branch=master)](https://git.homelab.local/xaer/orbitale/actions?workflow=build.yml)
 [![Stato](https://img.shields.io/badge/stato-pre--1.0-f59e0b?style=flat-square)](#release)
 
 [English](README.md) · **Italiano**
 
-[Funzioni](#funzioni) · [Integrazioni](#integrazioni) · [Avvio rapido](#avvio-rapido) · [Screenshot](#screenshot) · [Configurazione](#configurazione) · [Release](#release) · [Roadmap](#roadmap) · [Contribuire](#contribuire)
+[Funzioni](#funzioni) · [Integrazioni](#integrazioni) · [Avvio rapido](#avvio-rapido) · [Screenshot](#screenshot) · [Configurazione](#configurazione) · [Release](#release) · [Roadmap](#roadmap) · [Sviluppato con l'AI](#sviluppato-con-lai) · [Contribuire](#contribuire)
 
 <br>
 
-<img src="docs/screenshots/it/hero.webp" alt="Panoramica di Orbitale in tema scuro su desktop e telefono: meteo, orologio, valori di Home Assistant, link rapidi, KPI del lab con sparkline" width="100%">
+<img src="docs/screenshots/it/hero.webp" alt="Panoramica di Orbitale in tema scuro: avvisi, orologio, meteo, valori di Home Assistant e Forgejo, risultato di Speedtest e link rapidi" width="100%">
 
 </div>
 
@@ -144,13 +144,13 @@ salvate cifrate e ogni integrazione **legge soltanto**.
 | <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/adguard-home.png" width="28" alt=""> | **AdGuard Home** | Pannello DNS in **Rete**, quota bloccata in panoramica | Utente e password dell'interfaccia web |
 | <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/pi-hole.png" width="28" alt=""> | **Pi-hole** v6 | Lo stesso pannello DNS | App password, la password web, o nessuna |
 | <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/jellyfin.png" width="28" alt=""> | **Jellyfin / Emby** | **Media**: stream con transcodifica, conteggi delle librerie | Chiave API |
-| <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/plex.png" width="28" alt=""> | **Plex** | **Media**: stream, dimensione di ogni libreria | L'`X-Plex-Token` del proprietario |
+| <img src="https://cdn.jsdelivr.net/gh/selfhst/icons/png/plex.png" width="28" alt=""> | **Plex** | **Media**: stream, dimensione di ogni libreria | L'`X-Plex-Token` del proprietario |
 | <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/sonarr.png" width="28" alt=""> | **Sonarr, Radarr, Lidarr** | **Media**: coda con problemi, prossimi 7 giorni, mancanti, salute | Chiave API (un'integrazione per app) |
 | <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/qbittorrent.png" width="28" alt=""> | **qBittorrent** | **Media**: velocità e torrent attivi | Login della Web UI, o nessuno se in whitelist |
 | <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/transmission.png" width="28" alt=""> | **Transmission** | **Media**: velocità e torrent attivi | Login RPC, se impostato |
-| <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/home-assistant.png" width="28" alt=""> | **Home Assistant** | Entità e attributi per i widget **Valori**; pattern come `sensor.*_temperature` | Token di accesso a lunga vita |
+| <img src="https://cdn.jsdelivr.net/gh/selfhst/icons/png/home-assistant.png" width="28" alt=""> | **Home Assistant** | Entità e attributi per i widget **Valori**; pattern come `sensor.*_temperature` | Token di accesso a lunga vita |
 | <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/forgejo.png" width="28" alt=""> | **Forgejo / Gitea** | PR e issue aperte, notifiche non lette, esito dell'ultima esecuzione di Actions dei repository scelti | Token di accesso con permessi di lettura |
-| <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/immich.png" width="28" alt=""> | **Immich** | Pagina **Media**: foto, video, libreria e disco, spazio e quota per utente, lavori in background, aggiornamenti | Chiave API di un amministratore |
+| <img src="https://cdn.jsdelivr.net/gh/selfhst/icons/png/immich.png" width="28" alt=""> | **Immich** | Pagina **Media**: foto, video, libreria e disco, spazio e quota per utente, lavori in background, aggiornamenti | Chiave API di un amministratore |
 | <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/speedtest-tracker.png" width="28" alt=""> | **Speedtest Tracker** | Ultimi download, upload, ping ed esito | Token API (`results:read`), o nessuno nelle versioni vecchie |
 | <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/tailscale.png" width="28" alt=""> | **Tailscale** | Pagina **Rete**: dispositivi online e ultimo contatto, chiavi in scadenza entro 14 giorni, aggiornamenti del client | Token di accesso API o client OAuth (`devices:core:read`) |
 | `{ }` | **API JSON** | Qualsiasi campo di qualsiasi API HTTP che risponde in JSON (`Etichetta = data.items.0.value unità`) | Header facoltativo, ad esempio `X-Api-Key` |
@@ -252,23 +252,27 @@ container come progetto in Container Manager.
 <table>
 <tr>
 <td width="50%"><img src="docs/screenshots/it/overview-light.webp" alt="Panoramica in tema chiaro: KPI del lab e grafici di CPU e memoria per host"><br><sub><b>Panoramica</b> · KPI, grafici per host, schede live</sub></td>
-<td width="50%"><img src="docs/screenshots/it/proxies.webp" alt="Pagina Servizi con le rotte di Caddy e Traefik, backend e giorni dei certificati"><br><sub><b>Reverse proxy</b> · rotte, stato dei backend, certificati</sub></td>
+<td width="50%"><img src="docs/screenshots/it/proxies.webp" alt="Pagina Rete in tema scuro con le rotte di Caddy e Traefik, backend e giorni dei certificati"><br><sub><b>Reverse proxy</b> · rotte, stato dei backend, certificati</sub></td>
 </tr>
 <tr>
 <td><img src="docs/screenshots/it/services.webp" alt="Pagina Servizi con i monitor di Uptime Kuma"><br><sub><b>Servizi</b> · monitor, tempi di risposta, uptime</sub></td>
-<td><img src="docs/screenshots/it/media.webp" alt="Pagina Media in tema scuro con riproduzioni in corso, librerie e qBittorrent"><br><sub><b>Media</b> · in riproduzione, librerie, download</sub></td>
+<td><img src="docs/screenshots/it/media.webp" alt="Pagina Media in tema scuro con riproduzioni in corso, librerie di Jellyfin e il pannello di Immich"><br><sub><b>Media</b> · in riproduzione, librerie, Immich</sub></td>
 </tr>
 <tr>
 <td><img src="docs/screenshots/it/containers.webp" alt="Pagina Container raggruppata per stack"><br><sub><b>Container</b> · per ambiente e stack</sub></td>
-<td><img src="docs/screenshots/it/network.webp" alt="Pagina Rete con traffico per host e pannello DNS"><br><sub><b>Rete</b> · traffico e filtro DNS</sub></td>
+<td><img src="docs/screenshots/it/network.webp" alt="Pagina Rete con l'indice delle sezioni, il traffico per host e il pannello di Speedtest"><br><sub><b>Rete</b> · traffico, velocità internet, DNS</sub></td>
 </tr>
 <tr>
 <td><img src="docs/screenshots/it/host.webp" alt="Dettaglio host in tema scuro con grafici di CPU, memoria, rete e temperatura"><br><sub><b>Dettaglio host</b> · ogni metrica nel tempo</sub></td>
 <td><img src="docs/screenshots/it/integrations.webp" alt="Catalogo delle integrazioni con una scheda per servizio"><br><sub><b>Integrazioni</b> · un wizard per ogni servizio</sub></td>
 </tr>
+<tr>
+<td><img src="docs/screenshots/it/vpn.webp" alt="Pannello Tailscale nella pagina Rete: dispositivi online, indirizzi, chiavi in scadenza e aggiornamenti del client"><br><sub><b>Tailscale</b> · dispositivi, chiavi, aggiornamenti</sub></td>
+<td align="center"><img src="docs/screenshots/it/phone.webp" alt="Panoramica su telefono in tema scuro" width="45%"><br><sub><b>Telefono</b> · la stessa dashboard, su una colonna</sub></td>
+</tr>
 </table>
 
-<sub>Gli screenshot usano server finti con dati dimostrativi.</sub>
+<sub>Gli screenshot sono presi dalla versione attuale, collegata a server dimostrativi con dati inventati.</sub>
 
 ## Come funziona
 
@@ -387,7 +391,7 @@ porta 2019 solo all'indirizzo di Orbitale.
 
 | | |
 | --- | --- |
-| Ultima release | **[0.4.0](https://git.homelab.local/xaer/orbitale/releases/tag/v0.4.0)** · 1 dicembre 2026 · Immich nella pagina Media: libreria, utenti, disco e lavori in background |
+| Ultima release | **[0.4.1](https://git.homelab.local/xaer/orbitale/releases/tag/v0.4.1)** · 1 dicembre 2026 · Icone di Immich, Home Assistant e Plex, nuovi screenshot, sezione sull'AI |
 | Cosa è cambiato | [CHANGELOG.md](CHANGELOG.md) (in inglese) · [tutte le release](https://git.homelab.local/xaer/orbitale/releases) |
 | Problemi noti | [issue aperte](https://git.homelab.local/xaer/orbitale/issues?state=open) |
 
@@ -400,7 +404,7 @@ Ogni release è un tag `vX.Y.Z` e la CI pubblica l'immagine con tre tag:
 | Tag dell'immagine | Segue | Usalo per |
 | --- | --- | --- |
 | `:0.4` | l'ultima correzione della 0.4 | uno stack da aggiornare in sicurezza |
-| `:0.4.0` | esattamente quella release | fissare una versione o tornare indietro |
+| `:0.4.1` | esattamente quella release | fissare una versione o tornare indietro |
 | `:latest` | `master`, anche tra una release e l'altra | provare le novità |
 
 ## Roadmap
@@ -416,6 +420,15 @@ Prossimi passi, da [docs/integrations-roadmap.md](docs/integrations-roadmap.md):
 - [ ] Widget media e grafici storici per qualsiasi valore
 - [ ] Regole di allerta con ntfy, Gotify o webhook
 - [ ] Un'immagine container pubblica
+
+## Sviluppato con l'AI
+
+Orbitale è sviluppato con un aiuto sostanziale di assistenti di
+programmazione basati su AI (Claude, di Anthropic). L'AI scrive buona parte
+del codice, dei test e della documentazione. Un maintainer umano decide cosa
+entra, rivede e prova ogni modifica su un homelab vero, e ne è responsabile.
+I contributi fatti con l'AI sono benvenuti alle stesse condizioni: vedi
+[CONTRIBUTING.md](CONTRIBUTING.md#ai-assisted-contributions).
 
 ## Contribuire
 
@@ -439,10 +452,10 @@ cd web && npm run dev                              # hot reload su :5173, API in
 
 | Endpoint | Descrizione |
 | --- | --- |
-| `GET /api/v1/stream` | Server-Sent Events: uno `snapshot`, poi gli aggiornamenti (`host`, `guests`, `monitors`, `containers`, `media`, `values`, `proxies`, ...) |
+| `GET /api/v1/stream` | Server-Sent Events: uno `snapshot`, poi gli aggiornamenti (`host`, `guests`, `monitors`, `containers`, `media`, `values`, `proxies`, `tailnets`, `photos`, ...) |
 | `GET /api/v1/hosts` | Stato attuale di ogni host |
 | `GET /api/v1/series?metric=cpu_usage_percent&range=24h` | Storico; filtri `host=` e `label.<k>=`, risoluzione scelta dall'intervallo |
-| `GET /api/v1/monitors`, `/containers`, `/media`, `/values`, `/proxies` | Quello che riportano le integrazioni |
+| `GET /api/v1/monitors`, `/containers`, `/media`, `/values`, `/proxies`, `/tailnets`, `/photos` | Quello che riportano le integrazioni |
 | `POST /api/v1/ingest` | Invio dell'agent, `Authorization: Bearer <token>`, array JSON di batch, gzip facoltativo |
 
 </details>
