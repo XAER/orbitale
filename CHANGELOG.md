@@ -11,6 +11,26 @@ minor version. `:latest` follows `master`.
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-01
+
+### Added
+
+- Network page: a Tailscale panel with every device of the tailnet, online
+  or last seen, Tailscale IP, OS, key expiry and client updates, plus counts
+  of offline devices, keys expiring within 14 days and pending updates.
+  Search appears above 8 devices. The data is served at `/api/v1/tailnets`.
+- Network page: sections (traffic, internet, DNS, reverse proxies, VPN) with
+  an index of chips on top that also shows proxy problems and offline
+  devices. Links such as `/network#net-proxy` open on that section and keep
+  it in view while panels above it load.
+
+### Changed
+
+- Reverse proxies (Traefik, Caddy, Nginx Proxy Manager) moved from the
+  Services page to the Network page, with the "All / Problems" filter.
+  Services keeps the Uptime Kuma monitors and a short summary listing only
+  the sites with a problem, linking to the Network page.
+
 ## [0.2.1] - 2026-12-01
 
 ### Fixed
@@ -86,7 +106,8 @@ First versioned release.
   Integrations were off-screen).
 - Phones: the host page no longer scrolls sideways.
 
-[Unreleased]: https://git.homelab.local/xaer/orbitale/compare/v0.2.1...master
+[Unreleased]: https://git.homelab.local/xaer/orbitale/compare/v0.3.0...master
+[0.3.0]: https://git.homelab.local/xaer/orbitale/compare/v0.2.1...v0.3.0
 [0.2.1]: https://git.homelab.local/xaer/orbitale/compare/v0.2.0...v0.2.1
 [0.2.0]: https://git.homelab.local/xaer/orbitale/compare/v0.1.1...v0.2.0
 [0.1.1]: https://git.homelab.local/xaer/orbitale/compare/v0.1.0...v0.1.1

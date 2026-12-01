@@ -279,6 +279,7 @@ export interface LiveData {
   media: Media[] | null;
   values: ValueSet[] | null;
   proxies: Proxy[] | null;
+  tailnets: Tailnet[] | null;
   status: StreamStatus;
   serverOffset: number;
 }
@@ -346,6 +347,30 @@ export async function fetchSeries(metric: string, range: RangeKey, host?: string
     throw new Error(body.error ?? `HTTP ${res.status}`);
   }
   return (await res.json()) as SeriesResponse;
+}
+
+/** One machine of a tailnet. Times are unix seconds; keyExpires is absent when expiry is disabled. */
+export interface TailnetDevice {
+  name: string;
+  fqdn?: string;
+  os?: string;
+  user?: string;
+  addresses?: string[];
+  tags?: string[];
+  online: boolean;
+  lastSeen?: number;
+  keyExpires?: number;
+  clientVersion?: string;
+  updateAvailable?: boolean;
+}
+
+/** A mesh VPN (Tailscale) and its devices. */
+export interface Tailnet {
+  instance: string;
+  name: string;
+  source: string;
+  devices: TailnetDevice[];
+  updated: number;
 }
 
 /** One speed test, read from Speedtest Tracker on demand. Speeds in Mbit/s, times in ms. */
@@ -419,6 +444,7 @@ export function useLiveHosts(): LiveData {
   const [media, setMedia] = useState<Media[] | null>(null);
   const [values, setValues] = useState<ValueSet[] | null>(null);
   const [proxies, setProxies] = useState<Proxy[] | null>(null);
+  const [tailnets, setTailnets] = useState<Tailnet[] | null>(null);
   const [status, setStatus] = useState<StreamStatus>("connecting");
   const [serverOffset, setServerOffset] = useState(0);
   const map = useRef(new Map<string, HostSnapshot>());
@@ -438,6 +464,7 @@ export function useLiveHosts(): LiveData {
         media?: Media[];
         values?: ValueSet[];
         proxies?: Proxy[];
+        tailnets?: Tailnet[];
         serverTime: number;
       };
       map.current = new Map(data.hosts.map((h) => [h.name, h]));
@@ -449,6 +476,7 @@ export function useLiveHosts(): LiveData {
       setMedia(data.media ?? []);
       setValues(data.values ?? []);
       setProxies(data.proxies ?? []);
+      setTailnets(data.tailnets ?? []);
       setServerOffset(data.serverTime - Date.now() / 1000);
       setStatus("live");
       publish();
@@ -486,6 +514,9 @@ export function useLiveHosts(): LiveData {
     es.addEventListener("proxies", (e) => {
       setProxies((JSON.parse((e as MessageEvent<string>).data) as { proxies: Proxy[] }).proxies);
     });
+    es.addEventListener("tailnets", (e) => {
+      setTailnets((JSON.parse((e as MessageEvent<string>).data) as { tailnets: Tailnet[] }).tailnets);
+    });
     es.addEventListener("integration", () => {
       window.dispatchEvent(new Event("orbitale:integration"));
     });
@@ -516,7 +547,7 @@ export function useLiveHosts(): LiveData {
     return () => window.clearInterval(id);
   }, [serverOffset]);
 
-  return { hosts, guests, monitors, containers, dns, storage, media, values, proxies, status, serverOffset };
+  return { hosts, guests, monitors, containers, dns, storage, media, values, proxies, tailnets, status, serverOffset };
 }
 
 /** Polls a metric for a range, refreshing at a rate that fits the range. */

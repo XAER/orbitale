@@ -1,8 +1,8 @@
 import { useMemo, useState, type ReactNode } from "react";
-import { useSeries, type Monitor, type Point, type SeriesResponse } from "../api";
+import { useSeries, type Monitor, type Point, type Proxy, type ProxyRoute, type SeriesResponse } from "../api";
 import { CheckCircleIcon, ExternalIcon } from "../components/Icons";
 import { KpiTile } from "../components/KpiTile";
-import { certNeedsCare, ProxyPanel, routeHasIssue } from "../components/ProxyPanel";
+import { certDaysLeft, certNeedsCare, routeHasIssue } from "../components/ProxyPanel";
 import { PageHeader } from "../components/Page";
 import { Segmented } from "../components/Segmented";
 import { Spark } from "../components/Spark";
@@ -15,6 +15,66 @@ import { Link } from "../router";
 export const MONITOR_HOST = "@monitors";
 /** Certificates closer than this to expiry are flagged. */
 export const CERT_WARN_DAYS = 14;
+
+/** What is wrong with a route, in a few words. */
+function routeProblem(r: ProxyRoute, now: number, t: ReturnType<typeof useT>): string {
+  if (r.status === "error") return t("services.proxy.status.error");
+  if ((r.upstreams ?? []).some((u) => u.status === "down")) return t("services.proxy.backendDown");
+  const days = certDaysLeft(r.cert, now);
+  if (days !== null && days <= 0) return t("services.certExpired");
+  if (r.cert?.valid === false) return t("services.certInvalid");
+  return days !== null ? `${t("services.cert")} · ${t("services.certDays", { count: days })}` : t("services.certInvalid");
+}
+
+/**
+ * Reverse proxies live on the Network page; here only the sites that need
+ * attention, next to the monitors, with a way to the full list.
+ */
+function ProxySummary({ proxies, now }: { proxies: Proxy[]; now: number }) {
+  const t = useT();
+  const rows = proxies.flatMap((p) => (p.routes ?? []).filter((r) => routeHasIssue(r, now)).map((r) => ({ p, r })));
+  const total = proxies.reduce((n, p) => n + (p.routes ?? []).filter((r) => r.status !== "disabled").length, 0);
+  return (
+    <section className="card table-wrap" aria-labelledby="h-proxy-summary">
+      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "baseline", justifyContent: "space-between", gap: 8, padding: "16px 16px 4px" }}>
+        <h2 id="h-proxy-summary" className="section-title">
+          {t("services.proxySummary.title")}
+        </h2>
+        <Link href="/network#net-proxy" className="target-link">
+          {t("services.proxySummary.all", { count: total })}
+        </Link>
+      </div>
+      {rows.length === 0 ? (
+        <p style={{ padding: "4px 16px 16px", margin: 0, color: "var(--text-muted)" }}>{t("services.proxySummary.ok", { count: total })}</p>
+      ) : (
+        <table className="table">
+          <thead>
+            <tr>
+              <th scope="col">{t("services.proxy.site")}</th>
+              <th scope="col">{t("services.proxySummary.problem")}</th>
+              <th scope="col" className="hide-sm">
+                {t("services.proxySummary.proxy")}
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map(({ p, r }) => (
+              <tr key={`${p.instance}/${r.id}`}>
+                <td style={{ fontWeight: 600, overflowWrap: "anywhere" }}>{r.hosts[0] ?? t("services.proxy.anyHost")}</td>
+                <td>
+                  <span className="pill" data-state="offline">
+                    {routeProblem(r, now, t)}
+                  </span>
+                </td>
+                <td className="hide-sm muted">{p.name || p.app}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </section>
+  );
+}
 
 const ORDER: Record<string, number> = { down: 0, pending: 1, maintenance: 2, up: 3 };
 
@@ -190,8 +250,6 @@ export function Services({ lab, actions }: { lab: Lab; actions: ReactNode }) {
         />
       </section>
 
-      {all.length === 0 && !loading && <div className="proxy-filter">{filterControl}</div>}
-
       {(all.length > 0 || loading) && (
       <section className="card table-wrap" aria-labelledby="h-monitors">
         <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 12, padding: "16px 16px 4px" }}>
@@ -278,9 +336,7 @@ export function Services({ lab, actions }: { lab: Lab; actions: ReactNode }) {
         )}
       </section>
       )}
-      {proxies.map((p) => (
-        <ProxyPanel key={p.instance} proxy={p} now={lab.now} issuesOnly={filter === "issues"} />
-      ))}
+      {proxies.length > 0 && <ProxySummary proxies={proxies} now={lab.now} />}
     </>
   );
 }

@@ -90,6 +90,10 @@ type device struct {
 	KeyExpiryDisabled  bool      `json:"keyExpiryDisabled"`
 	UpdateAvailable    bool      `json:"updateAvailable"`
 	ConnectedToControl *bool     `json:"connectedToControl"`
+	User               string    `json:"user"`
+	Addresses          []string  `json:"addresses"`
+	Tags               []string  `json:"tags"`
+	ClientVersion      string    `json:"clientVersion"`
 }
 
 type devices struct {
@@ -136,7 +140,39 @@ func (c *Client) Poll(ctx context.Context) (integrations.Result, error) {
 	if err != nil {
 		return integrations.Result{}, err
 	}
-	return integrations.Result{Values: c.values(list)}, nil
+	return integrations.Result{Values: c.values(list), Tailnet: c.devices(list)}, nil
+}
+
+// devices lists every device for the Network page, online ones first.
+func (c *Client) devices(list []device) *integrations.Tailnet {
+	out := make([]integrations.TailnetDevice, 0, len(list))
+	for _, d := range list {
+		td := integrations.TailnetDevice{
+			Name:            short(d),
+			FQDN:            strings.TrimSuffix(d.Name, "."),
+			OS:              d.OS,
+			User:            d.User,
+			Addresses:       d.Addresses,
+			Tags:            d.Tags,
+			Online:          c.online(d),
+			ClientVersion:   d.ClientVersion,
+			UpdateAvailable: d.UpdateAvailable,
+		}
+		if !d.LastSeen.IsZero() {
+			td.LastSeen = d.LastSeen.Unix()
+		}
+		if !d.KeyExpiryDisabled && !d.Expires.IsZero() {
+			td.KeyExpires = d.Expires.Unix()
+		}
+		out = append(out, td)
+	}
+	sort.SliceStable(out, func(i, j int) bool {
+		if out[i].Online != out[j].Online {
+			return out[i].Online
+		}
+		return strings.ToLower(out[i].Name) < strings.ToLower(out[j].Name)
+	})
+	return &integrations.Tailnet{Source: Type, Devices: out}
 }
 
 // online uses connectedToControl when the API sends it, else a recent

@@ -135,6 +135,9 @@ type Result struct {
 	// Proxy is the latest state of a reverse proxy (routes and their
 	// certificates), if the type reports one.
 	Proxy *Proxy
+	// Tailnet is the latest state of a mesh VPN (Tailscale), if the type
+	// reports one.
+	Tailnet *Tailnet
 	// Warnings are partial failures (e.g. one node unreadable) shown on the
 	// instance's status without failing the whole poll.
 	Warnings []string
@@ -640,3 +643,30 @@ type SpeedtestHistory interface {
 // ErrNoHistory is returned by SpeedtestHistory when the service cannot list
 // past results (for example an old version without the v1 API).
 var ErrNoHistory = errors.New("this version of the service cannot list past results")
+
+// Tailnet is a mesh VPN and its devices, as Tailscale reports them.
+type Tailnet struct {
+	Instance string          `json:"instance"`
+	Name     string          `json:"name"`
+	Source   string          `json:"source"`
+	Devices  []TailnetDevice `json:"devices"`
+	Updated  int64           `json:"updated"`
+}
+
+// TailnetDevice is one machine of a tailnet.
+type TailnetDevice struct {
+	Name string `json:"name"`
+	// FQDN is the MagicDNS name, e.g. nas.tail1234.ts.net.
+	FQDN      string   `json:"fqdn,omitempty"`
+	OS        string   `json:"os,omitempty"`
+	User      string   `json:"user,omitempty"`
+	Addresses []string `json:"addresses,omitempty"`
+	Tags      []string `json:"tags,omitempty"`
+	Online    bool     `json:"online"`
+	// LastSeen and KeyExpires are unix seconds; KeyExpires is 0 when key
+	// expiry is disabled for the device.
+	LastSeen        int64  `json:"lastSeen,omitempty"`
+	KeyExpires      int64  `json:"keyExpires,omitempty"`
+	ClientVersion   string `json:"clientVersion,omitempty"`
+	UpdateAvailable bool   `json:"updateAvailable,omitempty"`
+}

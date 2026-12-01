@@ -13,7 +13,7 @@ One container. No Prometheus, no Grafana, no YAML to start.
 [![React](https://img.shields.io/badge/React-TypeScript-3178C6?style=flat-square&logo=react&logoColor=white)](web/)
 [![SQLite](https://img.shields.io/badge/storage-SQLite-003B57?style=flat-square&logo=sqlite&logoColor=white)](#how-it-works)
 [![Docker](https://img.shields.io/badge/one-container-2496ED?style=flat-square&logo=docker&logoColor=white)](#quick-start)
-[![Release](https://img.shields.io/badge/release-v0.2.1-7c5cff?style=flat-square)](https://git.homelab.local/xaer/orbitale/releases)
+[![Release](https://img.shields.io/badge/release-v0.3.0-7c5cff?style=flat-square)](https://git.homelab.local/xaer/orbitale/releases)
 [![Build](https://git.homelab.local/xaer/orbitale/actions/workflows/build.yml/badge.svg?branch=master)](https://git.homelab.local/xaer/orbitale/actions?workflow=build.yml)
 [![Status](https://img.shields.io/badge/status-pre--1.0-f59e0b?style=flat-square)](#releases)
 
@@ -73,8 +73,9 @@ by stack with state, health, CPU and memory. Search and filter by state.
 
 ### ✅ Services and reverse proxies
 Uptime Kuma monitors with response time, uptime and certificate expiry. Every
-site behind Traefik, Caddy or Nginx Proxy Manager with its backends, their
-health and the certificate it really serves.
+site behind Traefik, Caddy or Nginx Proxy Manager, on the Network page, with
+its backends, their health and the certificate it really serves; Services
+lists only the sites with a problem.
 
 </td>
 <td valign="top">
@@ -136,9 +137,9 @@ every integration **only reads**.
 | <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/portainer.png" width="28" alt=""> | **Portainer** | **Containers** page for every environment, by stack | Access token |
 | <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/docker.png" width="28" alt=""> | **Docker** | The same page for one Docker host, without Portainer | A mounted socket, a socket proxy (`CONTAINERS=1`, `INFO=1`) or a TCP address |
 | <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/uptime-kuma.png" width="28" alt=""> | **Uptime Kuma** | **Services** page: status, response times, certificates | API key (reads `/metrics`) |
-| <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/traefik.png" width="28" alt=""> | **Traefik** (v2, v3) | **Services** page: routers, backends with health, certificates | None, or the dashboard's basic auth |
-| <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/caddy.png" width="28" alt=""> | **Caddy** | **Services** page: every site of the config, upstreams, certificates | None: the admin API, see [below](#caddy-admin-api) |
-| <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/nginx-proxy-manager.png" width="28" alt=""> | **Nginx Proxy Manager** | **Services** page: proxy and redirection hosts, Let's Encrypt expiry | A user's email and password, without 2FA |
+| <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/traefik.png" width="28" alt=""> | **Traefik** (v2, v3) | **Network** page: routers, backends with health, certificates | None, or the dashboard's basic auth |
+| <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/caddy.png" width="28" alt=""> | **Caddy** | **Network** page: every site of the config, upstreams, certificates | None: the admin API, see [below](#caddy-admin-api) |
+| <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/nginx-proxy-manager.png" width="28" alt=""> | **Nginx Proxy Manager** | **Network** page: proxy and redirection hosts, Let's Encrypt expiry | A user's email and password, without 2FA |
 | <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/adguard-home.png" width="28" alt=""> | **AdGuard Home** | DNS panel on **Network**, blocked share on the overview | Web UI username and password |
 | <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/pi-hole.png" width="28" alt=""> | **Pi-hole** v6 | The same DNS panel | App password, the web password, or none |
 | <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/jellyfin.png" width="28" alt=""> | **Jellyfin / Emby** | **Media**: streams with transcoding, library counts | API key |
@@ -150,7 +151,7 @@ every integration **only reads**.
 | <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/forgejo.png" width="28" alt=""> | **Forgejo / Gitea** | Open PRs and issues, unread notifications, whether the last Actions run of chosen repositories passed | Access token with read scopes |
 | <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/immich.png" width="28" alt=""> | **Immich** | Photos, videos, library size, free disk, background jobs | An admin's API key |
 | <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/speedtest-tracker.png" width="28" alt=""> | **Speedtest Tracker** | Last download, upload, ping and result | API token (`results:read`), or none on older versions |
-| <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/tailscale.png" width="28" alt=""> | **Tailscale** | Devices online and last seen, keys expiring within 14 days, client updates | API access token or OAuth client (`devices:core:read`) |
+| <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/tailscale.png" width="28" alt=""> | **Tailscale** | **Network** page: devices online and last seen, keys expiring within 14 days, client updates | API access token or OAuth client (`devices:core:read`) |
 | `{ }` | **JSON API** | Any field of any HTTP API that answers JSON (`Label = data.items.0.value unit`) | Optional header, e.g. `X-Api-Key` |
 
 Missing yours? The [roadmap](docs/integrations-roadmap.md) lists what comes
@@ -381,20 +382,20 @@ address in the host firewall.
 
 | | |
 | --- | --- |
-| Latest release | **[0.2.1](https://git.homelab.local/xaer/orbitale/releases/tag/v0.2.1)** · 1 December 2026 · Caddy configs with `header_up` work, safer Caddy setup |
+| Latest release | **[0.3.0](https://git.homelab.local/xaer/orbitale/releases/tag/v0.3.0)** · 1 December 2026 · Network page in sections: reverse proxies and Tailscale devices |
 | What changed | [CHANGELOG.md](CHANGELOG.md) · [all releases](https://git.homelab.local/xaer/orbitale/releases) |
 | Known issues | [open issues](https://git.homelab.local/xaer/orbitale/issues?state=open) |
 
 Orbitale is before 1.0. A minor version (0.**x**.0) adds features and may
 change settings or the HTTP API; the changelog says when it does. A patch
-version (0.2.**x**) only fixes bugs.
+version (0.3.**x**) only fixes bugs.
 
 Every release is a `vX.Y.Z` tag, and CI publishes the image under three tags:
 
 | Image tag | Follows | Use it for |
 | --- | --- | --- |
-| `:0.2` | the latest fix of 0.2 | a stack you want to update safely |
-| `:0.2.1` | exactly that release | pinning, or going back |
+| `:0.3` | the latest fix of 0.3 | a stack you want to update safely |
+| `:0.3.0` | exactly that release | pinning, or going back |
 | `:latest` | `master`, also between releases | trying what's next |
 
 ## Roadmap

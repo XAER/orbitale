@@ -71,6 +71,7 @@ type liveState struct {
 	media      *perInstance[integrations.Media]
 	values     *perInstance[integrations.ValueSet]
 	proxies    *perInstance[integrations.Proxy]
+	tailnets   *perInstance[integrations.Tailnet]
 
 	mu    sync.RWMutex
 	names map[string]string // instance id -> display name
@@ -110,6 +111,9 @@ func newLiveState() *liveState {
 		proxies: newPerInstance(func(a, b integrations.Proxy) bool {
 			return strings.ToLower(a.Name) < strings.ToLower(b.Name)
 		}),
+		tailnets: newPerInstance(func(a, b integrations.Tailnet) bool {
+			return strings.ToLower(a.Name) < strings.ToLower(b.Name)
+		}),
 		names: map[string]string{},
 	}
 }
@@ -138,6 +142,7 @@ func (s *Server) snapshot() map[string]any {
 		"media":      s.state.media.all(),
 		"values":     s.state.values.all(),
 		"proxies":    s.state.proxies.all(),
+		"tailnets":   s.state.tailnets.all(),
 		"serverTime": s.now().Unix(),
 	}
 }
@@ -252,6 +257,18 @@ func (s *Server) ApplyResult(instance, typ string, res integrations.Result, at t
 		s.state.proxies.set(instance, []integrations.Proxy{p})
 		s.publishList("proxies", s.state.proxies.all())
 	}
+	if res.Tailnet != nil {
+		n := *res.Tailnet
+		n.Instance = instance
+		n.Name = s.state.name(instance)
+		n.Source = typ
+		n.Updated = ts
+		if n.Devices == nil {
+			n.Devices = []integrations.TailnetDevice{}
+		}
+		s.state.tailnets.set(instance, []integrations.Tailnet{n})
+		s.publishList("tailnets", s.state.tailnets.all())
+	}
 }
 
 // Forget implements integrations.Sink.
@@ -280,6 +297,9 @@ func (s *Server) Forget(instance string) {
 	if s.state.proxies.drop(instance) {
 		s.publishList("proxies", s.state.proxies.all())
 	}
+	if s.state.tailnets.drop(instance) {
+		s.publishList("tailnets", s.state.tailnets.all())
+	}
 }
 
 func (s *Server) handleGuests(w http.ResponseWriter, _ *http.Request) {
@@ -304,6 +324,10 @@ func (s *Server) handleMedia(w http.ResponseWriter, _ *http.Request) {
 
 func (s *Server) handleProxies(w http.ResponseWriter, _ *http.Request) {
 	writeJSON(w, map[string]any{"proxies": s.state.proxies.all()})
+}
+
+func (s *Server) handleTailnets(w http.ResponseWriter, _ *http.Request) {
+	writeJSON(w, map[string]any{"tailnets": s.state.tailnets.all()})
 }
 
 func (s *Server) handleValues(w http.ResponseWriter, _ *http.Request) {

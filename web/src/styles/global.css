@@ -2414,3 +2414,38 @@ a.proxy-site:hover {
 .speedtest-charts {
   grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
 }
+
+/* Network page: section index and sections */
+.section-nav .chip {
+  text-decoration: none;
+}
+.chip-note {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.chip-note[data-tone="critical"] {
+  font-weight: 600;
+  color: var(--status-critical-ink);
+}
+.net-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  min-width: 0;
+  scroll-margin-top: 16px;
+}
+.tailnet .dns-stats dd small {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 719px) {
+  .net-section {
+    scroll-margin-top: 84px;
+  }
+  .section-nav {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    margin: 0 -16px;
+    padding: 0 16px;
+  }
+}
