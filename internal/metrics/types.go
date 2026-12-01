@@ -55,6 +55,10 @@ const (
 	TempCelsius       = "temp_celsius"
 	UptimeSeconds     = "uptime_seconds"
 	ContainersRunning = "containers_running"
+	// ProcCPUPercent is one process group's share of the whole machine's
+	// CPU, labelled "proc" (program name) and "container" when it runs in
+	// one. Only the busiest groups are sent.
+	ProcCPUPercent = "proc_cpu_percent"
 
 	// Guest metrics (VMs and containers reported by an integration) carry a
 	// "guest" label with the guest id and are stored under the guest's node.

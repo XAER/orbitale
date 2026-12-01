@@ -8,6 +8,7 @@
 //	ORBITALE_INTERVAL  collection interval, default 10s
 //	ORBITALE_HOSTNAME  name shown in the dashboard, default the OS hostname
 //	ORBITALE_DOCKER_SOCKET  Docker socket to count containers, default /var/run/docker.sock
+//	ORBITALE_TOP_PROCESSES  busiest processes reported each round, default 8, 0 to disable
 //
 // When running in a container, mount the host's /proc, /sys and / read-only
 // and set HOST_PROC=/host/proc, HOST_SYS=/host/sys, HOST_ROOT=/host/root.
@@ -20,6 +21,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"strconv"
 	"syscall"
 	"time"
 
@@ -40,6 +42,7 @@ func main() {
 	interval := flag.Duration("interval", mustDuration(env("ORBITALE_INTERVAL", "10s")), "collection interval")
 	hostname := flag.String("hostname", env("ORBITALE_HOSTNAME", ""), "override hostname")
 	dockerSock := flag.String("docker-socket", env("ORBITALE_DOCKER_SOCKET", "/var/run/docker.sock"), "Docker socket, empty to disable")
+	topProcs := flag.Int("top-processes", mustInt(env("ORBITALE_TOP_PROCESSES", "8")), "busiest processes to report, 0 to disable")
 	version := flag.Bool("version", false, "print version and exit")
 	flag.Parse()
 
@@ -60,7 +63,7 @@ func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	col := &agent.Collector{Hostname: *hostname, DockerSocket: *dockerSock}
+	col := &agent.Collector{Hostname: *hostname, DockerSocket: *dockerSock, TopProcesses: max(*topProcs, 0)}
 	push := &agent.Pusher{
 		URL:     *server,
 		Token:   *token,
@@ -103,4 +106,12 @@ func mustDuration(s string) time.Duration {
 		return 10 * time.Second
 	}
 	return d
+}
+
+func mustInt(s string) int {
+	n, err := strconv.Atoi(s)
+	if err != nil {
+		return 8
+	}
+	return n
 }

@@ -7,6 +7,7 @@ import { Meter } from "../components/HostCard";
 import { ChartCard, PageHeader, RES_LABEL } from "../components/Page";
 import { StoragePanel } from "../components/StoragePanel";
 import { TimeChart, type ChartSeries } from "../components/TimeChart";
+import { TopProcesses } from "../components/TopProcesses";
 import { bitrateText, bytesText, decimal, percent } from "../format";
 import { useDuration, useT } from "../i18n";
 import type { Lab } from "../lab";
@@ -173,6 +174,8 @@ export function HostDetail({ lab, name, actions }: { lab: Lab; name: string; act
           <HostChart host={name} metric="temp_celsius" range={lab.range} title={t("host.tempHistory")} color={lab.palette[1] ?? color} format={(v) => `${Math.round(v)} °C`} combine="max" />
         )}
       </div>
+
+      <TopProcesses host={name} range={lab.range} palette={lab.palette} agent={!host.info.source} />
 
       {(guests.length > 0 || host.info.source === "proxmox") && <GuestTable node={host.name} guests={guests} color={color} agentHosts={agentHosts} />}
 

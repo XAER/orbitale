@@ -112,6 +112,16 @@ const it: Messages = {
     memHistory: "Memoria",
     netHistory: "Traffico di rete",
     tempHistory: "Temperatura",
+    procs: {
+      title: "Processi più pesanti",
+      sub: "quota della CPU totale",
+      process: "Processo",
+      avg: "Media",
+      peak: "Picco",
+      at: "alle {time}",
+      inContainer: "container {name}",
+      empty: "Nessun processo ha usato più dello 0,5% della CPU in questo periodo. I dati sui processi richiedono un agent recente (ORBITALE_TOP_PROCESSES diverso da 0).",
+    },
   },
   storage: {
     title: "Storage",

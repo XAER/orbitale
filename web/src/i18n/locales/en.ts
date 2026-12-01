@@ -116,6 +116,16 @@ const en = {
     memHistory: "Memory",
     netHistory: "Network traffic",
     tempHistory: "Temperature",
+    procs: {
+      title: "Busiest processes",
+      sub: "share of the whole CPU",
+      process: "Process",
+      avg: "Average",
+      peak: "Peak",
+      at: "at {time}",
+      inContainer: "container {name}",
+      empty: "No process used more than 0.5% of the CPU in this period. Process data needs a recent agent (ORBITALE_TOP_PROCESSES not set to 0).",
+    },
   },
   storage: {
     title: "Storage",

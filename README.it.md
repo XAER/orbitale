@@ -229,6 +229,18 @@ Su bare metal copia il binario `orbitale-agent` e usa
 cui agent si ferma risulta offline, e un amministratore può rimuoverlo con il
 suo storico.
 
+L'agent registra anche i processi più pesanti a ogni giro (i programmi che
+usano almeno lo 0,5% della CPU, raggruppati per nome e per container), così
+la pagina dell'host ti dice cosa teneva occupata la CPU alle 3 di notte.
+`ORBITALE_TOP_PROCESSES` decide quanti ne tiene (predefinito 8, `0` lo spegne).
+
+**Su un NAS che un'integrazione già riporta** (Synology, TrueNAS, Unraid),
+imposta `-e ORBITALE_HOSTNAME=<il nome dell'host in Orbitale>`: i dati più
+dettagliati dell'agent sostituiscono quelli dell'integrazione sulla stessa
+scheda, e la salute dei dischi continua ad arrivare dall'integrazione. Su
+Synology lancia il comando qui sopra via SSH con `sudo`, oppure crea lo stesso
+container come progetto in Container Manager.
+
 </details>
 
 ## Screenshot

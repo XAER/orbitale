@@ -30,11 +30,17 @@ var Version = "dev"
 type Collector struct {
 	Hostname     string // overrides the detected hostname when set
 	DockerSocket string // empty disables container counting
+	// TopProcesses is how many of the busiest processes to report each
+	// round (0 disables it).
+	TopProcesses int
 
 	prevAt   time.Time
 	prevNet  map[string]gnet.IOCountersStat
 	prevDisk map[string]disk.IOCountersStat
 	docker   *http.Client
+	procs    *procTracker
+	// containers maps Docker container ids to names, refreshed every round.
+	containers map[string]string
 }
 
 // skipIface filters virtual interfaces that would double count traffic.
@@ -170,6 +176,13 @@ func (c *Collector) Collect(ctx context.Context) []metrics.Sample {
 		add(metrics.ContainersRunning, float64(n), nil)
 	}
 
+	if c.TopProcesses > 0 {
+		if c.procs == nil {
+			c.procs = newProcTracker()
+		}
+		out = append(out, procSamples(c.procs.Sample(c.TopProcesses), c.containers)...)
+	}
+
 	c.prevAt = now
 	return out
 }
@@ -209,9 +222,19 @@ func (c *Collector) runningContainers(ctx context.Context) (int, bool) {
 	if resp.StatusCode != http.StatusOK {
 		return 0, false
 	}
-	var list []struct{}
+	var list []struct {
+		ID    string   `json:"Id"`
+		Names []string `json:"Names"`
+	}
 	if err := json.NewDecoder(resp.Body).Decode(&list); err != nil {
 		return 0, false
 	}
+	names := make(map[string]string, len(list))
+	for _, ct := range list {
+		if len(ct.Names) > 0 {
+			names[ct.ID] = strings.TrimPrefix(ct.Names[0], "/")
+		}
+	}
+	c.containers = names
 	return len(list), true
 }
