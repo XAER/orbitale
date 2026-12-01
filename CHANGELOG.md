@@ -11,6 +11,12 @@ minor version. `:latest` follows `master`.
 
 ## [Unreleased]
 
+### Changed
+
+- CI builds a release once: master and its tag are pushed together, and the
+  run for `master` skips a tagged commit, so the tag run publishes `:X.Y.Z`,
+  `:X.Y` and `:latest`.
+
 ## [0.2.0] - 2026-12-01
 
 ### Added

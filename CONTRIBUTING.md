@@ -21,8 +21,17 @@ cd web && npm run typecheck && npm run build
   version (0.1.1).
 - Every change worth telling users goes under `[Unreleased]` in
   [CHANGELOG.md](CHANGELOG.md). A release moves those lines under the new
-  version, updates `version` in `web/package.json`, and pushes a `vX.Y.Z`
-  tag. CI then publishes the image as `:X.Y.Z` and `:X.Y`.
+  version, updates `version` in `web/package.json` and
+  `web/package-lock.json`, commits, tags `vX.Y.Z` (annotated) and pushes
+  both at once:
+
+  ```sh
+  git push --atomic origin master vX.Y.Z
+  ```
+
+  CI then builds the image once, from the tag, and publishes it as
+  `:X.Y.Z`, `:X.Y` and `:latest`. The run started by the `master` push sees
+  the tag on its commit and stops without building.
 
 ## Translations
 
