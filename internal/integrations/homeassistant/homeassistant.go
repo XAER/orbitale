@@ -41,6 +41,8 @@ func Definition() integrations.Definition {
 	return integrations.Definition{
 		Type:            Type,
 		Name:            "Home Assistant",
+		Category:        integrations.CategoryHome,
+		Icon:            "home-assistant",
 		Fields:          fields,
 		DefaultInterval: 15 * time.Second,
 		New:             New,

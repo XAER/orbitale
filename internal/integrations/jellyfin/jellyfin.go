@@ -30,6 +30,8 @@ func Definition() integrations.Definition {
 	return integrations.Definition{
 		Type:            Type,
 		Name:            "Jellyfin",
+		Category:        integrations.CategoryMedia,
+		Icon:            "jellyfin",
 		Fields:          fields,
 		DefaultInterval: 15 * time.Second,
 		New:             New,

@@ -37,6 +37,8 @@ func Definition() integrations.Definition {
 	return integrations.Definition{
 		Type:            Type,
 		Name:            "TrueNAS",
+		Category:        integrations.CategoryStorage,
+		Icon:            "truenas",
 		Fields:          fields,
 		DefaultInterval: 60 * time.Second,
 		New:             New,

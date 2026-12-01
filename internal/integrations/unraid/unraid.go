@@ -35,6 +35,8 @@ func Definition() integrations.Definition {
 	return integrations.Definition{
 		Type:            Type,
 		Name:            "Unraid",
+		Category:        integrations.CategoryStorage,
+		Icon:            "unraid",
 		Fields:          fields,
 		DefaultInterval: 30 * time.Second,
 		New:             New,

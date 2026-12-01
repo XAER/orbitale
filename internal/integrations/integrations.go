@@ -48,11 +48,30 @@ type Definition struct {
 	// Name is the product name, not translated (e.g. "Proxmox VE").
 	Name   string  `json:"name"`
 	Fields []Field `json:"fields"`
+	// Category groups the catalog in the wizard.
+	Category Category `json:"category"`
+	// Icon names the product's icon in Dashboard Icons
+	// (https://github.com/homarr-labs/dashboard-icons), e.g. "proxmox".
+	// Empty for generic integrations.
+	Icon string `json:"icon,omitempty"`
 	// DefaultInterval between polls.
 	DefaultInterval time.Duration `json:"-"`
 	// New builds an instance with the given id from validated settings.
 	New func(id string, settings Settings) (Instance, error) `json:"-"`
 }
+
+// Category is a group of the catalog.
+type Category string
+
+// Categories, in the order the wizard shows them.
+const (
+	CategoryVirtualization Category = "virtualization"
+	CategoryStorage        Category = "storage"
+	CategoryNetwork        Category = "network"
+	CategoryMonitoring     Category = "monitoring"
+	CategoryMedia          Category = "media"
+	CategoryHome           Category = "home"
+)
 
 // Settings are the values of an instance's fields after secrets are
 // decrypted and ${env:} references expanded.

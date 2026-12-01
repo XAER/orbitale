@@ -32,6 +32,8 @@ func Definition() integrations.Definition {
 	return integrations.Definition{
 		Type:            Type,
 		Name:            "Sonarr, Radarr, Lidarr",
+		Category:        integrations.CategoryMedia,
+		Icon:            "sonarr",
 		Fields:          fields,
 		DefaultInterval: 60 * time.Second,
 		New:             New,

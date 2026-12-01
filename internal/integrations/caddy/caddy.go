@@ -32,6 +32,8 @@ func Definition() integrations.Definition {
 	return integrations.Definition{
 		Type:            Type,
 		Name:            "Caddy",
+		Category:        integrations.CategoryNetwork,
+		Icon:            "caddy",
 		Fields:          fields,
 		DefaultInterval: 30 * time.Second,
 		New:             New,

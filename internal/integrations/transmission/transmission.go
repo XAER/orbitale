@@ -34,6 +34,8 @@ func Definition() integrations.Definition {
 	return integrations.Definition{
 		Type:            Type,
 		Name:            "Transmission",
+		Category:        integrations.CategoryMedia,
+		Icon:            "transmission",
 		Fields:          fields,
 		DefaultInterval: 10 * time.Second,
 		New:             New,

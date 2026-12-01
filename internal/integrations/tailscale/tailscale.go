@@ -35,8 +35,10 @@ func init() {
 // Definition describes the settings shown in the wizard.
 func Definition() integrations.Definition {
 	return integrations.Definition{
-		Type: Type,
-		Name: "Tailscale",
+		Type:     Type,
+		Name:     "Tailscale",
+		Category: integrations.CategoryNetwork,
+		Icon:     "tailscale",
 		Fields: []integrations.Field{
 			{Key: "api_key", Type: integrations.FieldSecret, Required: true, Placeholder: "tskey-api-…"},
 			{Key: "tailnet", Type: integrations.FieldString, Default: "-", Placeholder: "-"},

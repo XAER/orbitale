@@ -34,6 +34,8 @@ func Definition() integrations.Definition {
 	return integrations.Definition{
 		Type:            Type,
 		Name:            "Speedtest Tracker",
+		Category:        integrations.CategoryMonitoring,
+		Icon:            "speedtest-tracker",
 		Fields:          fields,
 		DefaultInterval: 5 * time.Minute,
 		New:             New,

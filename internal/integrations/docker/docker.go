@@ -36,6 +36,8 @@ func Definition() integrations.Definition {
 	return integrations.Definition{
 		Type:            Type,
 		Name:            "Docker",
+		Category:        integrations.CategoryVirtualization,
+		Icon:            "docker",
 		Fields:          fields,
 		DefaultInterval: 30 * time.Second,
 		New:             New,

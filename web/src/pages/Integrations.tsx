@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useId, useState, type FormEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useId, useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { api, ApiError } from "../api";
 import { logout as doLogout, useAuth } from "../auth";
 import { AdminGate, errorText, FormError } from "../components/Auth";
 import { AlertIcon, CheckIcon, PlugIcon } from "../components/Icons";
+import { IntegrationCatalog, TypeIcon } from "../components/IntegrationCatalog";
 import { PageHeader } from "../components/Page";
 import { Link } from "../router";
 import { useDuration, useT, type MessageKey } from "../i18n";
@@ -24,6 +25,8 @@ interface TypeDef {
   name: string;
   fields: FieldDef[];
   defaultIntervalSeconds: number;
+  category?: string;
+  icon?: string;
 }
 
 type State = "pending" | "ok" | "error" | "untrusted_cert" | "disabled";
@@ -77,7 +80,8 @@ function StatePill({ state }: { state: State }) {
   );
 }
 
-function IntegrationCard({ item, typeName, onEdit, onChanged }: { item: Integration; typeName: string; onEdit: () => void; onChanged: () => void }) {
+function IntegrationCard({ item, def, onEdit, onChanged }: { item: Integration; def?: TypeDef; onEdit: () => void; onChanged: () => void }) {
+  const typeName = def?.name ?? item.type;
   const t = useT();
   const duration = useDuration();
   const [confirming, setConfirming] = useState(false);
@@ -99,9 +103,7 @@ function IntegrationCard({ item, typeName, onEdit, onChanged }: { item: Integrat
   return (
     <article className="card" style={{ padding: 18, display: "flex", flexDirection: "column", gap: 12 }} aria-label={item.name}>
       <header style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
-        <span className="type-icon" aria-hidden="true">
-          <PlugIcon />
-        </span>
+        <TypeIcon type={item.type} icon={def?.icon} />
         <div style={{ display: "flex", flexDirection: "column", gap: 2, minWidth: 0 }}>
           <h3 style={{ margin: 0, fontSize: 15, fontWeight: 600 }}>{item.name}</h3>
           <span style={{ fontSize: 12, color: "var(--text-muted)" }}>
@@ -183,14 +185,6 @@ function lastRead(t: ReturnType<typeof useT>, st: Integration["status"]): string
 }
 
 // ---------- Wizard ----------
-
-function TypeBadge({ name }: { name: string }) {
-  return (
-    <span className="type-icon" aria-hidden="true">
-      <span style={{ fontWeight: 700 }}>{name.slice(0, 1)}</span>
-    </span>
-  );
-}
 
 type Values = Record<string, string | boolean>;
 
@@ -351,36 +345,30 @@ function TestOutcome({ res, onTrust }: { res: TestResponse; onTrust: (fp: string
   return <FormError message={res.error ?? t("integrations.testFailed")} />;
 }
 
-function Wizard({ types, item, onDone, onCancel }: { types: TypeDef[]; item?: Integration; onDone: () => void; onCancel: () => void }) {
+function Wizard({ types, items, item, onDone, onCancel }: { types: TypeDef[]; items: Integration[]; item?: Integration; onDone: () => void; onCancel: () => void }) {
   const t = useT();
   const [typeName, setTypeName] = useState<string | null>(item?.type ?? null);
   const def = types.find((d) => d.type === typeName);
+  const configured = useMemo(() => {
+    const n: Record<string, number> = {};
+    for (const it of items) n[it.type] = (n[it.type] ?? 0) + 1;
+    return n;
+  }, [items]);
   if (!def) {
     return (
-      <section className="card form-card" aria-labelledby="h-type">
-        <Stepper step={0} />
-        <h2 id="h-type" className="section-title">
-          {t("integrations.chooseType")}
-        </h2>
-        <ul className="grid-types" aria-label={t("integrations.catalog")}>
-          {types.map((d) => (
-            <li key={d.type}>
-              <button type="button" className="type-card" onClick={() => setTypeName(d.type)}>
-                <span className="type-head">
-                  <TypeBadge name={d.name} />
-                  <strong>{d.name}</strong>
-                </span>
-                <span className="muted">{t(`integrations.types.${d.type}.description` as MessageKey)}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
-        <div>
-          <button type="button" className="btn" onClick={onCancel}>
-            {t("common.cancel")}
-          </button>
-        </div>
-      </section>
+      <IntegrationCatalog
+        types={types}
+        configured={configured}
+        onChoose={setTypeName}
+        header={<Stepper step={0} />}
+        footer={
+          <div>
+            <button type="button" className="btn" onClick={onCancel}>
+              {t("common.cancel")}
+            </button>
+          </div>
+        }
+      />
     );
   }
   return <ConnectForm key={def.type} def={def} item={item} onDone={onDone} onCancel={onCancel} onBack={item ? undefined : () => setTypeName(null)} />;
@@ -477,7 +465,8 @@ function ConnectForm({ def, item, onDone, onCancel, onBack }: { def: TypeDef; it
     <form className="card form-card" onSubmit={save} aria-labelledby="h-connect" noValidate>
       <Stepper step={testedOk ? 2 : 1} />
       <div>
-        <h2 id="h-connect" className="section-title">
+        <h2 id="h-connect" className="section-title" style={{ display: "flex", alignItems: "center", gap: 10 }}>
+          <TypeIcon type={def.type} icon={def.icon} size={32} />
           {item ? t("integrations.editTitle", { name: item.name }) : def.name}
         </h2>
         {!help.startsWith("integrations.") && (
@@ -631,7 +620,7 @@ function Manager({ onLogout }: { onLogout: () => void }) {
     return (
       <>
         {header()}
-        <Wizard types={types} item={mode.kind === "edit" ? mode.item : undefined} onDone={done} onCancel={() => setMode({ kind: "list" })} />
+        <Wizard types={types} items={items} item={mode.kind === "edit" ? mode.item : undefined} onDone={done} onCancel={() => setMode({ kind: "list" })} />
       </>
     );
   }
@@ -660,7 +649,7 @@ function Manager({ onLogout }: { onLogout: () => void }) {
       ) : (
         <div className="grid-integrations">
           {items.map((it) => (
-            <IntegrationCard key={it.id} item={it} typeName={types.find((d) => d.type === it.type)?.name ?? it.type} onEdit={() => setMode({ kind: "edit", item: it })} onChanged={() => void load()} />
+            <IntegrationCard key={it.id} item={it} def={types.find((d) => d.type === it.type)} onEdit={() => setMode({ kind: "edit", item: it })} onChanged={() => void load()} />
           ))}
         </div>
       )}

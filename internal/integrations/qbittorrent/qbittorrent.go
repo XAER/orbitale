@@ -32,6 +32,8 @@ func Definition() integrations.Definition {
 	return integrations.Definition{
 		Type:            Type,
 		Name:            "qBittorrent",
+		Category:        integrations.CategoryMedia,
+		Icon:            "qbittorrent",
 		Fields:          fields,
 		DefaultInterval: 10 * time.Second,
 		New:             New,

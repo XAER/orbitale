@@ -35,6 +35,8 @@ func Definition() integrations.Definition {
 	return integrations.Definition{
 		Type:            Type,
 		Name:            "Traefik",
+		Category:        integrations.CategoryNetwork,
+		Icon:            "traefik",
 		Fields:          fields,
 		DefaultInterval: 30 * time.Second,
 		New:             New,

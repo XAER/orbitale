@@ -42,7 +42,7 @@ func (f fakeInst) Poll(context.Context) (integrations.Result, error) {
 
 func init() {
 	integrations.Register(integrations.Definition{
-		Type: "fake", Name: "Fake",
+		Type: "fake", Name: "Fake", Icon: "fake", Category: integrations.CategoryHome,
 		Fields: []integrations.Field{
 			{Key: "url", Type: integrations.FieldURL, Required: true},
 			{Key: "secret", Type: integrations.FieldSecret, Required: true},

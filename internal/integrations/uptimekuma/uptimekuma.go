@@ -33,6 +33,8 @@ func Definition() integrations.Definition {
 	return integrations.Definition{
 		Type:            Type,
 		Name:            "Uptime Kuma",
+		Category:        integrations.CategoryMonitoring,
+		Icon:            "uptime-kuma",
 		Fields:          fields,
 		DefaultInterval: 30 * time.Second,
 		New:             New,

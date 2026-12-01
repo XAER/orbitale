@@ -38,6 +38,8 @@ func Definition() integrations.Definition {
 	return integrations.Definition{
 		Type:            Type,
 		Name:            "Forgejo / Gitea",
+		Category:        integrations.CategoryMonitoring,
+		Icon:            "forgejo",
 		Fields:          fields,
 		DefaultInterval: 60 * time.Second,
 		New:             New,

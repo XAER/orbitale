@@ -31,6 +31,8 @@ func Definition() integrations.Definition {
 	return integrations.Definition{
 		Type:            Type,
 		Name:            "Plex",
+		Category:        integrations.CategoryMedia,
+		Icon:            "plex",
 		Fields:          fields,
 		DefaultInterval: 15 * time.Second,
 		New:             New,

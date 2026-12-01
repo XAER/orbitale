@@ -32,8 +32,10 @@ func init() {
 // Definition describes the settings shown in the wizard.
 func Definition() integrations.Definition {
 	return integrations.Definition{
-		Type: Type,
-		Name: "Proxmox VE",
+		Type:     Type,
+		Name:     "Proxmox VE",
+		Category: integrations.CategoryVirtualization,
+		Icon:     "proxmox",
 		Fields: []integrations.Field{
 			{Key: "url", Type: integrations.FieldURL, Required: true, Placeholder: "https://192.168.1.10:8006"},
 			{Key: "token_id", Type: integrations.FieldString, Required: true, Placeholder: "orbitale@pve!dashboard"},

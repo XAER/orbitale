@@ -32,6 +32,8 @@ func Definition() integrations.Definition {
 	return integrations.Definition{
 		Type:            Type,
 		Name:            "AdGuard Home",
+		Category:        integrations.CategoryNetwork,
+		Icon:            "adguard-home",
 		Fields:          fields,
 		DefaultInterval: 60 * time.Second,
 		New:             New,

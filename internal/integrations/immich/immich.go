@@ -32,6 +32,8 @@ func Definition() integrations.Definition {
 	return integrations.Definition{
 		Type:            Type,
 		Name:            "Immich",
+		Category:        integrations.CategoryMedia,
+		Icon:            "immich",
 		Fields:          fields,
 		DefaultInterval: 60 * time.Second,
 		New:             New,

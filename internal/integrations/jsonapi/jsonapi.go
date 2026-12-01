@@ -38,6 +38,7 @@ func Definition() integrations.Definition {
 	return integrations.Definition{
 		Type:            Type,
 		Name:            "JSON API",
+		Category:        integrations.CategoryHome,
 		Fields:          fields,
 		DefaultInterval: 60 * time.Second,
 		New:             New,

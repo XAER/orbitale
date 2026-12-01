@@ -31,6 +31,8 @@ func Definition() integrations.Definition {
 	return integrations.Definition{
 		Type:            Type,
 		Name:            "Pi-hole",
+		Category:        integrations.CategoryNetwork,
+		Icon:            "pi-hole",
 		Fields:          fields,
 		DefaultInterval: 60 * time.Second,
 		New:             New,

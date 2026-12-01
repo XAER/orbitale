@@ -40,6 +40,8 @@ func Definition() integrations.Definition {
 	return integrations.Definition{
 		Type:            Type,
 		Name:            "Synology DSM",
+		Category:        integrations.CategoryStorage,
+		Icon:            "synology",
 		Fields:          fields,
 		DefaultInterval: 15 * time.Second,
 		New:             New,
