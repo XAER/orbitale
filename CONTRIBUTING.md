@@ -30,9 +30,10 @@ cd web && npm run typecheck && npm run build
   git push --atomic origin master vX.Y.Z
   ```
 
-  CI then builds the image once, from the tag, and publishes it as
-  `:X.Y.Z`, `:X.Y` and `:latest`. The run started by the `master` push sees
-  the tag on its commit and stops without building.
+  CI runs only for `master` (tag pushes start no run). That run finds the
+  `vX.Y.Z` tag on its commit and publishes the image as `:X.Y.Z`, `:X.Y`,
+  `:latest` and the commit hash, so a release builds once. Push the tag
+  together with `master`: a tag pushed later builds nothing.
 
 ## Translations
 

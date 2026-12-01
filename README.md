@@ -13,7 +13,7 @@ One container. No Prometheus, no Grafana, no YAML to start.
 [![React](https://img.shields.io/badge/React-TypeScript-3178C6?style=flat-square&logo=react&logoColor=white)](web/)
 [![SQLite](https://img.shields.io/badge/storage-SQLite-003B57?style=flat-square&logo=sqlite&logoColor=white)](#how-it-works)
 [![Docker](https://img.shields.io/badge/one-container-2496ED?style=flat-square&logo=docker&logoColor=white)](#quick-start)
-[![Release](https://img.shields.io/badge/release-v0.3.0-7c5cff?style=flat-square)](https://git.homelab.local/xaer/orbitale/releases)
+[![Release](https://img.shields.io/badge/release-v0.3.1-7c5cff?style=flat-square)](https://git.homelab.local/xaer/orbitale/releases)
 [![Build](https://git.homelab.local/xaer/orbitale/actions/workflows/build.yml/badge.svg?branch=master)](https://git.homelab.local/xaer/orbitale/actions?workflow=build.yml)
 [![Status](https://img.shields.io/badge/status-pre--1.0-f59e0b?style=flat-square)](#releases)
 
@@ -382,7 +382,7 @@ address in the host firewall.
 
 | | |
 | --- | --- |
-| Latest release | **[0.3.0](https://git.homelab.local/xaer/orbitale/releases/tag/v0.3.0)** · 1 December 2026 · Network page in sections: reverse proxies and Tailscale devices |
+| Latest release | **[0.3.1](https://git.homelab.local/xaer/orbitale/releases/tag/v0.3.1)** · 1 December 2026 · A release builds once and publishes its version tags |
 | What changed | [CHANGELOG.md](CHANGELOG.md) · [all releases](https://git.homelab.local/xaer/orbitale/releases) |
 | Known issues | [open issues](https://git.homelab.local/xaer/orbitale/issues?state=open) |
 
@@ -395,7 +395,7 @@ Every release is a `vX.Y.Z` tag, and CI publishes the image under three tags:
 | Image tag | Follows | Use it for |
 | --- | --- | --- |
 | `:0.3` | the latest fix of 0.3 | a stack you want to update safely |
-| `:0.3.0` | exactly that release | pinning, or going back |
+| `:0.3.1` | exactly that release | pinning, or going back |
 | `:latest` | `master`, also between releases | trying what's next |
 
 ## Roadmap

@@ -11,6 +11,15 @@ minor version. `:latest` follows `master`.
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-01
+
+### Fixed
+
+- CI: a release built the image twice, once for `master` and once for its
+  tag, and the tag run could miss the `:X.Y.Z` and `:X.Y` image tags. CI now
+  runs only for `master`; when the commit carries a `vX.Y.Z` tag, that run
+  publishes `:X.Y.Z`, `:X.Y`, `:latest` and the commit hash.
+
 ## [0.3.0] - 2026-12-01
 
 ### Added
@@ -106,7 +115,8 @@ First versioned release.
   Integrations were off-screen).
 - Phones: the host page no longer scrolls sideways.
 
-[Unreleased]: https://git.homelab.local/xaer/orbitale/compare/v0.3.0...master
+[Unreleased]: https://git.homelab.local/xaer/orbitale/compare/v0.3.1...master
+[0.3.1]: https://git.homelab.local/xaer/orbitale/compare/v0.3.0...v0.3.1
 [0.3.0]: https://git.homelab.local/xaer/orbitale/compare/v0.2.1...v0.3.0
 [0.2.1]: https://git.homelab.local/xaer/orbitale/compare/v0.2.0...v0.2.1
 [0.2.0]: https://git.homelab.local/xaer/orbitale/compare/v0.1.1...v0.2.0

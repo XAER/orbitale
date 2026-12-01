@@ -13,7 +13,7 @@ Un solo container. Niente Prometheus, niente Grafana, niente YAML per partire.
 [![React](https://img.shields.io/badge/React-TypeScript-3178C6?style=flat-square&logo=react&logoColor=white)](web/)
 [![SQLite](https://img.shields.io/badge/storage-SQLite-003B57?style=flat-square&logo=sqlite&logoColor=white)](#come-funziona)
 [![Docker](https://img.shields.io/badge/un-container-2496ED?style=flat-square&logo=docker&logoColor=white)](#avvio-rapido)
-[![Release](https://img.shields.io/badge/release-v0.3.0-7c5cff?style=flat-square)](https://git.homelab.local/xaer/orbitale/releases)
+[![Release](https://img.shields.io/badge/release-v0.3.1-7c5cff?style=flat-square)](https://git.homelab.local/xaer/orbitale/releases)
 [![Build](https://git.homelab.local/xaer/orbitale/actions/workflows/build.yml/badge.svg?branch=master)](https://git.homelab.local/xaer/orbitale/actions?workflow=build.yml)
 [![Stato](https://img.shields.io/badge/stato-pre--1.0-f59e0b?style=flat-square)](#release)
 
@@ -386,7 +386,7 @@ porta 2019 solo all'indirizzo di Orbitale.
 
 | | |
 | --- | --- |
-| Ultima release | **[0.3.0](https://git.homelab.local/xaer/orbitale/releases/tag/v0.3.0)** · 1 dicembre 2026 · Pagina Rete a sezioni: reverse proxy e dispositivi Tailscale |
+| Ultima release | **[0.3.1](https://git.homelab.local/xaer/orbitale/releases/tag/v0.3.1)** · 1 dicembre 2026 · Una release viene buildata una volta sola e pubblica i tag di versione |
 | Cosa è cambiato | [CHANGELOG.md](CHANGELOG.md) (in inglese) · [tutte le release](https://git.homelab.local/xaer/orbitale/releases) |
 | Problemi noti | [issue aperte](https://git.homelab.local/xaer/orbitale/issues?state=open) |
 
@@ -399,7 +399,7 @@ Ogni release è un tag `vX.Y.Z` e la CI pubblica l'immagine con tre tag:
 | Tag dell'immagine | Segue | Usalo per |
 | --- | --- | --- |
 | `:0.3` | l'ultima correzione della 0.3 | uno stack da aggiornare in sicurezza |
-| `:0.3.0` | esattamente quella release | fissare una versione o tornare indietro |
+| `:0.3.1` | esattamente quella release | fissare una versione o tornare indietro |
 | `:latest` | `master`, anche tra una release e l'altra | provare le novità |
 
 ## Roadmap
