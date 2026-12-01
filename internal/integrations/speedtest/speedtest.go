@@ -66,16 +66,34 @@ func New(_ string, s integrations.Settings) (integrations.Instance, error) {
 // per second, plus download_bits) and the older /api/speedtest/latest
 // (download in Mbit/s).
 type result struct {
-	Ping         *flexNum  `json:"ping"`
-	Download     *flexNum  `json:"download"`
-	Upload       *flexNum  `json:"upload"`
-	DownloadBits *flexNum  `json:"download_bits"`
-	UploadBits   *flexNum  `json:"upload_bits"`
-	Healthy      *bool     `json:"healthy"`
-	Failed       *bool     `json:"failed"`
-	Status       string    `json:"status"`
-	CreatedAt    time.Time `json:"created_at"`
-	ServerName   string    `json:"server_name"`
+	Ping         *flexNum `json:"ping"`
+	Download     *flexNum `json:"download"`
+	Upload       *flexNum `json:"upload"`
+	DownloadBits *flexNum `json:"download_bits"`
+	UploadBits   *flexNum `json:"upload_bits"`
+	Healthy      *bool    `json:"healthy"`
+	Failed       *bool    `json:"failed"`
+	Status       string   `json:"status"`
+	CreatedAt    flexTime `json:"created_at"`
+	ServerName   string   `json:"server_name"`
+}
+
+// flexTime reads the time of a result. Older versions send RFC 3339; the v1
+// API sends Laravel's "2006-01-02 15:04:05" with no zone, which is UTC
+// (Speedtest Tracker keeps APP_TIMEZONE at UTC and converts only for display).
+type flexTime struct{ time.Time }
+
+var timeLayouts = []string{time.RFC3339Nano, "2006-01-02 15:04:05", "2006-01-02T15:04:05.999999", "2006-01-02 15:04:05.999999"}
+
+func (t *flexTime) UnmarshalJSON(b []byte) error {
+	s := strings.Trim(string(b), `"`)
+	for _, layout := range timeLayouts {
+		if x, err := time.Parse(layout, s); err == nil {
+			t.Time = x
+			return nil
+		}
+	}
+	return nil // unreadable or null: leave it unset rather than failing the poll
 }
 
 // flexNum reads a number sent as a JSON number or as a string.

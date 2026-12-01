@@ -11,6 +11,14 @@ minor version. `:latest` follows `master`.
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-01
+
+### Fixed
+
+- Speedtest Tracker: adding the integration failed with "parsing time …" on
+  versions whose API sends dates as `2026-12-01 13:09:08` (no time zone).
+  They are now read as UTC.
+
 ## [0.1.0] - 2026-12-01
 
 First versioned release.
@@ -46,5 +54,6 @@ First versioned release.
   Integrations were off-screen).
 - Phones: the host page no longer scrolls sideways.
 
-[Unreleased]: https://git.homelab.local/xaer/orbitale/compare/v0.1.0...master
+[Unreleased]: https://git.homelab.local/xaer/orbitale/compare/v0.1.1...master
+[0.1.1]: https://git.homelab.local/xaer/orbitale/compare/v0.1.0...v0.1.1
 [0.1.0]: https://git.homelab.local/xaer/orbitale/releases/tag/v0.1.0

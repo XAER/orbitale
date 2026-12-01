@@ -75,3 +75,19 @@ func TestSpeedtestLegacy(t *testing.T) {
 		t.Fatalf("legacy poll: %v", err)
 	}
 }
+
+// The v1 API of recent versions sends created_at as "2006-01-02 15:04:05"
+// (UTC, no zone): it must not break the poll.
+func TestSpeedtestLaravelTime(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Write([]byte(`{"data":{"id":12,"ping":9.1,"download":117500000,"upload":5250000,"status":"completed","created_at":"2026-12-01 13:09:08","updated_at":"2026-12-01 13:09:30"}}`))
+	}))
+	defer srv.Close()
+	inst, _ := New("s", integrations.Settings{"url": srv.URL, "token": "tk"})
+	if _, err := inst.Test(context.Background()); err != nil {
+		t.Fatalf("test: %v", err)
+	}
+	if got := values(t, inst)["tested_at"].Value; got != "2026-12-01T13:09:08Z" {
+		t.Errorf("tested_at = %q", got)
+	}
+}
