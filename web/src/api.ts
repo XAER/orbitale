@@ -348,6 +348,60 @@ export async function fetchSeries(metric: string, range: RangeKey, host?: string
   return (await res.json()) as SeriesResponse;
 }
 
+/** One speed test, read from Speedtest Tracker on demand. Speeds in Mbit/s, times in ms. */
+export interface SpeedtestPoint {
+  t: number;
+  download?: number;
+  upload?: number;
+  ping?: number;
+  jitter?: number;
+  failed?: boolean;
+  unhealthy?: boolean;
+  server?: string;
+}
+
+export interface SpeedtestHistory {
+  instance: string;
+  from: number;
+  to: number;
+  /** The service cannot list past results (old version or no API token). */
+  unsupported?: boolean;
+  points: SpeedtestPoint[];
+}
+
+/** Polls the speed tests of one instance; tests run every few minutes at most, so once a minute is enough. */
+export function useSpeedtestHistory(instance: string, range: RangeKey): { data: SpeedtestHistory | null; error: string | null } {
+  const [data, setData] = useState<SpeedtestHistory | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    const ctrl = new AbortController();
+    let timer = 0;
+    const load = async () => {
+      try {
+        const res = await fetch(`/api/v1/speedtest/${encodeURIComponent(instance)}?range=${range}`, { signal: ctrl.signal });
+        if (!res.ok) {
+          const body = (await res.json().catch(() => ({}))) as { error?: string };
+          throw new Error(body.error ?? `HTTP ${res.status}`);
+        }
+        setData((await res.json()) as SpeedtestHistory);
+        setError(null);
+      } catch (err) {
+        if (!ctrl.signal.aborted) setError(err instanceof Error ? err.message : String(err));
+      } finally {
+        if (!ctrl.signal.aborted) timer = window.setTimeout(load, 60_000);
+      }
+    };
+    setData(null);
+    setError(null);
+    void load();
+    return () => {
+      ctrl.abort();
+      window.clearTimeout(timer);
+    };
+  }, [instance, range]);
+  return { data, error };
+}
+
 export type StreamStatus = "connecting" | "live" | "reconnecting";
 
 /**

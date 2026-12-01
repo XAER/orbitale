@@ -17,6 +17,8 @@ interface Props {
   /** Fixed y range, e.g. [0, 100] for percentages. */
   yRange?: [number, number];
   height?: number;
+  /** Draws a dot on every point: for sparse series such as speed tests. */
+  dots?: boolean;
   label: string;
 }
 
@@ -76,7 +78,7 @@ function useAutoHeight(fixed?: number): number {
  * thousands of points stay cheap on a wall tablet. Hovering shows a
  * crosshair and the values of every series in the legend.
  */
-export function TimeChart({ series, format, yRange, height: fixedHeight, label }: Props) {
+export function TimeChart({ series, format, yRange, height: fixedHeight, label, dots }: Props) {
   const height = useAutoHeight(fixedHeight);
   const host = useRef<HTMLDivElement>(null);
   const plot = useRef<uPlot | null>(null);
@@ -129,7 +131,7 @@ export function TimeChart({ series, format, yRange, height: fixedHeight, label }
           label: s.name,
           stroke: s.color,
           width: 2,
-          points: { show: false },
+          points: dots ? { show: true, size: 5, fill: s.color } : { show: false },
           value: (_u: uPlot, v: number | null) => (v == null ? "–" : format(v)),
         })),
       ],
@@ -144,7 +146,7 @@ export function TimeChart({ series, format, yRange, height: fixedHeight, label }
     };
     // data is applied by the effect below; rebuilding on every refresh would lose hover state
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [shape, height, yRange?.[0], yRange?.[1], locale]);
+  }, [shape, height, yRange?.[0], yRange?.[1], locale, dots]);
 
   useEffect(() => {
     plot.current?.setData(data);

@@ -2,10 +2,12 @@ package speedtest
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/XAER/orbitale/internal/integrations"
 )
@@ -89,5 +91,59 @@ func TestSpeedtestLaravelTime(t *testing.T) {
 	}
 	if got := values(t, inst)["tested_at"].Value; got != "2026-12-01T13:09:08Z" {
 		t.Errorf("tested_at = %q", got)
+	}
+}
+
+func TestSpeedtestHistory(t *testing.T) {
+	var queries []string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/api/v1/results" || r.Header.Get("Authorization") != "Bearer tk" {
+			w.WriteHeader(http.StatusNotFound)
+			return
+		}
+		queries = append(queries, r.URL.RawQuery)
+		switch r.URL.Query().Get("page") {
+		case "1":
+			w.Write([]byte(`{"data":[
+				{"id":4,"ping":10.04,"download_bits":930000000,"upload_bits":41000000,"healthy":true,"status":"completed","created_at":"2026-12-01 12:00:00","data":{"ping":{"jitter":1.26},"server":{"name":"Fastweb","location":"Milano"}}},
+				{"id":3,"ping":null,"download":null,"upload":null,"status":"failed","created_at":"2026-12-01 11:00:00","data":"{}"}
+			],"meta":{"current_page":1,"last_page":3}}`))
+		case "2":
+			w.Write([]byte(`{"data":[
+				{"id":2,"ping":12,"download":100000000,"upload":5000000,"healthy":false,"status":"completed","created_at":"2026-12-01 10:00:00"},
+				{"id":1,"ping":12,"download":100000000,"upload":5000000,"status":"completed","created_at":"2026-11-29 10:00:00"}
+			],"meta":{"current_page":2,"last_page":3}}`))
+		default:
+			t.Errorf("page 3 should not be read: %s", r.URL.RawQuery)
+		}
+	}))
+	defer srv.Close()
+	inst, _ := New("s", integrations.Settings{"url": srv.URL, "token": "tk"})
+	h := inst.(integrations.SpeedtestHistory)
+	from := time.Date(2026, 11, 30, 0, 0, 0, 0, time.UTC)
+	pts, err := h.SpeedtestHistory(context.Background(), from, from.Add(48*time.Hour))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(pts) != 3 || len(queries) != 2 {
+		t.Fatalf("points %+v queries %v", pts, queries)
+	}
+	if !strings.Contains(queries[0], "filter%5Bstart_at%5D=2026-11-30") || !strings.Contains(queries[0], "sort=-created_at") {
+		t.Errorf("query %s", queries[0])
+	}
+	unhealthy, failed, ok := pts[0], pts[1], pts[2]
+	if *unhealthy.Download != 800 || !unhealthy.Unhealthy || unhealthy.T >= failed.T {
+		t.Errorf("unhealthy %+v", unhealthy)
+	}
+	if !failed.Failed || failed.Download != nil || failed.Ping != nil {
+		t.Errorf("failed %+v", failed)
+	}
+	if *ok.Download != 930 || *ok.Upload != 41 || *ok.Ping != 10 || *ok.Jitter != 1.3 || ok.Server != "Fastweb · Milano" || ok.Unhealthy {
+		t.Errorf("ok %+v", ok)
+	}
+
+	legacy, _ := New("s", integrations.Settings{"url": srv.URL})
+	if _, err := legacy.(integrations.SpeedtestHistory).SpeedtestHistory(context.Background(), from, from.Add(time.Hour)); !errors.Is(err, integrations.ErrNoHistory) {
+		t.Errorf("legacy: %v", err)
 	}
 }

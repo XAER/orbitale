@@ -58,13 +58,16 @@ type Manager struct {
 	mu      sync.Mutex
 	runners map[string]context.CancelFunc
 	status  map[string]Status
+	// running holds the instance of every running poller, for on-demand
+	// reads such as SpeedtestHistory.
+	running map[string]Instance
 	// OnStatus, if set, is called after every status change.
 	OnStatus func(id string, st Status)
 }
 
 // NewManager returns an idle manager.
 func NewManager(sink Sink, log *slog.Logger) *Manager {
-	return &Manager{sink: sink, log: log, now: time.Now, runners: map[string]context.CancelFunc{}, status: map[string]Status{}}
+	return &Manager{sink: sink, log: log, now: time.Now, runners: map[string]context.CancelFunc{}, status: map[string]Status{}, running: map[string]Instance{}}
 }
 
 // Start (re)starts polling for an instance, replacing any running poller.
@@ -76,9 +79,21 @@ func (m *Manager) Start(parent context.Context, id string, def Definition, inst 
 	ctx, cancel := context.WithCancel(parent)
 	m.mu.Lock()
 	m.runners[id] = cancel
+	m.running[id] = inst
 	m.mu.Unlock()
 	m.setStatus(id, Status{State: StatePending})
 	go m.run(ctx, id, def.Type, inst, interval)
+}
+
+// Instance returns the running instance with this id.
+func (m *Manager) Instance(id string) (Instance, bool) {
+	if m == nil {
+		return nil, false
+	}
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	inst, ok := m.running[id]
+	return inst, ok
 }
 
 // Disable stops polling and marks the instance disabled.
@@ -106,6 +121,7 @@ func (m *Manager) stop(id string) {
 	m.mu.Lock()
 	cancel := m.runners[id]
 	delete(m.runners, id)
+	delete(m.running, id)
 	m.mu.Unlock()
 	if cancel != nil {
 		cancel()

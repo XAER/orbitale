@@ -1,6 +1,7 @@
 import { useMemo, type ReactNode } from "react";
 import { combineByHost, useSeries } from "../api";
 import { DNSPanel } from "../components/DNSPanel";
+import { SpeedtestPanel } from "../components/SpeedtestPanel";
 import { ChartCard, PageHeader, RES_LABEL } from "../components/Page";
 import { TimeChart, type ChartSeries } from "../components/TimeChart";
 import { bitrateText } from "../format";
@@ -17,6 +18,7 @@ export function Network({ lab, actions }: { lab: Lab; actions: ReactNode }) {
   const txSeries = useMemo(() => toSeries(tx.data), [tx.data, lab.colors]); // eslint-disable-line react-hooks/exhaustive-deps
   const sub = `${lab.range} · ${rx.data ? RES_LABEL[rx.data.resolution] : ""}`;
   const list = lab.hosts ?? [];
+  const speedtests = (lab.values ?? []).filter((v) => v.source === "speedtest");
 
   return (
     <>
@@ -31,6 +33,9 @@ export function Network({ lab, actions }: { lab: Lab; actions: ReactNode }) {
           <TimeChart series={txSeries} format={bitrateText} label={t("network.txByHost")} />
         </ChartCard>
       </div>
+      {speedtests.map((st) => (
+        <SpeedtestPanel key={st.instance} set={st} range={lab.range} palette={lab.palette} now={lab.now} />
+      ))}
       {(lab.dns ?? []).map((d) => (
         <DNSPanel key={d.instance} dns={d} palette={lab.palette} />
       ))}

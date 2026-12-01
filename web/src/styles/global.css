@@ -2376,3 +2376,41 @@ a.proxy-site:hover {
 .values-state[data-problem][data-state="off"] {
   color: var(--status-good-ink);
 }
+
+/* Speedtest panel on the Network page */
+.speedtest {
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-width: 0;
+}
+.speedtest-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+.speedtest-chart {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.speedtest-chart figcaption {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.speedtest-chart figcaption small {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--text-muted);
+}
+.speedtest-charts {
+  grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
+}

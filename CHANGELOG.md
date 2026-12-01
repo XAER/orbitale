@@ -11,6 +11,19 @@ minor version. `:latest` follows `master`.
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-01
+
+### Added
+
+- Network page: a Speedtest Tracker panel with the latest download, upload
+  and ping, averages and minimums over the range, failed and below-threshold
+  tests, and charts for download, upload, and ping with jitter. The history
+  is read from Speedtest Tracker itself (API v1 with a `results:read` token),
+  so past tests show up right away. Ranges under 24 hours show the last 24
+  hours, because tests are usually hourly.
+- `GET /api/v1/speedtest/{instance}?range=7d`: the tests of an instance over a
+  range, cached for a minute.
+
 ## [0.1.1] - 2026-12-01
 
 ### Fixed
@@ -54,6 +67,7 @@ First versioned release.
   Integrations were off-screen).
 - Phones: the host page no longer scrolls sideways.
 
-[Unreleased]: https://git.homelab.local/xaer/orbitale/compare/v0.1.1...master
+[Unreleased]: https://git.homelab.local/xaer/orbitale/compare/v0.2.0...master
+[0.2.0]: https://git.homelab.local/xaer/orbitale/compare/v0.1.1...v0.2.0
 [0.1.1]: https://git.homelab.local/xaer/orbitale/compare/v0.1.0...v0.1.1
 [0.1.0]: https://git.homelab.local/xaer/orbitale/releases/tag/v0.1.0

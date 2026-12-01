@@ -9,6 +9,8 @@ import (
 	"fmt"
 	"math"
 	"net/http"
+	"net/url"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -76,7 +78,22 @@ type result struct {
 	Status       string   `json:"status"`
 	CreatedAt    flexTime `json:"created_at"`
 	ServerName   string   `json:"server_name"`
+	// Data is the raw Ookla payload of the v1 API (jitter, server). It is
+	// read leniently: some versions send it as a string.
+	Data json.RawMessage `json:"data"`
 }
+
+type ooklaData struct {
+	Ping *struct {
+		Jitter *flexNum `json:"jitter"`
+	} `json:"ping"`
+	Server *struct {
+		Name     string `json:"name"`
+		Location string `json:"location"`
+	} `json:"server"`
+}
+
+func (r result) failed() bool { return (r.Failed != nil && *r.Failed) || r.Status == "failed" }
 
 // flexTime reads the time of a result. Older versions send RFC 3339; the v1
 // API sends Laravel's "2006-01-02 15:04:05" with no zone, which is UTC
@@ -213,11 +230,100 @@ func (c *Client) Poll(ctx context.Context) (integrations.Result, error) {
 	}
 	problem := integrations.Value{Key: "healthy", Label: "Last test result", Kind: "speedtest", DeviceClass: "problem", State: "off", Value: "ok"}
 	switch {
-	case r.Failed != nil && *r.Failed, r.Status == "failed":
+	case r.failed():
 		problem.State, problem.Value = "on", "failed"
 	case r.Healthy != nil && !*r.Healthy:
 		problem.State, problem.Value = "on", "below threshold"
 	}
 	out = append(out, problem)
 	return integrations.Result{Values: out}, nil
+}
+
+// historyPages caps how many pages one history read fetches.
+const historyPages = 40
+
+// SpeedtestHistory lists the tests run between from and to through the v1
+// API, newest first page by page, until it reaches tests older than from.
+func (c *Client) SpeedtestHistory(ctx context.Context, from, to time.Time) ([]integrations.SpeedtestPoint, error) {
+	if !c.token {
+		return nil, integrations.ErrNoHistory
+	}
+	var out []integrations.SpeedtestPoint
+	for page := 1; page <= historyPages; page++ {
+		q := url.Values{}
+		q.Set("filter[start_at]", from.UTC().Format("2006-01-02"))
+		q.Set("sort", "-created_at")
+		q.Set("per.page", "500")
+		q.Set("page", strconv.Itoa(page))
+		var resp struct {
+			Data []result `json:"data"`
+			Meta struct {
+				LastPage int `json:"last_page"`
+			} `json:"meta"`
+		}
+		var he *integrations.HTTPError
+		err := c.api.GetJSON(ctx, "/api/v1/results?"+q.Encode(), &resp)
+		switch {
+		case errors.As(err, &he) && he.Status == http.StatusNotFound:
+			return nil, integrations.ErrNoHistory
+		case errors.As(err, &he) && (he.Status == http.StatusUnauthorized || he.Status == http.StatusForbidden):
+			return nil, errors.New("Speedtest Tracker refused the API token (it needs the results:read ability)")
+		case err != nil:
+			return nil, err
+		}
+		older := false
+		for _, r := range resp.Data {
+			t := r.CreatedAt.Time
+			switch {
+			case t.IsZero() || t.After(to):
+				continue
+			case t.Before(from):
+				older = true
+				continue
+			}
+			out = append(out, point(r, t))
+		}
+		if older || len(resp.Data) == 0 || page >= resp.Meta.LastPage {
+			break
+		}
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].T < out[j].T })
+	return out, nil
+}
+
+func point(r result, t time.Time) integrations.SpeedtestPoint {
+	p := integrations.SpeedtestPoint{T: t.Unix(), Failed: r.failed(), Unhealthy: r.Healthy != nil && !*r.Healthy}
+	if !p.Failed {
+		p.Download = mbps(r.DownloadBits.ptr(), r.Download.ptr(), nil, true)
+		p.Upload = mbps(r.UploadBits.ptr(), r.Upload.ptr(), nil, true)
+		p.Ping = round1(r.Ping.ptr())
+	}
+	var d ooklaData
+	if len(r.Data) > 0 && json.Unmarshal(r.Data, &d) == nil {
+		if d.Ping != nil {
+			p.Jitter = round1(d.Ping.Jitter.ptr())
+		}
+		if sv := d.Server; sv != nil {
+			p.Server = strings.Join(nonEmpty(strings.TrimSpace(sv.Name), strings.TrimSpace(sv.Location)), " · ")
+		}
+	}
+	return p
+}
+
+func round1(x *float64) *float64 {
+	if x == nil {
+		return nil
+	}
+	v := math.Round(*x*10) / 10
+	return &v
+}
+
+func nonEmpty(s ...string) []string {
+	var out []string
+	for _, x := range s {
+		if x != "" {
+			out = append(out, x)
+		}
+	}
+	return out
 }

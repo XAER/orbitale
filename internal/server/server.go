@@ -42,12 +42,14 @@ type Server struct {
 	now   func() time.Time
 
 	// Set by EnableAdmin; nil in agent-only setups and most tests.
-	auth   *auth.Auth
-	box    *secrets.Box
-	mgr    *integrations.Manager
-	state  *liveState
-	runCtx context.Context
-	icons  *icons.Fetcher
+	auth *auth.Auth
+	box  *secrets.Box
+	mgr  *integrations.Manager
+
+	speedtests speedtestCache
+	state      *liveState
+	runCtx     context.Context
+	icons      *icons.Fetcher
 
 	typeIconCache typeIcons
 
@@ -102,6 +104,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /api/v1/proxies", s.handleProxies)
 	mux.HandleFunc("GET /api/v1/values", s.handleValues)
 	mux.HandleFunc("GET /api/v1/storage", s.handleStorage)
+	mux.HandleFunc("GET /api/v1/speedtest/{id}", s.handleSpeedtest)
 
 	mux.HandleFunc("GET /api/v1/version", s.handleVersion)
 	mux.HandleFunc("GET /api/v1/auth", s.handleAuthStatus)

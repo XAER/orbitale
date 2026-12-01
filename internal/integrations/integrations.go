@@ -612,3 +612,31 @@ type ValueSet struct {
 	Values   []Value `json:"values"`
 	Updated  int64   `json:"updated"`
 }
+
+// SpeedtestPoint is one speed test, read on demand from an integration that
+// keeps its own history (Speedtest Tracker) rather than stored by Orbitale.
+type SpeedtestPoint struct {
+	// T is when the test ran, in unix seconds.
+	T int64 `json:"t"`
+	// Download and Upload are in Mbit/s, Ping and Jitter in ms; nil when the
+	// test failed or did not report them.
+	Download *float64 `json:"download,omitempty"`
+	Upload   *float64 `json:"upload,omitempty"`
+	Ping     *float64 `json:"ping,omitempty"`
+	Jitter   *float64 `json:"jitter,omitempty"`
+	// Failed tests have no speeds; Unhealthy ones ran but fell below the
+	// thresholds set in Speedtest Tracker.
+	Failed    bool   `json:"failed,omitempty"`
+	Unhealthy bool   `json:"unhealthy,omitempty"`
+	Server    string `json:"server,omitempty"`
+}
+
+// SpeedtestHistory is implemented by instances that can list past speed tests.
+type SpeedtestHistory interface {
+	// SpeedtestHistory returns the tests run between from and to, oldest first.
+	SpeedtestHistory(ctx context.Context, from, to time.Time) ([]SpeedtestPoint, error)
+}
+
+// ErrNoHistory is returned by SpeedtestHistory when the service cannot list
+// past results (for example an old version without the v1 API).
+var ErrNoHistory = errors.New("this version of the service cannot list past results")
