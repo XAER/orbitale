@@ -37,6 +37,9 @@ a {
   position: absolute;
   width: 1px;
   height: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
   overflow: hidden;
   clip: rect(0 0 0 0);
   white-space: nowrap;
@@ -424,10 +427,28 @@ body:has(.sidebar-resize[data-dragging]) {
     flex-direction: row;
   }
   .nav-item {
-    width: 44px;
+    width: 42px;
+    justify-content: center;
+    padding: 0;
+  }
+  .nav-footer .conn {
+    padding: 0 6px;
+    border: 0;
+    background: none;
   }
   .main {
     padding: 20px 16px 40px;
+  }
+}
+/* Phones: every page must stay one tap away, so the brand gives its room
+   to the navigation (the Overview tab already leads home). */
+@media (max-width: 519px) {
+  .sidebar .brand {
+    display: none;
+  }
+  .sidebar {
+    padding: 6px 8px;
+    gap: 4px;
   }
 }
 
@@ -491,6 +512,9 @@ body:has(.sidebar-resize[data-dragging]) {
 
 .table-wrap {
   overflow-x: auto;
+  /* Keeps absolutely positioned screen-reader text inside the scroller,
+     or it widens the page on phones. */
+  position: relative;
 }
 .table {
   width: 100%;
@@ -1517,6 +1541,35 @@ a.btn {
 .link-tile[data-edit] .link-text {
   flex: 1 1 120px;
 }
+.link-tile[data-edit] .link-text strong {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+.link-tile[data-edit] .link-actions {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  max-width: 100%;
+}
+/* Delete confirmation inside an edit tile: its own full-width row, so a
+   long name wraps instead of spilling under the next tile. */
+.tile-confirm {
+  flex: 1 1 100%;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.tile-confirm > span {
+  flex: 1 1 100%;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
 .target-link {
   font-size: 12px;
   color: var(--text-muted);
@@ -2097,23 +2150,49 @@ td.media-cell .muted {
   flex-direction: column;
   gap: 6px;
 }
-.values-chosen li {
+.values-chosen > li {
   display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+.values-chosen > li[data-missing] {
+  border-color: var(--status-warning);
+}
+.values-row {
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 6px;
   min-width: 0;
 }
-.values-chosen .input {
-  flex: 1 1 140px;
+.values-row > .input {
+  flex: 1 1 160px;
   min-width: 0;
 }
-.values-src {
-  flex: 0 1 120px;
+.values-row-actions {
+  display: inline-flex;
+  gap: 2px;
+  margin-left: auto;
+  flex: none;
+}
+.values-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
   min-width: 0;
   font-size: 12px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+}
+.values-meta .muted {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.values-options li[data-missing] {
+  background: color-mix(in srgb, var(--status-warning) 10%, transparent);
 }
 .values-options {
   list-style: none;
@@ -2171,9 +2250,6 @@ td.media-cell .muted {
 }
 .values-on {
   color: var(--status-good-ink);
-}
-.values-chosen li {
-  flex-wrap: wrap;
 }
 .values-chosen .values-format {
   flex: 0 1 130px;

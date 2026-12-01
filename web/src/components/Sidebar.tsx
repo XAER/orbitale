@@ -1,4 +1,4 @@
-import { useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import type { StreamStatus } from "../api";
 import { useT, type MessageKey } from "../i18n";
 import { Link, type Route } from "../router";
@@ -135,6 +135,10 @@ export function Sidebar({
   const t = useT();
   const statusText = status === "live" ? t("status.live") : status === "connecting" ? t("status.connecting") : t("status.reconnecting");
   const agents = t("status.agents", { count: online });
+  // On narrow screens the navigation scrolls sideways: keep the current page in view.
+  useEffect(() => {
+    document.querySelector(".sidebar nav [aria-current=page]")?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [route]);
   return (
     <header className="sidebar">
       <Link href="/" className="brand" aria-label={`${title} · ${t("nav.overview")}`}>

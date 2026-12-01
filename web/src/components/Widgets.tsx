@@ -8,6 +8,9 @@ import { errorText, FormError, LoginForm, SetupForm } from "./Auth";
 import { ArrowLeftIcon, ArrowRightIcon, ExternalIcon, GripIcon, PencilIcon, TrashIcon, XIcon } from "./Icons";
 import { Spark } from "./Spark";
 
+/** Stable ref callback: focuses an element once, when it mounts. */
+const focusOnMount = (el: HTMLElement | null) => el?.focus();
+
 // ---------- Types ----------
 
 export type WidgetType = "weather" | "clock" | "note" | "search" | "metric" | "embed" | "values";
@@ -793,6 +796,10 @@ function ValuesPicker({ items, onChange, sets, invalid }: { items: ValueItem[]; 
   const q = query.trim().toLowerCase();
   const shown = (set?.values ?? []).filter((v) => !q || v.label.toLowerCase().includes(q) || v.key.toLowerCase().includes(q));
   const has = (inst: string, key: string) => items.some((i) => i.instance === inst && i.key === key);
+  // Chosen values the integration no longer reports, e.g. after a repository
+  // or entity was renamed in its settings.
+  const missing = items.filter((it) => !findValue(sets, it));
+  const missingHere = missing.filter((it) => it.instance === source && (!q || it.key.toLowerCase().includes(q) || (it.label ?? "").toLowerCase().includes(q)));
   const toggle = (key: string) =>
     onChange(has(source, key) ? items.filter((i) => !(i.instance === source && i.key === key)) : items.length < MAX_VALUE_ITEMS ? [...items, { instance: source, key }] : items);
   const move = (from: number, to: number) => {
@@ -819,68 +826,95 @@ function ValuesPicker({ items, onChange, sets, invalid }: { items: ValueItem[]; 
         {items.length === 0 ? (
           <small className={invalid ? "field-error" : undefined}>{t("widgets.values.chooseHint")}</small>
         ) : (
-          <ol className="values-chosen">
-            {items.map((it, i) => {
-              const v = findValue(sets, it);
-              const name = v?.label || it.key;
-              return (
-                <li key={`${it.instance}/${it.key}`}>
-                  <input
-                    className="input"
-                    value={it.label ?? ""}
-                    placeholder={name}
-                    maxLength={40}
-                    onChange={(e) => onChange(items.map((x, j) => (j === i ? { ...x, label: e.target.value } : x)))}
-                    aria-label={t("widgets.values.labelFor", { name })}
-                  />
-                  {((v && valueTime(v) != null) || it.format) && (
-                    <select
-                      className="input values-format"
-                      value={it.format ?? ""}
-                      onChange={(e) => onChange(items.map((x, j) => (j === i ? { ...x, format: e.target.value as ValueFormat } : x)))}
-                      aria-label={t("widgets.values.formatFor", { name })}
-                      title={t("widgets.values.formatFor", { name })}
-                    >
-                      <option value="">{t("widgets.values.formats.relative")}</option>
-                      <option value="datetime">{t("widgets.values.formats.datetime")}</option>
-                      <option value="text">{t("widgets.values.formats.text")}</option>
-                    </select>
-                  )}
-                  {sets.length > 1 && (
-                    <span className="muted values-src" title={it.key}>
-                      {sets.find((s) => s.instance === it.instance)?.name ?? t("widgets.values.missing")}
-                    </span>
-                  )}
-                  <button type="button" className="icon-btn" disabled={i === 0} onClick={() => move(i, i - 1)} aria-label={t("widgets.moveBefore", { name })} title={t("widgets.moveBefore", { name })}>
-                    <span style={{ display: "inline-flex", transform: "rotate(90deg)" }}>
-                      <ArrowLeftIcon size={16} />
-                    </span>
-                  </button>
-                  <button
-                    type="button"
-                    className="icon-btn"
-                    disabled={i === items.length - 1}
-                    onClick={() => move(i, i + 1)}
-                    aria-label={t("widgets.moveAfter", { name })}
-                    title={t("widgets.moveAfter", { name })}
-                  >
-                    <span style={{ display: "inline-flex", transform: "rotate(90deg)" }}>
-                      <ArrowRightIcon size={16} />
-                    </span>
-                  </button>
-                  <button
-                    type="button"
-                    className="icon-btn"
-                    onClick={() => onChange(items.filter((_, j) => j !== i))}
-                    aria-label={t("widgets.values.remove", { name })}
-                    title={t("widgets.values.remove", { name })}
-                  >
-                    <XIcon size={16} />
-                  </button>
-                </li>
-              );
-            })}
-          </ol>
+          <>
+            {missing.length > 0 && (
+              <p className="notice" role="status" data-tone="warning" style={{ margin: 0, flexWrap: "wrap", alignItems: "center" }}>
+                <span style={{ flex: "1 1 240px" }}>{t("widgets.values.missingNotice", { count: missing.length })}</span>
+                <button type="button" className="btn" onClick={() => onChange(items.filter((it) => findValue(sets, it)))}>
+                  {t("widgets.values.removeMissing", { count: missing.length })}
+                </button>
+              </p>
+            )}
+            <ol className="values-chosen">
+              {items.map((it, i) => {
+                const v = findValue(sets, it);
+                const name = it.label || v?.label || it.key;
+                const source = sets.find((s) => s.instance === it.instance)?.name;
+                return (
+                  <li key={`${it.instance}/${it.key}`} data-missing={!v || undefined}>
+                    <div className="values-row">
+                      <input
+                        className="input"
+                        value={it.label ?? ""}
+                        placeholder={v?.label || it.key}
+                        maxLength={40}
+                        onChange={(e) => onChange(items.map((x, j) => (j === i ? { ...x, label: e.target.value } : x)))}
+                        aria-label={t("widgets.values.labelFor", { name })}
+                      />
+                      {((v && valueTime(v) != null) || it.format) && (
+                        <select
+                          className="input values-format"
+                          value={it.format ?? ""}
+                          onChange={(e) => onChange(items.map((x, j) => (j === i ? { ...x, format: e.target.value as ValueFormat } : x)))}
+                          aria-label={t("widgets.values.formatFor", { name })}
+                          title={t("widgets.values.formatFor", { name })}
+                        >
+                          <option value="">{t("widgets.values.formats.relative")}</option>
+                          <option value="datetime">{t("widgets.values.formats.datetime")}</option>
+                          <option value="text">{t("widgets.values.formats.text")}</option>
+                        </select>
+                      )}
+                      <span className="values-row-actions">
+                        <button
+                          type="button"
+                          className="icon-btn"
+                          disabled={i === 0}
+                          onClick={() => move(i, i - 1)}
+                          aria-label={t("widgets.moveBefore", { name })}
+                          title={t("widgets.moveBefore", { name })}
+                        >
+                          <span style={{ display: "inline-flex", transform: "rotate(90deg)" }}>
+                            <ArrowLeftIcon size={16} />
+                          </span>
+                        </button>
+                        <button
+                          type="button"
+                          className="icon-btn"
+                          disabled={i === items.length - 1}
+                          onClick={() => move(i, i + 1)}
+                          aria-label={t("widgets.moveAfter", { name })}
+                          title={t("widgets.moveAfter", { name })}
+                        >
+                          <span style={{ display: "inline-flex", transform: "rotate(90deg)" }}>
+                            <ArrowRightIcon size={16} />
+                          </span>
+                        </button>
+                        <button
+                          type="button"
+                          className="icon-btn"
+                          onClick={() => onChange(items.filter((_, j) => j !== i))}
+                          aria-label={t("widgets.values.remove", { name })}
+                          title={t("widgets.values.remove", { name })}
+                        >
+                          <XIcon size={16} />
+                        </button>
+                      </span>
+                    </div>
+                    <div className="values-meta">
+                      {!v && (
+                        <span className="pill" data-state="warning">
+                          {t("widgets.values.missing")}
+                        </span>
+                      )}
+                      <span className="muted" title={it.key}>
+                        {[source ?? t("widgets.values.sourceGone"), it.key].join(" · ")}
+                      </span>
+                    </div>
+                  </li>
+                );
+              })}
+            </ol>
+          </>
         )}
       </fieldset>
       <div className="stack">
@@ -906,7 +940,21 @@ function ValuesPicker({ items, onChange, sets, invalid }: { items: ValueItem[]; 
           />
         </div>
         <ul className="values-options" aria-labelledby="w-vsrc">
-          {shown.length === 0 && <li className="muted">{t("widgets.values.noMatch")}</li>}
+          {shown.length === 0 && missingHere.length === 0 && <li className="muted">{t("widgets.values.noMatch")}</li>}
+          {missingHere.map((it) => (
+            <li key={`missing/${it.key}`} data-missing>
+              <label className="check">
+                <input type="checkbox" checked onChange={() => onChange(items.filter((x) => !(x.instance === it.instance && x.key === it.key)))} />
+                <span className="values-opt">
+                  <span>{it.label || it.key}</span>
+                  <span className="muted">{it.key}</span>
+                </span>
+                <span className="pill" data-state="warning">
+                  {t("widgets.values.missing")}
+                </span>
+              </label>
+            </li>
+          ))}
           {shown.map((v) => {
             const checked = has(source, v.key);
             return (
@@ -1341,12 +1389,12 @@ export function Widgets({ lab }: { lab: Lab }) {
                     <span>{t(`widgets.sizes.${w.size}`)}</span>
                   </span>
                   {confirmId === w.id ? (
-                    <span className="link-actions" style={{ alignItems: "center", gap: 6 }}>
-                      <span style={{ fontSize: 13 }}>{t("widgets.confirmDelete", { name })}</span>
+                    <span className="tile-confirm" role="group" aria-label={t("widgets.confirmDelete", { name })} onKeyDown={(e) => e.key === "Escape" && setConfirmId(null)}>
+                      <span>{t("widgets.confirmDelete", { name })}</span>
                       <button type="button" className="btn btn-danger" onClick={() => void saveQuietly(widgets.filter((x) => x.id !== w.id)).then(() => setConfirmId(null))}>
                         {t("widgets.remove")}
                       </button>
-                      <button type="button" className="btn" onClick={() => setConfirmId(null)}>
+                      <button type="button" className="btn" ref={focusOnMount} onClick={() => setConfirmId(null)}>
                         {t("common.cancel")}
                       </button>
                     </span>

@@ -20,7 +20,22 @@ import { Overview } from "./pages/Overview";
 import { useRoute } from "./router";
 import { useSettings, type Settings } from "./settings";
 
-const VERSION = "v0.1";
+/** The server's version: "v0.1.0", a dev build's "dev", "" while loading. */
+function useVersion(): string {
+  const [v, setV] = useState("");
+  useEffect(() => {
+    fetch("/api/v1/version")
+      .then((r) => (r.ok ? (r.json() as Promise<{ version: string }>) : null))
+      .then((d) => {
+        if (!d?.version) return;
+        // Builds between releases look like 0.1.0-3-gabc1234: show the release.
+        const m = /^\d+\.\d+\.\d+/.exec(d.version);
+        setV(m ? `v${m[0]}${m[0] === d.version ? "" : "+"}` : d.version);
+      })
+      .catch(() => undefined);
+  }, []);
+  return v;
+}
 const SERIES_VARS = ["--series-1", "--series-2", "--series-3", "--series-4", "--series-5", "--series-6", "--series-7", "--series-8"];
 
 function useCssColors(names: string[], theme: string): string[] {
@@ -55,6 +70,7 @@ function Shell({ settings, update, theme }: { settings: Settings; update: (p: Pa
   const route = useRoute();
   const { hosts, guests, monitors, containers, dns, storage, media, values, proxies, status, serverOffset } = useLiveHosts();
   const now = useNow(serverOffset);
+  const version = useVersion();
   const palette = useCssColors(SERIES_VARS, theme);
   const colors = useHostColors(hosts, palette);
   const list = hosts ?? [];
@@ -111,7 +127,7 @@ function Shell({ settings, update, theme }: { settings: Settings; update: (p: Pa
       page = <Integrations />;
       break;
     case "settings":
-      page = <SettingsPage settings={settings} update={update} version={VERSION} appearance={appearance} setAppearance={setAppearance} />;
+      page = <SettingsPage settings={settings} update={update} version={version} appearance={appearance} setAppearance={setAppearance} />;
       break;
     default:
       page = <NotFound />;
@@ -144,7 +160,7 @@ function Shell({ settings, update, theme }: { settings: Settings; update: (p: Pa
         meta={navMeta}
         online={list.filter((h) => h.online).length}
         status={status}
-        version={VERSION}
+        version={version}
         title={labTitle}
         width={sidebarWidth}
         collapsed={settings.sidebarCollapsed}

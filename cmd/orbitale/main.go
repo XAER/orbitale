@@ -10,6 +10,7 @@ import (
 	"os"
 	"os/signal"
 	"path/filepath"
+	"strings"
 	"syscall"
 	"time"
 
@@ -92,6 +93,7 @@ func main() {
 	defer stop()
 
 	srv := server.New(cfg, st, web.FS(), log)
+	srv.Version = strings.TrimPrefix(version, "v")
 	if err := srv.Prime(ctx); err != nil {
 		log.Error("cannot load hosts", "err", err)
 		os.Exit(1)

@@ -3,6 +3,8 @@ name: build
 on:
   push:
     branches: [master]
+    # A version tag (v0.1.0) publishes the image under that version too.
+    tags: ["v*"]
   pull_request:
 
 env:
@@ -15,18 +17,41 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          # Tags are needed to name builds between releases (0.1.0-3-gabc1234).
+          fetch-depth: 0
       # Tests run inside the Docker build so the runner's layer cache
       # (npm ci, go mod download, compiled packages) is reused between runs.
       - name: Test
         run: docker build --target test .
+      - name: Version
+        id: version
+        run: |
+          if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
+            V="${GITHUB_REF_NAME#v}"
+          else
+            V="$(git describe --tags --always)"
+            V="${V#v}"
+          fi
+          echo "version=$V" >> "$GITHUB_OUTPUT"
+          echo "Building version $V"
       - name: Build image
         run: |
           SHA="${GITHUB_SHA::7}"
-          docker build --build-arg VERSION="$SHA" -t "$IMAGE:latest" -t "$IMAGE:$SHA" .
+          docker build --build-arg VERSION="${{ steps.version.outputs.version }}" -t "$IMAGE:latest" -t "$IMAGE:$SHA" .
       - name: Push image
         if: github.event_name == 'push'
         run: |
           echo "${{ secrets.REGISTRY_TOKEN }}" | docker login "$REGISTRY" -u xaer --password-stdin
           SHA="${GITHUB_SHA::7}"
-          docker push "$IMAGE:$SHA"
-          docker push "$IMAGE:latest"
+          if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
+            # Releases: 0.1.0 and 0.1, so a stack can follow one minor line.
+            V="${{ steps.version.outputs.version }}"
+            docker tag "$IMAGE:$SHA" "$IMAGE:$V"
+            docker tag "$IMAGE:$SHA" "$IMAGE:${V%.*}"
+            docker push "$IMAGE:$V"
+            docker push "$IMAGE:${V%.*}"
+          else
+            docker push "$IMAGE:$SHA"
+            docker push "$IMAGE:latest"
+          fi

@@ -361,8 +361,9 @@ Next, from [docs/integrations-roadmap.md](docs/integrations-roadmap.md):
 ## Contributing
 
 Issues and pull requests are welcome; for anything larger than a fix, open an
-issue first. [CONTRIBUTING.md](CONTRIBUTING.md) covers translations and the
-checks to run. Development needs Go 1.26+ and Node 22+:
+issue first. [CONTRIBUTING.md](CONTRIBUTING.md) covers translations, the
+checks to run and how versions are released; [CHANGELOG.md](CHANGELOG.md)
+lists what changed in each version. Development needs Go 1.26+ and Node 22+:
 
 ```sh
 cd web && npm install && npm run build && cd ..   # UI into web/dist

@@ -5,6 +5,9 @@ import { useT } from "../i18n";
 import { errorText, FormError, LoginForm, SetupForm } from "./Auth";
 import { ArrowLeftIcon, ArrowRightIcon, GripIcon, PencilIcon, TrashIcon } from "./Icons";
 
+/** Stable ref callback: focuses an element once, when it mounts. */
+const focusOnMount = (el: HTMLElement | null) => el?.focus();
+
 export interface QuickLink {
   id: string;
   title: string;
@@ -359,11 +362,12 @@ export function QuickLinks() {
                       <span>{hostOf(l.url)}</span>
                     </span>
                     {confirmId === l.id ? (
-                      <span className="link-actions">
+                      <span className="tile-confirm" role="group" aria-label={t("links.confirmDelete", { name: l.title })} onKeyDown={(e) => e.key === "Escape" && setConfirmId(null)}>
+                        <span>{t("links.confirmDelete", { name: l.title })}</span>
                         <button type="button" className="btn btn-danger" onClick={() => void remove(l.id)}>
                           {t("integrations.delete")}
                         </button>
-                        <button type="button" className="btn" onClick={() => setConfirmId(null)}>
+                        <button type="button" className="btn" ref={focusOnMount} onClick={() => setConfirmId(null)}>
                           {t("common.cancel")}
                         </button>
                       </span>

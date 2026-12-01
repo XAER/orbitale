@@ -823,6 +823,9 @@ const it: Messages = {
       labelFor: "Etichetta per {name}",
       remove: "Rimuovi {name}",
       missing: "Non più disponibile",
+      missingNotice: { one: "Un valore non è più fornito dalla sua integrazione, ad esempio dopo un cambio di nome nelle impostazioni.", other: "{count} valori non sono più forniti dalla loro integrazione, ad esempio dopo un cambio di nome nelle impostazioni." },
+      removeMissing: { one: "Rimuovilo", other: "Rimuovili" },
+      sourceGone: "Integrazione eliminata",
       unavailable: "Non disponibile",
       states: {
         on: { on: "Acceso", off: "Spento" },
@@ -836,6 +839,7 @@ const it: Messages = {
     },
   },
   links: {
+    confirmDelete: "Eliminare {name}?",
     title_section: "Link rapidi",
     empty: "Aggiungi i servizi che apri più spesso: le icone vengono recuperate in automatico.",
     add: "Aggiungi link",

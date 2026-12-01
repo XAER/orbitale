@@ -51,6 +51,9 @@ type Server struct {
 
 	typeIconCache typeIcons
 
+	// Version is the build's version, e.g. "0.1.0" or "0.1.0-3-gabc1234".
+	Version string
+
 	weather *weatherService
 }
 
@@ -100,6 +103,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /api/v1/values", s.handleValues)
 	mux.HandleFunc("GET /api/v1/storage", s.handleStorage)
 
+	mux.HandleFunc("GET /api/v1/version", s.handleVersion)
 	mux.HandleFunc("GET /api/v1/auth", s.handleAuthStatus)
 	mux.HandleFunc("POST /api/v1/auth/setup", s.publicAuth(s.handleSetup))
 	mux.HandleFunc("POST /api/v1/auth/login", s.publicAuth(s.handleLogin))
@@ -444,4 +448,12 @@ func (s *Server) handleHostDelete(w http.ResponseWriter, r *http.Request) {
 		s.hub.Publish(Event{Name: "hostRemoved", Data: data})
 	}
 	w.WriteHeader(http.StatusNoContent)
+}
+
+func (s *Server) handleVersion(w http.ResponseWriter, _ *http.Request) {
+	v := s.Version
+	if v == "" {
+		v = "dev"
+	}
+	writeJSON(w, map[string]string{"version": v})
 }

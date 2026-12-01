@@ -365,8 +365,9 @@ Prossimi passi, da [docs/integrations-roadmap.md](docs/integrations-roadmap.md):
 
 Issue e pull request sono benvenute; per qualcosa di più grande di una
 correzione, apri prima una issue. [CONTRIBUTING.md](CONTRIBUTING.md) spiega
-le traduzioni e i controlli da lanciare. Per lo sviluppo servono Go 1.26+ e
-Node 22+:
+le traduzioni, i controlli da lanciare e come si pubblicano le versioni;
+[CHANGELOG.md](CHANGELOG.md) elenca cosa cambia in ogni versione. Per lo
+sviluppo servono Go 1.26+ e Node 22+:
 
 ```sh
 cd web && npm install && npm run build && cd ..   # interfaccia in web/dist

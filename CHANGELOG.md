@@ -1,0 +1,50 @@
+# Changelog
+
+All notable changes to Orbitale are listed here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
+[Semantic Versioning](https://semver.org/). Until 1.0 the minor version
+(0.**x**.0) marks new features and the patch version (0.1.**x**) marks fixes.
+
+Every release is a `vX.Y.Z` git tag. The image is published as
+`git.homelab.local/xaer/orbitale:X.Y.Z`, plus `:X.Y` for the latest patch of a
+minor version. `:latest` follows `master`.
+
+## [Unreleased]
+
+## [0.1.0] - 2026-12-01
+
+First versioned release.
+
+### Added
+
+- Overview, Hosts, Containers, Services, Network and Media pages, with live
+  updates over SSE and history in SQLite (raw, 1-minute and 1-hour rollups).
+- Integrations configured from the UI, with a catalog that has logos, search
+  and category filters:
+  - Proxmox VE, Synology DSM, TrueNAS, Unraid, Portainer and Docker;
+  - Uptime Kuma, Traefik, Caddy, Nginx Proxy Manager, AdGuard Home, Pi-hole
+    and Tailscale;
+  - Jellyfin/Emby, Plex, Sonarr/Radarr/Lidarr, qBittorrent and Transmission;
+  - Home Assistant, Forgejo/Gitea, Immich, Speedtest Tracker and any JSON API.
+- Widgets above the quick links: clock, weather, note, search, metric,
+  embedded page and Values (readings from any integration).
+- Quick links with automatic icons, drag and drop, and sizes.
+- Optional agent. It reports the busiest processes, and the host page shows
+  them over time.
+- Customisable look (accent, font, corners, density), English and Italian UI,
+  admin login, encrypted secrets and trusted CAs for private certificates.
+- `GET /api/v1/version`, shown in the sidebar and in Settings.
+
+### Fixed
+
+- Values widget: a value an integration no longer reports (for example after
+  renaming a repository in its settings) is now marked "No longer available"
+  and can be removed from the list of chosen values.
+- Widget and quick-link editing: the delete confirmation wraps inside its
+  tile instead of spilling under the next one, and long names wrap.
+- Phones: every page is reachable from the top navigation (Media and
+  Integrations were off-screen).
+- Phones: the host page no longer scrolls sideways.
+
+[Unreleased]: https://git.homelab.local/xaer/orbitale/compare/v0.1.0...master
+[0.1.0]: https://git.homelab.local/xaer/orbitale/releases/tag/v0.1.0

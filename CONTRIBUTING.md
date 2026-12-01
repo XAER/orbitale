@@ -11,6 +11,19 @@ go vet ./... && go test ./...
 cd web && npm run typecheck && npm run build
 ```
 
+## Issues, versions and releases
+
+- Bugs and ideas are tracked as issues on the Forgejo repository. A commit
+  that fixes one says so in its message (`Fixes #12`), so the issue closes
+  when it reaches `master`.
+- Versions follow [Semantic Versioning](https://semver.org/). Before 1.0, a
+  new feature bumps the minor version (0.2.0) and a fix bumps the patch
+  version (0.1.1).
+- Every change worth telling users goes under `[Unreleased]` in
+  [CHANGELOG.md](CHANGELOG.md). A release moves those lines under the new
+  version, updates `version` in `web/package.json`, and pushes a `vX.Y.Z`
+  tag. CI then publishes the image as `:X.Y.Z` and `:X.Y`.
+
 ## Translations
 
 The UI is translated with plain TypeScript files in

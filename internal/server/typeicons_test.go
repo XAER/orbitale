@@ -2,6 +2,7 @@ package server
 
 import (
 	"net/http"
+	"strings"
 	"net/http/httptest"
 	"sync/atomic"
 	"testing"
@@ -66,5 +67,15 @@ func TestIntegrationTypeIcon(t *testing.T) {
 	}
 	if rec := getIcon(srv, "nope"); rec.Code != 404 {
 		t.Fatalf("unknown type %d", rec.Code)
+	}
+}
+
+func TestVersionEndpoint(t *testing.T) {
+	srv, _ := newTestServer(t)
+	srv.Version = "0.1.0"
+	rec := httptest.NewRecorder()
+	srv.handleVersion(rec, httptest.NewRequest("GET", "/api/v1/version", nil))
+	if rec.Body.String() == "" || !strings.Contains(rec.Body.String(), `"0.1.0"`) {
+		t.Fatalf("version %q", rec.Body.String())
 	}
 }

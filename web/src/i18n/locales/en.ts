@@ -827,6 +827,9 @@ const en = {
       labelFor: "Label for {name}",
       remove: "Remove {name}",
       missing: "Not reported any more",
+      missingNotice: { one: "One value is no longer reported by its integration, for example after a rename in its settings.", other: "{count} values are no longer reported by their integration, for example after a rename in its settings." },
+      removeMissing: { one: "Remove it", other: "Remove them" },
+      sourceGone: "Integration removed",
       unavailable: "Unavailable",
       states: {
         on: { on: "On", off: "Off" },
@@ -840,6 +843,7 @@ const en = {
     },
   },
   links: {
+    confirmDelete: "Delete {name}?",
     title_section: "Quick links",
     empty: "Add the services you open most, with their icons fetched automatically.",
     add: "Add link",
