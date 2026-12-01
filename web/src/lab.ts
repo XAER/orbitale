@@ -1,4 +1,4 @@
-import type { Container, DNSStats, Guest, HostSnapshot, Media, Monitor, Proxy, RangeKey, Storage, StreamStatus, Tailnet, ValueSet } from "./api";
+import type { Container, DNSStats, Guest, HostSnapshot, Media, Monitor, PhotoLibrary, Proxy, RangeKey, Storage, StreamStatus, Tailnet, ValueSet } from "./api";
 
 /** Live state shared by every page. */
 export interface Lab {
@@ -21,6 +21,8 @@ export interface Lab {
   proxies: Proxy[] | null;
   /** Mesh VPNs and their devices (Tailscale). */
   tailnets: Tailnet[] | null;
+  /** Photo servers (Immich). */
+  photos: PhotoLibrary[] | null;
   status: StreamStatus;
   /** Current server time in seconds. */
   now: number;

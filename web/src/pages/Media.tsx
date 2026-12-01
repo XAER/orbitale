@@ -3,6 +3,7 @@ import type { Media, MediaStream, MediaTorrent } from "../api";
 import { Meter } from "../components/HostCard";
 import { AlertIcon, CheckIcon, DownloadIcon, PlayIcon } from "../components/Icons";
 import { KpiTile } from "../components/KpiTile";
+import { PhotoPanel } from "../components/PhotoPanel";
 import { PageHeader } from "../components/Page";
 import { bytes, bytesText, decimal } from "../format";
 import { useDuration, useI18n, useT, type MessageKey } from "../i18n";
@@ -274,6 +275,7 @@ function ArrCard({ m }: { m: Media }) {
 export function MediaPage({ lab, actions }: { lab: Lab; actions: ReactNode }) {
   const t = useT();
   const all = lab.media ?? [];
+  const photos = lab.photos ?? [];
   const loading = lab.media === null;
   const servers = all.filter((m) => m.kind === "server");
   const downloads = all.filter((m) => m.kind === "downloads");
@@ -285,7 +287,10 @@ export function MediaPage({ lab, actions }: { lab: Lab; actions: ReactNode }) {
   const queued = arrs.reduce((a, m) => a + (m.queue?.length ?? 0), 0);
   const missing = arrs.reduce((a, m) => a + (m.missing ?? 0), 0);
 
-  if (!loading && all.length === 0) {
+  const photoCount = photos.reduce((a, p) => a + p.photos + p.videos, 0);
+  const photoUsage = photos.reduce((a, p) => a + p.usage, 0);
+
+  if (!loading && all.length === 0 && photos.length === 0) {
     return (
       <>
         <PageHeader title={t("media.title")}>{actions}</PageHeader>
@@ -297,7 +302,7 @@ export function MediaPage({ lab, actions }: { lab: Lab; actions: ReactNode }) {
   const downB = bytes(down);
   return (
     <>
-      <PageHeader title={t("media.title")} subtitle={loading ? undefined : t("media.subtitle", { count: streams.length })}>
+      <PageHeader title={t("media.title")} subtitle={loading || servers.length === 0 ? undefined : t("media.subtitle", { count: streams.length })}>
         {actions}
       </PageHeader>
       <section aria-label="KPI" className="grid-kpi">
@@ -307,6 +312,7 @@ export function MediaPage({ lab, actions }: { lab: Lab; actions: ReactNode }) {
         {downloads.length > 0 && <KpiTile label={t("media.down")} value={downB.value} unit={`${downB.unit}/s`} sub={`↑ ${speed(up)}`} color={lab.palette[1] ?? ""} loading={loading} />}
         {arrs.length > 0 && <KpiTile label={t("media.kpiQueue")} value={String(queued)} sub={t("media.kpiApps", { count: arrs.length })} color={lab.palette[2] ?? ""} loading={loading} />}
         {arrs.length > 0 && <KpiTile label={t("media.kpiMissing")} value={String(missing)} color={lab.palette[3] ?? ""} loading={loading} />}
+        {photos.length > 0 && <KpiTile label={t("photos.kpi")} value={decimal(photoCount, 0)} sub={bytesText(photoUsage)} color={lab.palette[4] ?? ""} loading={loading} />}
       </section>
 
       {servers.length > 0 && (
@@ -328,6 +334,9 @@ export function MediaPage({ lab, actions }: { lab: Lab; actions: ReactNode }) {
         </section>
       )}
       <Libraries servers={servers} />
+      {photos.map((p) => (
+        <PhotoPanel key={p.instance} lib={p} />
+      ))}
       {downloads.map((m) => (
         <DownloadsCard key={m.instance} m={m} />
       ))}

@@ -280,6 +280,7 @@ export interface LiveData {
   values: ValueSet[] | null;
   proxies: Proxy[] | null;
   tailnets: Tailnet[] | null;
+  photos: PhotoLibrary[] | null;
   status: StreamStatus;
   serverOffset: number;
 }
@@ -373,6 +374,24 @@ export interface Tailnet {
   updated: number;
 }
 
+/** A photo server (Immich). Sizes are bytes; quota is absent when unlimited. */
+export interface PhotoLibrary {
+  instance: string;
+  name: string;
+  source: string;
+  version?: string;
+  latestVersion?: string;
+  photos: number;
+  videos: number;
+  usage: number;
+  usagePhotos?: number;
+  usageVideos?: number;
+  disk?: { size: number; used: number; free: number };
+  users: { name: string; photos: number; videos: number; usage: number; quota?: number }[];
+  jobs: { name: string; active: number; waiting: number; delayed?: number; failed: number; paused?: boolean }[];
+  updated: number;
+}
+
 /** One speed test, read from Speedtest Tracker on demand. Speeds in Mbit/s, times in ms. */
 export interface SpeedtestPoint {
   t: number;
@@ -445,6 +464,7 @@ export function useLiveHosts(): LiveData {
   const [values, setValues] = useState<ValueSet[] | null>(null);
   const [proxies, setProxies] = useState<Proxy[] | null>(null);
   const [tailnets, setTailnets] = useState<Tailnet[] | null>(null);
+  const [photos, setPhotos] = useState<PhotoLibrary[] | null>(null);
   const [status, setStatus] = useState<StreamStatus>("connecting");
   const [serverOffset, setServerOffset] = useState(0);
   const map = useRef(new Map<string, HostSnapshot>());
@@ -465,6 +485,7 @@ export function useLiveHosts(): LiveData {
         values?: ValueSet[];
         proxies?: Proxy[];
         tailnets?: Tailnet[];
+        photos?: PhotoLibrary[];
         serverTime: number;
       };
       map.current = new Map(data.hosts.map((h) => [h.name, h]));
@@ -477,6 +498,7 @@ export function useLiveHosts(): LiveData {
       setValues(data.values ?? []);
       setProxies(data.proxies ?? []);
       setTailnets(data.tailnets ?? []);
+      setPhotos(data.photos ?? []);
       setServerOffset(data.serverTime - Date.now() / 1000);
       setStatus("live");
       publish();
@@ -517,6 +539,9 @@ export function useLiveHosts(): LiveData {
     es.addEventListener("tailnets", (e) => {
       setTailnets((JSON.parse((e as MessageEvent<string>).data) as { tailnets: Tailnet[] }).tailnets);
     });
+    es.addEventListener("photos", (e) => {
+      setPhotos((JSON.parse((e as MessageEvent<string>).data) as { photos: PhotoLibrary[] }).photos);
+    });
     es.addEventListener("integration", () => {
       window.dispatchEvent(new Event("orbitale:integration"));
     });
@@ -547,7 +572,7 @@ export function useLiveHosts(): LiveData {
     return () => window.clearInterval(id);
   }, [serverOffset]);
 
-  return { hosts, guests, monitors, containers, dns, storage, media, values, proxies, tailnets, status, serverOffset };
+  return { hosts, guests, monitors, containers, dns, storage, media, values, proxies, tailnets, photos, status, serverOffset };
 }
 
 /** Polls a metric for a range, refreshing at a rate that fits the range. */

@@ -13,7 +13,7 @@ One container. No Prometheus, no Grafana, no YAML to start.
 [![React](https://img.shields.io/badge/React-TypeScript-3178C6?style=flat-square&logo=react&logoColor=white)](web/)
 [![SQLite](https://img.shields.io/badge/storage-SQLite-003B57?style=flat-square&logo=sqlite&logoColor=white)](#how-it-works)
 [![Docker](https://img.shields.io/badge/one-container-2496ED?style=flat-square&logo=docker&logoColor=white)](#quick-start)
-[![Release](https://img.shields.io/badge/release-v0.3.1-7c5cff?style=flat-square)](https://git.homelab.local/xaer/orbitale/releases)
+[![Release](https://img.shields.io/badge/release-v0.4.0-7c5cff?style=flat-square)](https://git.homelab.local/xaer/orbitale/releases)
 [![Build](https://git.homelab.local/xaer/orbitale/actions/workflows/build.yml/badge.svg?branch=master)](https://git.homelab.local/xaer/orbitale/actions?workflow=build.yml)
 [![Status](https://img.shields.io/badge/status-pre--1.0-f59e0b?style=flat-square)](#releases)
 
@@ -83,7 +83,8 @@ lists only the sites with a problem.
 ### 🎬 Media
 Who is watching what on Jellyfin, Emby or Plex, with transcoding. Sonarr,
 Radarr and Lidarr queues, upcoming releases and health. qBittorrent and
-Transmission speeds and torrents.
+Transmission speeds and torrents. Immich photos and videos, space per user
+and the background jobs still to run.
 
 </td>
 </tr>
@@ -149,7 +150,7 @@ every integration **only reads**.
 | <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/transmission.png" width="28" alt=""> | **Transmission** | **Media**: speeds and active torrents | RPC login, if set |
 | <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/home-assistant.png" width="28" alt=""> | **Home Assistant** | Entities and attributes for **Values** widgets; patterns like `sensor.*_temperature` | Long-lived access token |
 | <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/forgejo.png" width="28" alt=""> | **Forgejo / Gitea** | Open PRs and issues, unread notifications, whether the last Actions run of chosen repositories passed | Access token with read scopes |
-| <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/immich.png" width="28" alt=""> | **Immich** | Photos, videos, library size, free disk, background jobs | An admin's API key |
+| <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/immich.png" width="28" alt=""> | **Immich** | **Media** page: photos, videos, library and disk, space per user and quota, background jobs, updates | An admin's API key |
 | <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/speedtest-tracker.png" width="28" alt=""> | **Speedtest Tracker** | Last download, upload, ping and result | API token (`results:read`), or none on older versions |
 | <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/tailscale.png" width="28" alt=""> | **Tailscale** | **Network** page: devices online and last seen, keys expiring within 14 days, client updates | API access token or OAuth client (`devices:core:read`) |
 | `{ }` | **JSON API** | Any field of any HTTP API that answers JSON (`Label = data.items.0.value unit`) | Optional header, e.g. `X-Api-Key` |
@@ -382,20 +383,20 @@ address in the host firewall.
 
 | | |
 | --- | --- |
-| Latest release | **[0.3.1](https://git.homelab.local/xaer/orbitale/releases/tag/v0.3.1)** · 1 December 2026 · A release builds once and publishes its version tags |
+| Latest release | **[0.4.0](https://git.homelab.local/xaer/orbitale/releases/tag/v0.4.0)** · 1 December 2026 · Immich on the Media page: library, users, disk and background jobs |
 | What changed | [CHANGELOG.md](CHANGELOG.md) · [all releases](https://git.homelab.local/xaer/orbitale/releases) |
 | Known issues | [open issues](https://git.homelab.local/xaer/orbitale/issues?state=open) |
 
 Orbitale is before 1.0. A minor version (0.**x**.0) adds features and may
 change settings or the HTTP API; the changelog says when it does. A patch
-version (0.3.**x**) only fixes bugs.
+version (0.4.**x**) only fixes bugs.
 
 Every release is a `vX.Y.Z` tag, and CI publishes the image under three tags:
 
 | Image tag | Follows | Use it for |
 | --- | --- | --- |
-| `:0.3` | the latest fix of 0.3 | a stack you want to update safely |
-| `:0.3.1` | exactly that release | pinning, or going back |
+| `:0.4` | the latest fix of 0.4 | a stack you want to update safely |
+| `:0.4.0` | exactly that release | pinning, or going back |
 | `:latest` | `master`, also between releases | trying what's next |
 
 ## Roadmap

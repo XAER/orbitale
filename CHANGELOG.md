@@ -11,6 +11,17 @@ minor version. `:latest` follows `master`.
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-01
+
+### Added
+
+- Media page: an Immich panel with photos and videos, library size split
+  between photos and videos, the disk that holds it, space per user with
+  their quota, background jobs (thumbnails, faces, smart search...) that are
+  running, waiting, failed or paused, and a notice when Immich reports a
+  newer release. A "Photos and videos" tile joins the page's KPIs. The data
+  is served at `/api/v1/photos`.
+
 ## [0.3.1] - 2026-12-01
 
 ### Fixed
@@ -115,7 +126,8 @@ First versioned release.
   Integrations were off-screen).
 - Phones: the host page no longer scrolls sideways.
 
-[Unreleased]: https://git.homelab.local/xaer/orbitale/compare/v0.3.1...master
+[Unreleased]: https://git.homelab.local/xaer/orbitale/compare/v0.4.0...master
+[0.4.0]: https://git.homelab.local/xaer/orbitale/compare/v0.3.1...v0.4.0
 [0.3.1]: https://git.homelab.local/xaer/orbitale/compare/v0.3.0...v0.3.1
 [0.3.0]: https://git.homelab.local/xaer/orbitale/compare/v0.2.1...v0.3.0
 [0.2.1]: https://git.homelab.local/xaer/orbitale/compare/v0.2.0...v0.2.1

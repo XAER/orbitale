@@ -1,5 +1,6 @@
 // Package immich reads Immich with an API key: library counts and size,
-// storage use and background jobs, as values for the widgets.
+// storage use, users and background jobs, as values for the widgets and as a
+// photo library for the Media page.
 package immich
 
 import (
@@ -7,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -99,9 +101,18 @@ type version struct {
 }
 
 type stats struct {
-	Photos int     `json:"photos"`
-	Videos int     `json:"videos"`
-	Usage  float64 `json:"usage"`
+	Photos      int     `json:"photos"`
+	Videos      int     `json:"videos"`
+	Usage       float64 `json:"usage"`
+	UsagePhotos float64 `json:"usagePhotos"`
+	UsageVideos float64 `json:"usageVideos"`
+	UsageByUser []struct {
+		UserName         string   `json:"userName"`
+		Photos           int      `json:"photos"`
+		Videos           int      `json:"videos"`
+		Usage            float64  `json:"usage"`
+		QuotaSizeInBytes *float64 `json:"quotaSizeInBytes"`
+	} `json:"usageByUser"`
 }
 
 type storage struct {
@@ -115,6 +126,24 @@ type job struct {
 	JobCounts struct {
 		Active, Waiting, Failed, Delayed int
 	} `json:"jobCounts"`
+	QueueStatus struct {
+		IsPaused bool `json:"isPaused"`
+	} `json:"queueStatus"`
+}
+
+// newer reports whether release (v1.121.0) is later than current (1.120.2).
+func newer(release string, current version) bool {
+	var r version
+	if _, err := fmt.Sscanf(strings.TrimPrefix(release, "v"), "%d.%d.%d", &r.Major, &r.Minor, &r.Patch); err != nil {
+		return false
+	}
+	if r.Major != current.Major {
+		return r.Major > current.Major
+	}
+	if r.Minor != current.Minor {
+		return r.Minor > current.Minor
+	}
+	return r.Patch > current.Patch
 }
 
 // Test reads the version and the library totals.
@@ -132,12 +161,23 @@ func (c *Client) Test(ctx context.Context) (integrations.TestResult, error) {
 	return integrations.TestResult{Summary: summary, Counts: map[string]int{"values": len(res.Values)}}, nil
 }
 
-// Poll reads statistics, storage and jobs.
+// Poll reads statistics, storage, jobs and the version, as values for the
+// widgets and as a photo library for the Media page.
 func (c *Client) Poll(ctx context.Context) (integrations.Result, error) {
 	var st stats
 	if err := c.get(ctx, "/statistics", &st); err != nil {
 		return integrations.Result{}, err
 	}
+	lib := &integrations.PhotoLibrary{Photos: st.Photos, Videos: st.Videos, Usage: st.Usage, UsagePhotos: st.UsagePhotos, UsageVideos: st.UsageVideos}
+	for _, u := range st.UsageByUser {
+		pu := integrations.PhotoUser{Name: u.UserName, Photos: u.Photos, Videos: u.Videos, Usage: u.Usage}
+		if u.QuotaSizeInBytes != nil {
+			pu.Quota = *u.QuotaSizeInBytes
+		}
+		lib.Users = append(lib.Users, pu)
+	}
+	sort.SliceStable(lib.Users, func(i, j int) bool { return lib.Users[i].Usage > lib.Users[j].Usage })
+
 	out := []integrations.Value{
 		integrations.CountValue("photos", "Photos", st.Photos),
 		integrations.CountValue("videos", "Videos", st.Videos),
@@ -151,22 +191,38 @@ func (c *Client) Poll(ctx context.Context) (integrations.Result, error) {
 			integrations.Value{Key: "disk.used_percent", Label: "Disk used", Value: strconv.FormatFloat(pct, 'f', -1, 64), Number: &pct, Unit: "%"},
 			integrations.SizeValue("disk.free", "Disk free", disk.DiskAvailableRaw),
 		)
+		lib.Disk = &integrations.PhotoDisk{Size: disk.DiskSizeRaw, Used: disk.DiskUseRaw, Free: disk.DiskAvailableRaw}
 	} else if err != nil {
 		warnings = append(warnings, "storage: "+err.Error())
 	}
 	var jobs map[string]job
 	if err := c.check(c.api.GetJSON(ctx, "/api/jobs", &jobs)); err == nil {
 		queued, failed := 0, 0
-		for _, j := range jobs {
-			queued += j.JobCounts.Active + j.JobCounts.Waiting + j.JobCounts.Delayed
-			failed += j.JobCounts.Failed
+		for name, j := range jobs {
+			n := j.JobCounts
+			queued += n.Active + n.Waiting + n.Delayed
+			failed += n.Failed
+			lib.Jobs = append(lib.Jobs, integrations.PhotoJob{Name: name, Active: n.Active, Waiting: n.Waiting, Delayed: n.Delayed, Failed: n.Failed, Paused: j.QueueStatus.IsPaused})
 		}
+		sort.Slice(lib.Jobs, func(i, j int) bool { return lib.Jobs[i].Name < lib.Jobs[j].Name })
 		out = append(out, integrations.CountValue("jobs.queued", "Jobs in queue", queued), integrations.CountValue("jobs.failed", "Failed jobs", failed))
 	} else {
 		warnings = append(warnings, "jobs: "+err.Error())
 	}
+	var v version
+	if err := c.get(ctx, "/version", &v); err == nil && v.Major+v.Minor+v.Patch > 0 {
+		lib.Version = fmt.Sprintf("%d.%d.%d", v.Major, v.Minor, v.Patch)
+		// Not through c.get: older servers have no version check, and a 404
+		// here must not switch the client to the legacy paths.
+		var check struct {
+			ReleaseVersion string `json:"releaseVersion"`
+		}
+		if !c.legacy && c.api.GetJSON(ctx, "/api/server/version-check", &check) == nil && newer(check.ReleaseVersion, v) {
+			lib.LatestVersion = strings.TrimPrefix(check.ReleaseVersion, "v")
+		}
+	}
 	for i := range out {
 		out[i].Kind = "immich"
 	}
-	return integrations.Result{Values: out, Warnings: warnings}, nil
+	return integrations.Result{Values: out, Photos: lib, Warnings: warnings}, nil
 }

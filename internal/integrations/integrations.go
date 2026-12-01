@@ -138,6 +138,9 @@ type Result struct {
 	// Tailnet is the latest state of a mesh VPN (Tailscale), if the type
 	// reports one.
 	Tailnet *Tailnet
+	// Photos is the latest state of a photo library server (Immich), if the
+	// type reports one.
+	Photos *PhotoLibrary
 	// Warnings are partial failures (e.g. one node unreadable) shown on the
 	// instance's status without failing the whole poll.
 	Warnings []string
@@ -651,6 +654,52 @@ type Tailnet struct {
 	Source   string          `json:"source"`
 	Devices  []TailnetDevice `json:"devices"`
 	Updated  int64           `json:"updated"`
+}
+
+// PhotoLibrary is a photo server (Immich): library totals, disk, users and
+// background jobs. Sizes are bytes.
+type PhotoLibrary struct {
+	Instance string `json:"instance"`
+	Name     string `json:"name"`
+	Source   string `json:"source"`
+	Version  string `json:"version,omitempty"`
+	// LatestVersion is a newer release the server knows about, if any.
+	LatestVersion string      `json:"latestVersion,omitempty"`
+	Photos        int         `json:"photos"`
+	Videos        int         `json:"videos"`
+	Usage         float64     `json:"usage"`
+	UsagePhotos   float64     `json:"usagePhotos,omitempty"`
+	UsageVideos   float64     `json:"usageVideos,omitempty"`
+	Disk          *PhotoDisk  `json:"disk,omitempty"`
+	Users         []PhotoUser `json:"users"`
+	Jobs          []PhotoJob  `json:"jobs"`
+	Updated       int64       `json:"updated"`
+}
+
+// PhotoDisk is the disk that holds the library.
+type PhotoDisk struct {
+	Size float64 `json:"size"`
+	Used float64 `json:"used"`
+	Free float64 `json:"free"`
+}
+
+// PhotoUser is one user's share of the library. Quota is 0 when unlimited.
+type PhotoUser struct {
+	Name   string  `json:"name"`
+	Photos int     `json:"photos"`
+	Videos int     `json:"videos"`
+	Usage  float64 `json:"usage"`
+	Quota  float64 `json:"quota,omitempty"`
+}
+
+// PhotoJob is one background queue (thumbnails, face detection...).
+type PhotoJob struct {
+	Name    string `json:"name"`
+	Active  int    `json:"active"`
+	Waiting int    `json:"waiting"`
+	Delayed int    `json:"delayed,omitempty"`
+	Failed  int    `json:"failed"`
+	Paused  bool   `json:"paused,omitempty"`
 }
 
 // TailnetDevice is one machine of a tailnet.

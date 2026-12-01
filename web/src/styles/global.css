@@ -1991,6 +1991,19 @@ textarea.input {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.photo-panel {
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+.photo-panel .dns-stats dd small {
+  overflow-wrap: anywhere;
+}
+.photo-panel .media-split {
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+}
 .media-split {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));

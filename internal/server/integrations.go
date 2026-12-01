@@ -72,6 +72,7 @@ type liveState struct {
 	values     *perInstance[integrations.ValueSet]
 	proxies    *perInstance[integrations.Proxy]
 	tailnets   *perInstance[integrations.Tailnet]
+	photos     *perInstance[integrations.PhotoLibrary]
 
 	mu    sync.RWMutex
 	names map[string]string // instance id -> display name
@@ -114,6 +115,9 @@ func newLiveState() *liveState {
 		tailnets: newPerInstance(func(a, b integrations.Tailnet) bool {
 			return strings.ToLower(a.Name) < strings.ToLower(b.Name)
 		}),
+		photos: newPerInstance(func(a, b integrations.PhotoLibrary) bool {
+			return strings.ToLower(a.Name) < strings.ToLower(b.Name)
+		}),
 		names: map[string]string{},
 	}
 }
@@ -143,6 +147,7 @@ func (s *Server) snapshot() map[string]any {
 		"values":     s.state.values.all(),
 		"proxies":    s.state.proxies.all(),
 		"tailnets":   s.state.tailnets.all(),
+		"photos":     s.state.photos.all(),
 		"serverTime": s.now().Unix(),
 	}
 }
@@ -269,6 +274,21 @@ func (s *Server) ApplyResult(instance, typ string, res integrations.Result, at t
 		s.state.tailnets.set(instance, []integrations.Tailnet{n})
 		s.publishList("tailnets", s.state.tailnets.all())
 	}
+	if res.Photos != nil {
+		p := *res.Photos
+		p.Instance = instance
+		p.Name = s.state.name(instance)
+		p.Source = typ
+		p.Updated = ts
+		if p.Users == nil {
+			p.Users = []integrations.PhotoUser{}
+		}
+		if p.Jobs == nil {
+			p.Jobs = []integrations.PhotoJob{}
+		}
+		s.state.photos.set(instance, []integrations.PhotoLibrary{p})
+		s.publishList("photos", s.state.photos.all())
+	}
 }
 
 // Forget implements integrations.Sink.
@@ -300,6 +320,9 @@ func (s *Server) Forget(instance string) {
 	if s.state.tailnets.drop(instance) {
 		s.publishList("tailnets", s.state.tailnets.all())
 	}
+	if s.state.photos.drop(instance) {
+		s.publishList("photos", s.state.photos.all())
+	}
 }
 
 func (s *Server) handleGuests(w http.ResponseWriter, _ *http.Request) {
@@ -328,6 +351,10 @@ func (s *Server) handleProxies(w http.ResponseWriter, _ *http.Request) {
 
 func (s *Server) handleTailnets(w http.ResponseWriter, _ *http.Request) {
 	writeJSON(w, map[string]any{"tailnets": s.state.tailnets.all()})
+}
+
+func (s *Server) handlePhotos(w http.ResponseWriter, _ *http.Request) {
+	writeJSON(w, map[string]any{"photos": s.state.photos.all()})
 }
 
 func (s *Server) handleValues(w http.ResponseWriter, _ *http.Request) {

@@ -13,7 +13,7 @@ Un solo container. Niente Prometheus, niente Grafana, niente YAML per partire.
 [![React](https://img.shields.io/badge/React-TypeScript-3178C6?style=flat-square&logo=react&logoColor=white)](web/)
 [![SQLite](https://img.shields.io/badge/storage-SQLite-003B57?style=flat-square&logo=sqlite&logoColor=white)](#come-funziona)
 [![Docker](https://img.shields.io/badge/un-container-2496ED?style=flat-square&logo=docker&logoColor=white)](#avvio-rapido)
-[![Release](https://img.shields.io/badge/release-v0.3.1-7c5cff?style=flat-square)](https://git.homelab.local/xaer/orbitale/releases)
+[![Release](https://img.shields.io/badge/release-v0.4.0-7c5cff?style=flat-square)](https://git.homelab.local/xaer/orbitale/releases)
 [![Build](https://git.homelab.local/xaer/orbitale/actions/workflows/build.yml/badge.svg?branch=master)](https://git.homelab.local/xaer/orbitale/actions?workflow=build.yml)
 [![Stato](https://img.shields.io/badge/stato-pre--1.0-f59e0b?style=flat-square)](#release)
 
@@ -83,7 +83,8 @@ davvero; in Servizi restano solo i siti con un problema.
 ### 🎬 Media
 Chi sta guardando cosa su Jellyfin, Emby o Plex, con la transcodifica. Coda,
 uscite in arrivo e salute di Sonarr, Radarr e Lidarr. Velocità e torrent di
-qBittorrent e Transmission.
+qBittorrent e Transmission. Foto e video di Immich, spazio per utente e i
+lavori in background ancora da fare.
 
 </td>
 </tr>
@@ -149,7 +150,7 @@ salvate cifrate e ogni integrazione **legge soltanto**.
 | <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/transmission.png" width="28" alt=""> | **Transmission** | **Media**: velocità e torrent attivi | Login RPC, se impostato |
 | <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/home-assistant.png" width="28" alt=""> | **Home Assistant** | Entità e attributi per i widget **Valori**; pattern come `sensor.*_temperature` | Token di accesso a lunga vita |
 | <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/forgejo.png" width="28" alt=""> | **Forgejo / Gitea** | PR e issue aperte, notifiche non lette, esito dell'ultima esecuzione di Actions dei repository scelti | Token di accesso con permessi di lettura |
-| <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/immich.png" width="28" alt=""> | **Immich** | Foto, video, spazio della libreria, disco libero, lavori in background | Chiave API di un amministratore |
+| <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/immich.png" width="28" alt=""> | **Immich** | Pagina **Media**: foto, video, libreria e disco, spazio e quota per utente, lavori in background, aggiornamenti | Chiave API di un amministratore |
 | <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/speedtest-tracker.png" width="28" alt=""> | **Speedtest Tracker** | Ultimi download, upload, ping ed esito | Token API (`results:read`), o nessuno nelle versioni vecchie |
 | <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/tailscale.png" width="28" alt=""> | **Tailscale** | Pagina **Rete**: dispositivi online e ultimo contatto, chiavi in scadenza entro 14 giorni, aggiornamenti del client | Token di accesso API o client OAuth (`devices:core:read`) |
 | `{ }` | **API JSON** | Qualsiasi campo di qualsiasi API HTTP che risponde in JSON (`Etichetta = data.items.0.value unità`) | Header facoltativo, ad esempio `X-Api-Key` |
@@ -386,20 +387,20 @@ porta 2019 solo all'indirizzo di Orbitale.
 
 | | |
 | --- | --- |
-| Ultima release | **[0.3.1](https://git.homelab.local/xaer/orbitale/releases/tag/v0.3.1)** · 1 dicembre 2026 · Una release viene buildata una volta sola e pubblica i tag di versione |
+| Ultima release | **[0.4.0](https://git.homelab.local/xaer/orbitale/releases/tag/v0.4.0)** · 1 dicembre 2026 · Immich nella pagina Media: libreria, utenti, disco e lavori in background |
 | Cosa è cambiato | [CHANGELOG.md](CHANGELOG.md) (in inglese) · [tutte le release](https://git.homelab.local/xaer/orbitale/releases) |
 | Problemi noti | [issue aperte](https://git.homelab.local/xaer/orbitale/issues?state=open) |
 
 Orbitale è prima della 1.0. Una versione minor (0.**x**.0) aggiunge funzioni e
 può cambiare impostazioni o API HTTP; il changelog lo segnala. Una versione
-patch (0.3.**x**) corregge soltanto bug.
+patch (0.4.**x**) corregge soltanto bug.
 
 Ogni release è un tag `vX.Y.Z` e la CI pubblica l'immagine con tre tag:
 
 | Tag dell'immagine | Segue | Usalo per |
 | --- | --- | --- |
-| `:0.3` | l'ultima correzione della 0.3 | uno stack da aggiornare in sicurezza |
-| `:0.3.1` | esattamente quella release | fissare una versione o tornare indietro |
+| `:0.4` | l'ultima correzione della 0.4 | uno stack da aggiornare in sicurezza |
+| `:0.4.0` | esattamente quella release | fissare una versione o tornare indietro |
 | `:latest` | `master`, anche tra una release e l'altra | provare le novità |
 
 ## Roadmap

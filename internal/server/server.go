@@ -103,6 +103,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /api/v1/media", s.handleMedia)
 	mux.HandleFunc("GET /api/v1/proxies", s.handleProxies)
 	mux.HandleFunc("GET /api/v1/tailnets", s.handleTailnets)
+	mux.HandleFunc("GET /api/v1/photos", s.handlePhotos)
 	mux.HandleFunc("GET /api/v1/values", s.handleValues)
 	mux.HandleFunc("GET /api/v1/storage", s.handleStorage)
 	mux.HandleFunc("GET /api/v1/speedtest/{id}", s.handleSpeedtest)
