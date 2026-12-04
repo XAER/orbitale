@@ -6,10 +6,16 @@ All notable changes to Orbitale are listed here. The format follows
 (0.**x**.0) marks new features and the patch version (0.1.**x**) marks fixes.
 
 Every release is a `vX.Y.Z` git tag. The image is published as
-`git.homelab.local/xaer/orbitale:X.Y.Z`, plus `:X.Y` for the latest patch of a
+`ghcr.io/xaer/orbitale:X.Y.Z`, plus `:X.Y` for the latest patch of a
 minor version. `:latest` follows `master`.
 
 ## [Unreleased]
+
+### Changed
+
+- Orbitale is now public on GitHub. CI there publishes the image to
+  `ghcr.io/xaer/orbitale`, and the READMEs, changelog and compose file point
+  to GitHub instead of the private Forgejo instance.
 
 ## [0.4.1] - 2026-12-01
 
@@ -148,12 +154,12 @@ First versioned release.
   Integrations were off-screen).
 - Phones: the host page no longer scrolls sideways.
 
-[Unreleased]: https://git.homelab.local/xaer/orbitale/compare/v0.4.1...master
-[0.4.1]: https://git.homelab.local/xaer/orbitale/compare/v0.4.0...v0.4.1
-[0.4.0]: https://git.homelab.local/xaer/orbitale/compare/v0.3.1...v0.4.0
-[0.3.1]: https://git.homelab.local/xaer/orbitale/compare/v0.3.0...v0.3.1
-[0.3.0]: https://git.homelab.local/xaer/orbitale/compare/v0.2.1...v0.3.0
-[0.2.1]: https://git.homelab.local/xaer/orbitale/compare/v0.2.0...v0.2.1
-[0.2.0]: https://git.homelab.local/xaer/orbitale/compare/v0.1.1...v0.2.0
-[0.1.1]: https://git.homelab.local/xaer/orbitale/compare/v0.1.0...v0.1.1
-[0.1.0]: https://git.homelab.local/xaer/orbitale/releases/tag/v0.1.0
+[Unreleased]: https://github.com/XAER/orbitale/compare/v0.4.1...master
+[0.4.1]: https://github.com/XAER/orbitale/compare/v0.4.0...v0.4.1
+[0.4.0]: https://github.com/XAER/orbitale/compare/v0.3.1...v0.4.0
+[0.3.1]: https://github.com/XAER/orbitale/compare/v0.3.0...v0.3.1
+[0.3.0]: https://github.com/XAER/orbitale/compare/v0.2.1...v0.3.0
+[0.2.1]: https://github.com/XAER/orbitale/compare/v0.2.0...v0.2.1
+[0.2.0]: https://github.com/XAER/orbitale/compare/v0.1.1...v0.2.0
+[0.1.1]: https://github.com/XAER/orbitale/compare/v0.1.0...v0.1.1
+[0.1.0]: https://github.com/XAER/orbitale/releases/tag/v0.1.0

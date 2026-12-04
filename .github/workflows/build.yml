@@ -1,0 +1,71 @@
+name: build
+
+on:
+  push:
+    # Only master: a release is pushed as master plus its tag at once
+    # (git push --atomic origin master vX.Y.Z), and this run publishes the
+    # version tags when it finds a v* tag on HEAD. Tag pushes start no run,
+    # so a release builds once.
+    branches: [master]
+  pull_request:
+
+permissions:
+  contents: read
+  packages: write
+
+env:
+  REGISTRY: ghcr.io
+  IMAGE: ghcr.io/xaer/orbitale
+  DOCKER_BUILDKIT: "1"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # Tags are needed to name builds between releases (0.1.0-3-gabc1234).
+          fetch-depth: 0
+      - name: Test
+        run: docker build --target test .
+      # A v* tag on HEAD makes this a release (0.3.1); otherwise the version
+      # is the distance from the last tag (0.3.1-2-gabc1234).
+      - name: Version
+        id: version
+        run: |
+          TAG="$(git tag --points-at HEAD --list 'v*' --sort=-v:refname | head -n 1)"
+          if [ -n "$TAG" ]; then
+            V="${TAG#v}"
+            echo "release=true" >> "$GITHUB_OUTPUT"
+          else
+            V="$(git describe --tags --always)"
+            V="${V#v}"
+          fi
+          echo "version=$V" >> "$GITHUB_OUTPUT"
+          echo "Building version $V"
+      - name: Build image
+        run: |
+          SHA="${GITHUB_SHA::7}"
+          docker build \
+            --build-arg VERSION="${{ steps.version.outputs.version }}" \
+            --label org.opencontainers.image.source="https://github.com/${{ github.repository }}" \
+            --label org.opencontainers.image.licenses=AGPL-3.0-only \
+            -t "$IMAGE:latest" -t "$IMAGE:$SHA" .
+      # Pull requests (forks included) only test and build: nothing is pushed.
+      - name: Push image
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "$GH_TOKEN" | docker login "$REGISTRY" -u "${{ github.actor }}" --password-stdin
+          SHA="${GITHUB_SHA::7}"
+          docker push "$IMAGE:$SHA"
+          docker push "$IMAGE:latest"
+          if [ "${{ steps.version.outputs.release }}" = "true" ]; then
+            # Releases: 0.3.1 and 0.3, so a stack can follow one minor line.
+            V="${{ steps.version.outputs.version }}"
+            docker tag "$IMAGE:$SHA" "$IMAGE:$V"
+            docker tag "$IMAGE:$SHA" "$IMAGE:${V%.*}"
+            docker push "$IMAGE:$V"
+            docker push "$IMAGE:${V%.*}"
+          fi

@@ -13,8 +13,8 @@ Un solo container. Niente Prometheus, niente Grafana, niente YAML per partire.
 [![React](https://img.shields.io/badge/React-TypeScript-3178C6?style=flat-square&logo=react&logoColor=white)](web/)
 [![SQLite](https://img.shields.io/badge/storage-SQLite-003B57?style=flat-square&logo=sqlite&logoColor=white)](#come-funziona)
 [![Docker](https://img.shields.io/badge/un-container-2496ED?style=flat-square&logo=docker&logoColor=white)](#avvio-rapido)
-[![Release](https://img.shields.io/badge/release-v0.4.1-7c5cff?style=flat-square)](https://git.homelab.local/xaer/orbitale/releases)
-[![Build](https://git.homelab.local/xaer/orbitale/actions/workflows/build.yml/badge.svg?branch=master)](https://git.homelab.local/xaer/orbitale/actions?workflow=build.yml)
+[![Release](https://img.shields.io/badge/release-v0.4.1-7c5cff?style=flat-square)](https://github.com/XAER/orbitale/releases)
+[![Build](https://github.com/XAER/orbitale/actions/workflows/build.yml/badge.svg?branch=master)](https://github.com/XAER/orbitale/actions/workflows/build.yml)
 [![Stato](https://img.shields.io/badge/stato-pre--1.0-f59e0b?style=flat-square)](#release)
 
 [English](README.md) · **Italiano**
@@ -166,7 +166,7 @@ Non c'è ancora un'immagine su un registry pubblico, quindi costruiscila una
 volta:
 
 ```sh
-git clone <questo repository> orbitale && cd orbitale
+git clone https://github.com/XAER/orbitale.git orbitale && cd orbitale
 docker build -t orbitale .
 docker run -d --name orbitale --restart unless-stopped \
   -p 8080:8080 -v orbitale-data:/data orbitale
@@ -391,9 +391,9 @@ porta 2019 solo all'indirizzo di Orbitale.
 
 | | |
 | --- | --- |
-| Ultima release | **[0.4.1](https://git.homelab.local/xaer/orbitale/releases/tag/v0.4.1)** · 1 dicembre 2026 · Icone di Immich, Home Assistant e Plex, nuovi screenshot, sezione sull'AI |
-| Cosa è cambiato | [CHANGELOG.md](CHANGELOG.md) (in inglese) · [tutte le release](https://git.homelab.local/xaer/orbitale/releases) |
-| Problemi noti | [issue aperte](https://git.homelab.local/xaer/orbitale/issues?state=open) |
+| Ultima release | **[0.4.1](https://github.com/XAER/orbitale/releases/tag/v0.4.1)** · 1 dicembre 2026 · Icone di Immich, Home Assistant e Plex, nuovi screenshot, sezione sull'AI |
+| Cosa è cambiato | [CHANGELOG.md](CHANGELOG.md) (in inglese) · [tutte le release](https://github.com/XAER/orbitale/releases) |
+| Problemi noti | [issue aperte](https://github.com/XAER/orbitale/issues) |
 
 Orbitale è prima della 1.0. Una versione minor (0.**x**.0) aggiunge funzioni e
 può cambiare impostazioni o API HTTP; il changelog lo segnala. Una versione

@@ -1,8 +1,8 @@
-# Portainer stack for the server. The image is built and pushed by the
-# Forgejo Action; Portainer only pulls it.
+# Portainer stack for the server. The image is built and pushed by CI to
+# ghcr.io; Portainer only pulls it. Pin :X.Y to follow one minor line.
 services:
   orbitale:
-    image: git.homelab.local/xaer/orbitale:latest
+    image: ghcr.io/xaer/orbitale:latest
     container_name: orbitale
     restart: unless-stopped
     ports:
@@ -17,7 +17,7 @@ services:
   # integrations (Proxmox, Synology, Portainer...); the agent adds what they
   # cannot see, such as a bare-metal host's temperatures. Uncomment to use it.
   # orbitale-agent:
-  #   image: git.homelab.local/xaer/orbitale:latest
+  #   image: ghcr.io/xaer/orbitale:latest
   #   container_name: orbitale-agent
   #   restart: unless-stopped
   #   entrypoint: ["/orbitale-agent"]

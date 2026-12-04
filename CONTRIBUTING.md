@@ -13,7 +13,7 @@ cd web && npm run typecheck && npm run build
 
 ## Issues, versions and releases
 
-- Bugs and ideas are tracked as issues on the Forgejo repository. A commit
+- Bugs and ideas are tracked as issues on the GitHub repository. A commit
   that fixes one says so in its message (`Fixes #12`), so the issue closes
   when it reaches `master`.
 - Versions follow [Semantic Versioning](https://semver.org/). Before 1.0, a
