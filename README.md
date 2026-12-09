@@ -13,7 +13,7 @@ One container. No Prometheus, no Grafana, no YAML to start.
 [![React](https://img.shields.io/badge/React-TypeScript-3178C6?style=flat-square&logo=react&logoColor=white)](web/)
 [![SQLite](https://img.shields.io/badge/storage-SQLite-003B57?style=flat-square&logo=sqlite&logoColor=white)](#how-it-works)
 [![Docker](https://img.shields.io/badge/one-container-2496ED?style=flat-square&logo=docker&logoColor=white)](#quick-start)
-[![Release](https://img.shields.io/badge/release-v0.5.0-7c5cff?style=flat-square)](https://github.com/XAER/orbitale/releases)
+[![Release](https://img.shields.io/badge/release-v0.5.1-7c5cff?style=flat-square)](https://github.com/XAER/orbitale/releases)
 [![Build](https://github.com/XAER/orbitale/actions/workflows/build.yml/badge.svg?branch=master)](https://github.com/XAER/orbitale/actions/workflows/build.yml)
 [![Status](https://img.shields.io/badge/status-pre--1.0-f59e0b?style=flat-square)](#releases)
 
@@ -387,7 +387,7 @@ address in the host firewall.
 
 | | |
 | --- | --- |
-| Latest release | **[0.5.0](https://github.com/XAER/orbitale/releases/tag/v0.5.0)** · 9 December 2026 · New look: denser instrument-panel layout, phone tab bar, real app logos, new font and accent |
+| Latest release | **[0.5.1](https://github.com/XAER/orbitale/releases/tag/v0.5.1)** · 9 December 2026 · Phone fixes: tab bar to the bottom edge, quick links as a full-width list |
 | What changed | [CHANGELOG.md](CHANGELOG.md) · [all releases](https://github.com/XAER/orbitale/releases) |
 | Known issues | [open issues](https://github.com/XAER/orbitale/issues) |
 
@@ -400,7 +400,7 @@ Every release is a `vX.Y.Z` tag, and CI publishes the image under three tags:
 | Image tag | Follows | Use it for |
 | --- | --- | --- |
 | `:0.4` | the latest fix of 0.4 | a stack you want to update safely |
-| `:0.5.0` | exactly that release | pinning, or going back |
+| `:0.5.1` | exactly that release | pinning, or going back |
 | `:latest` | `master`, also between releases | trying what's next |
 
 ## Roadmap

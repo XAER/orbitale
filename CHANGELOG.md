@@ -11,6 +11,16 @@ minor version. `:latest` follows `master`.
 
 ## [Unreleased]
 
+## [0.5.1] - 2026-12-09
+
+### Fixed
+
+- Phone: the page no longer shows through under the bottom tab bar in
+  Safari; the bar reaches the bottom edge of the screen.
+- Phone: quick links are one full-width list under hairlines, with icon,
+  name and address, instead of boxes that left a third of the screen
+  empty.
+
 ## [0.5.0] - 2026-12-09
 
 A restyle towards an instrument panel: denser, hairlines instead of boxes,
@@ -197,7 +207,8 @@ First versioned release.
   Integrations were off-screen).
 - Phones: the host page no longer scrolls sideways.
 
-[Unreleased]: https://github.com/XAER/orbitale/compare/v0.5.0...master
+[Unreleased]: https://github.com/XAER/orbitale/compare/v0.5.1...master
+[0.5.1]: https://github.com/XAER/orbitale/compare/v0.5.0...v0.5.1
 [0.5.0]: https://github.com/XAER/orbitale/compare/v0.4.1...v0.5.0
 [0.4.1]: https://github.com/XAER/orbitale/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/XAER/orbitale/compare/v0.3.1...v0.4.0

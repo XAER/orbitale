@@ -13,7 +13,7 @@ Un solo container. Niente Prometheus, niente Grafana, niente YAML per partire.
 [![React](https://img.shields.io/badge/React-TypeScript-3178C6?style=flat-square&logo=react&logoColor=white)](web/)
 [![SQLite](https://img.shields.io/badge/storage-SQLite-003B57?style=flat-square&logo=sqlite&logoColor=white)](#come-funziona)
 [![Docker](https://img.shields.io/badge/un-container-2496ED?style=flat-square&logo=docker&logoColor=white)](#avvio-rapido)
-[![Release](https://img.shields.io/badge/release-v0.5.0-7c5cff?style=flat-square)](https://github.com/XAER/orbitale/releases)
+[![Release](https://img.shields.io/badge/release-v0.5.1-7c5cff?style=flat-square)](https://github.com/XAER/orbitale/releases)
 [![Build](https://github.com/XAER/orbitale/actions/workflows/build.yml/badge.svg?branch=master)](https://github.com/XAER/orbitale/actions/workflows/build.yml)
 [![Stato](https://img.shields.io/badge/stato-pre--1.0-f59e0b?style=flat-square)](#release)
 
@@ -391,7 +391,7 @@ porta 2019 solo all'indirizzo di Orbitale.
 
 | | |
 | --- | --- |
-| Ultima release | **[0.5.0](https://github.com/XAER/orbitale/releases/tag/v0.5.0)** · 9 dicembre 2026 · Nuovo aspetto: layout più denso da pannello strumenti, tab bar su phone, loghi veri delle app, nuovo font e accento |
+| Ultima release | **[0.5.1](https://github.com/XAER/orbitale/releases/tag/v0.5.1)** · 9 dicembre 2026 · Fix su phone: tab bar fino al bordo, link rapidi in una lista a tutta larghezza |
 | Cosa è cambiato | [CHANGELOG.md](CHANGELOG.md) (in inglese) · [tutte le release](https://github.com/XAER/orbitale/releases) |
 | Problemi noti | [issue aperte](https://github.com/XAER/orbitale/issues) |
 
@@ -404,7 +404,7 @@ Ogni release è un tag `vX.Y.Z` e la CI pubblica l'immagine con tre tag:
 | Tag dell'immagine | Segue | Usalo per |
 | --- | --- | --- |
 | `:0.4` | l'ultima correzione della 0.4 | uno stack da aggiornare in sicurezza |
-| `:0.5.0` | esattamente quella release | fissare una versione o tornare indietro |
+| `:0.5.1` | esattamente quella release | fissare una versione o tornare indietro |
 | `:latest` | `master`, anche tra una release e l'altra | provare le novità |
 
 ## Roadmap
