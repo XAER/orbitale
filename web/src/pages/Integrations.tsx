@@ -426,7 +426,7 @@ function ConnectForm({ def, item, onDone, onCancel, onBack }: { def: TypeDef; it
       if (!res.ok && res.field) setFieldErrors({ [res.field]: res.error ?? "" });
     } catch (err) {
       setTest(null);
-      if (err instanceof ApiError && err.field) setFieldErrors({ [err.field]: err.message });
+      if (err instanceof ApiError && err.field) setFieldErrors({ [err.field]: errorText(err) });
       else setError(errorText(err));
     } finally {
       setBusy(null);
@@ -453,7 +453,7 @@ function ConnectForm({ def, item, onDone, onCancel, onBack }: { def: TypeDef; it
       else await api("POST", "/api/v1/integrations", body);
       onDone();
     } catch (err) {
-      if (err instanceof ApiError && err.field) setFieldErrors({ [err.field]: err.message });
+      if (err instanceof ApiError && err.field) setFieldErrors({ [err.field]: errorText(err) });
       else setError(errorText(err));
     } finally {
       setBusy(null);

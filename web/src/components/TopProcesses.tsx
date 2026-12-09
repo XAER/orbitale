@@ -4,6 +4,7 @@ import { decimal, formatLocale } from "../format";
 import { useT } from "../i18n";
 import { RES_LABEL } from "./Page";
 import { TimeChart, type ChartSeries } from "./TimeChart";
+import { loadErrorText } from "./Auth";
 
 /** Lines drawn in the chart; the table lists a few more. */
 const CHART_LINES = 5;
@@ -98,7 +99,7 @@ export function TopProcesses({ host, range, palette, agent }: { host: string; ra
       </div>
       {res.error ? (
         <p role="alert" style={{ margin: 0, color: "var(--status-critical-ink)", fontSize: 13 }}>
-          {t("common.loadError", { message: res.error })}
+          {loadErrorText(res.error)}
         </p>
       ) : !res.data ? (
         <div className="skeleton" style={{ height: 200, borderRadius: 8 }} />

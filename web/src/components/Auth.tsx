@@ -1,13 +1,31 @@
 import { useState, type FormEvent, type ReactNode } from "react";
-import { api, ApiError } from "../api";
+import { api, ApiError, NETWORK_ERROR } from "../api";
 import { useAuth } from "../auth";
-import { useT } from "../i18n";
+import { translate, useT } from "../i18n";
 import { AlertIcon } from "./Icons";
 
 const MIN_PASSWORD = 10;
 
+/**
+ * An error as a sentence with its cause and what to do. Errors the UI
+ * knows (no connection, expired session, missing field, server failure)
+ * are translated; the rest keep the server's own words.
+ */
 export function errorText(err: unknown): string {
+  if (err instanceof ApiError) {
+    if (err.status === 0) return translate("errors.unreachable");
+    if (err.status === 401) return translate("errors.session");
+    if (err.reason === "required") return translate("errors.required");
+    if (err.status >= 500) return translate("errors.server", { message: err.message });
+    return err.field && err.reason ? err.reason : err.message;
+  }
+  if (err instanceof TypeError) return translate("errors.unreachable");
   return err instanceof Error ? err.message : String(err);
+}
+
+/** A load error from a hook (useSeries...) with the next step. */
+export function loadErrorText(message: string): string {
+  return message === NETWORK_ERROR ? translate("errors.unreachable") : translate("common.loadError", { message });
 }
 
 export function FormError({ message }: { message: string | null }) {

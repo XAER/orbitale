@@ -39,13 +39,19 @@ const en = {
   common: {
     timeRange: "Time range",
     toggleTheme: "Switch between light and dark theme",
-    loadError: "Could not load data: {message}",
+    loadError: "Could not load data ({message}). Orbitale tries again on its own.",
     noData: "No data in this range yet.",
     cores: { one: "{count} core", other: "{count} cores" },
     ofTotal: "of {total}",
     time: "Time",
     back: "Back",
     cancel: "Cancel",
+  },
+  errors: {
+    unreachable: "Orbitale's server does not answer. Check that it is running and that this device is on the same network; the page reconnects on its own.",
+    session: "Your admin session has expired. Log in again and repeat the change.",
+    required: "Fill in this field.",
+    server: "The server ran into a problem ({message}). Try again; if it keeps happening, the server log says why.",
   },
   chart: {
     latest: "Latest",
@@ -77,6 +83,11 @@ const en = {
       warning: "Warning",
       openServices: "Open Services",
       openHost: "Open {name}",
+    },
+    setup: {
+      both: "Make this page yours: widgets such as the clock or the weather, and links to the services you open most.",
+      widgets: "Add widgets such as the clock, the weather or readings from Home Assistant.",
+      links: "Add links to the services you open most.",
     },
     labCpu: "Lab CPU",
     hostsOnline: "Hosts online",

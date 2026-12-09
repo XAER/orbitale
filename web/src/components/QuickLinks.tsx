@@ -237,11 +237,25 @@ function LinkDialog({ link, onClose, onSaved }: { link: QuickLink | null; onClos
 }
 
 /** Quick links to the lab's services, editable in place by the admin. */
-export function QuickLinks() {
+/** Lets Overview replace the empty states of widgets and links with one line. */
+export interface SetupProps {
+  /** Called with true while the list is empty and not being edited. */
+  onEmpty?: (empty: boolean) => void;
+  /** Starts editing each time the number changes (0 does nothing). */
+  editRequest?: number;
+}
+
+export function QuickLinks({ onEmpty, editRequest }: SetupProps = {}) {
   const t = useT();
   const { status, refresh } = useAuth();
   const [links, error, setLinks, reload] = useLinks();
   const [editing, setEditing] = useState(false);
+  const empty = links !== null && links.length === 0 && !editing;
+  // On Overview the empty state is one shared setup line instead of a card.
+  useEffect(() => onEmpty?.(empty), [empty, onEmpty]);
+  useEffect(() => {
+    if (editRequest) setEditing(true);
+  }, [editRequest]);
   const [dialog, setDialog] = useState<{ link: QuickLink | null } | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [dragId, setDragId] = useState<string | null>(null);
@@ -296,7 +310,8 @@ export function QuickLinks() {
 
   if (error) return <FormError message={t("common.loadError", { message: error })} />;
   if (!links) return <div className="card skeleton" style={{ height: 88 }} />;
-  if (links.length === 0 && !editing) {
+  if (empty && onEmpty) return null;
+  if (empty) {
     return (
       <section className="card links-empty" aria-labelledby="h-links">
         <div>

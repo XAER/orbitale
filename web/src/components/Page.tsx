@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { RANGES, type RangeKey } from "../api";
 import { useT } from "../i18n";
+import { loadErrorText } from "./Auth";
 
 /** Parts of a page subtitle; a tone colours the part that is a problem. */
 export type SummaryPart = { text: string; tone?: "warning" | "critical" } | false | null | undefined | "";
@@ -65,7 +66,7 @@ export function ChartCard({ title, sub, children, error, empty }: { title: strin
       </div>
       {error ? (
         <p role="alert" style={{ margin: 0, color: "var(--status-critical-ink)", fontSize: 13 }}>
-          {t("common.loadError", { message: error })}
+          {loadErrorText(error)}
         </p>
       ) : empty ? (
         <p style={{ margin: 0, color: "var(--text-muted)", fontSize: 13, minHeight: 120 }}>{t("common.noData")}</p>

@@ -430,7 +430,7 @@ export function useSpeedtestHistory(instance: string, range: RangeKey): { data: 
         setData((await res.json()) as SpeedtestHistory);
         setError(null);
       } catch (err) {
-        if (!ctrl.signal.aborted) setError(err instanceof Error ? err.message : String(err));
+        if (!ctrl.signal.aborted) setError(err instanceof TypeError ? NETWORK_ERROR : err instanceof Error ? err.message : String(err));
       } finally {
         if (!ctrl.signal.aborted) timer = window.setTimeout(load, 60_000);
       }
@@ -445,6 +445,9 @@ export function useSpeedtestHistory(instance: string, range: RangeKey): { data: 
   }, [instance, range]);
   return { data, error };
 }
+
+/** Stands for "fetch failed" in load errors; the UI translates it. */
+export const NETWORK_ERROR = "network";
 
 export type StreamStatus = "connecting" | "live" | "reconnecting";
 
@@ -590,7 +593,7 @@ export function useSeries(metric: string, range: RangeKey, host?: string, labels
         setData(await fetchSeries(metric, range, host, ctrl.signal, labelKey ? (JSON.parse(labelKey) as Record<string, string>) : undefined));
         setError(null);
       } catch (err) {
-        if (!ctrl.signal.aborted) setError(err instanceof Error ? err.message : String(err));
+        if (!ctrl.signal.aborted) setError(err instanceof TypeError ? NETWORK_ERROR : err instanceof Error ? err.message : String(err));
       } finally {
         if (!ctrl.signal.aborted) timer = window.setTimeout(load, refreshMs);
       }
@@ -686,8 +689,11 @@ export function combineByHost(res: SeriesResponse | null, fn: "sum" | "max" = "s
 export class ApiError extends Error {
   constructor(
     message: string,
+    /** HTTP status, or 0 when the server could not be reached. */
     readonly status: number,
     readonly field?: string,
+    /** Why the field is not valid, e.g. "required"; set with field. */
+    readonly reason?: string,
   ) {
     super(message);
   }
@@ -695,14 +701,19 @@ export class ApiError extends Error {
 
 /** JSON request helper for the admin API. */
 export async function api<T>(method: string, path: string, body?: unknown): Promise<T> {
-  const res = await fetch(path, {
-    method,
-    headers: body === undefined ? undefined : { "Content-Type": "application/json" },
-    body: body === undefined ? undefined : JSON.stringify(body),
-    credentials: "same-origin",
-  });
+  let res: Response;
+  try {
+    res = await fetch(path, {
+      method,
+      headers: body === undefined ? undefined : { "Content-Type": "application/json" },
+      body: body === undefined ? undefined : JSON.stringify(body),
+      credentials: "same-origin",
+    });
+  } catch (err) {
+    throw new ApiError(err instanceof Error ? err.message : String(err), 0);
+  }
   if (res.status === 204) return undefined as T;
-  const data = (await res.json().catch(() => ({}))) as { error?: string; field?: string };
-  if (!res.ok) throw new ApiError(data.error ?? `HTTP ${res.status}`, res.status, data.field);
+  const data = (await res.json().catch(() => ({}))) as { error?: string; field?: string; reason?: string };
+  if (!res.ok) throw new ApiError(data.error ?? `HTTP ${res.status}`, res.status, data.field, data.reason);
   return data as T;
 }

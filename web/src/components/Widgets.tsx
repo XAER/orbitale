@@ -5,6 +5,7 @@ import { bitrateText, decimal, percent } from "../format";
 import { useI18n, useT, type MessageKey } from "../i18n";
 import type { Lab } from "../lab";
 import { errorText, FormError, LoginForm, SetupForm } from "./Auth";
+import type { SetupProps } from "./QuickLinks";
 import { ArrowLeftIcon, ArrowRightIcon, ExternalIcon, GripIcon, PencilIcon, TrashIcon, XIcon } from "./Icons";
 import { Spark } from "./Spark";
 
@@ -1280,11 +1281,17 @@ function WidgetDialog({ widget, hosts, sets, onSave, onClose }: { widget: Widget
 // ---------- Zone ----------
 
 /** The customisable zone above the quick links, edited in place by the admin. */
-export function Widgets({ lab }: { lab: Lab }) {
+export function Widgets({ lab, onEmpty, editRequest }: { lab: Lab } & SetupProps) {
   const t = useT();
   const { status, refresh } = useAuth();
   const [widgets, error, setWidgets] = useWidgets();
   const [editing, setEditing] = useState(false);
+  const empty = widgets !== null && widgets.length === 0 && !editing;
+  // On Overview the empty state is one shared setup line instead of a card.
+  useEffect(() => onEmpty?.(empty), [empty, onEmpty]);
+  useEffect(() => {
+    if (editRequest) setEditing(true);
+  }, [editRequest]);
   const [dialog, setDialog] = useState<{ widget: Widget | null } | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [dragId, setDragId] = useState<string | null>(null);
@@ -1327,7 +1334,8 @@ export function Widgets({ lab }: { lab: Lab }) {
 
   if (error) return <FormError message={t("common.loadError", { message: error })} />;
   if (!widgets) return null;
-  if (widgets.length === 0 && !editing) {
+  if (empty && onEmpty) return null;
+  if (empty) {
     return (
       <section className="card links-empty" aria-labelledby="h-widgets">
         <div>

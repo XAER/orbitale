@@ -35,13 +35,19 @@ const it: Messages = {
   common: {
     timeRange: "Intervallo di tempo",
     toggleTheme: "Passa dal tema chiaro a quello scuro",
-    loadError: "Impossibile caricare i dati: {message}",
+    loadError: "Impossibile caricare i dati ({message}). Orbitale riprova da solo.",
     noData: "Ancora nessun dato in questo intervallo.",
     cores: { one: "{count} core", other: "{count} core" },
     ofTotal: "su {total}",
     time: "Ora",
     back: "Indietro",
     cancel: "Annulla",
+  },
+  errors: {
+    unreachable: "Il server di Orbitale non risponde. Controlla che sia acceso e che questo dispositivo sia sulla stessa rete; la pagina si riconnette da sola.",
+    session: "La sessione admin è scaduta. Accedi di nuovo e ripeti la modifica.",
+    required: "Compila questo campo.",
+    server: "Il server ha avuto un problema ({message}). Riprova; se succede ancora, il log del server dice perché.",
   },
   chart: {
     latest: "Ultimo valore",
@@ -73,6 +79,11 @@ const it: Messages = {
       warning: "Avviso",
       openServices: "Apri Servizi",
       openHost: "Apri {name}",
+    },
+    setup: {
+      both: "Rendi tua questa pagina: widget come l'orologio o il meteo, e link ai servizi che apri più spesso.",
+      widgets: "Aggiungi widget come l'orologio, il meteo o le letture di Home Assistant.",
+      links: "Aggiungi i link ai servizi che apri più spesso.",
     },
     labCpu: "CPU del lab",
     hostsOnline: "Host online",

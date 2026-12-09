@@ -67,11 +67,19 @@ interface I18n {
 
 const Ctx = createContext<I18n>({ locale: "en", t: createTranslator("en") });
 
+let current: Translate = createTranslator("en");
+
+/** The active translator, for helpers called outside components (error text). */
+export function translate(key: MessageKey, params?: Params): string {
+  return current(key, params);
+}
+
 export function I18nProvider({ locale, children }: { locale: string; children: ReactNode }) {
   const value = useMemo(() => {
     // Formatters read the locale at call time; set it before children render.
     setFormatLocale(locale);
-    return { locale, t: createTranslator(locale) };
+    current = createTranslator(locale);
+    return { locale, t: current };
   }, [locale]);
   useEffect(() => {
     document.documentElement.lang = locale;

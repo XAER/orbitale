@@ -3,6 +3,7 @@ import { useSpeedtestHistory, type RangeKey, type SpeedtestPoint, type ValueSet 
 import { bitrateText, decimal } from "../format";
 import { useDuration, useT } from "../i18n";
 import { TimeChart, type ChartSeries } from "./TimeChart";
+import { loadErrorText } from "./Auth";
 
 /** Speed tests run every hour or so: shorter ranges would hold one dot at most. */
 function historyRange(range: RangeKey): RangeKey {
@@ -129,7 +130,7 @@ export function SpeedtestPanel({ set, range, palette, now }: { set: ValueSet; ra
 
       {error ? (
         <p role="alert" style={{ margin: 0, color: "var(--status-critical-ink)", fontSize: 13 }}>
-          {t("common.loadError", { message: error })}
+          {loadErrorText(error)}
         </p>
       ) : !data ? (
         <p className="muted" style={{ margin: 0, fontSize: 13 }} aria-live="polite">

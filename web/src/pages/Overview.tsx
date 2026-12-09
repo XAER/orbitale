@@ -1,4 +1,4 @@
-import { useMemo, type ReactNode } from "react";
+import { useCallback, useMemo, useState, type ReactNode } from "react";
 import { avgByTime, sumByTime, useSeries, type SeriesResponse } from "../api";
 import { HostCard } from "../components/HostCard";
 import { Kpi, KpiStrip } from "../components/KpiTile";
@@ -53,6 +53,11 @@ function EmptyState() {
 
 export function Overview({ lab, actions }: { lab: Lab; actions: ReactNode }) {
   const t = useT();
+  const [setup, setSetup] = useState({ widgets: false, links: false });
+  const [widgetEdit, setWidgetEdit] = useState(0);
+  const [linkEdit, setLinkEdit] = useState(0);
+  const onWidgetsEmpty = useCallback((e: boolean) => setSetup((s) => (s.widgets === e ? s : { ...s, widgets: e })), []);
+  const onLinksEmpty = useCallback((e: boolean) => setSetup((s) => (s.links === e ? s : { ...s, links: e })), []);
   const { hosts, guests, colors, range, now } = lab;
   const guestList = guests ?? [];
   const guestsUp = guestList.filter((g) => g.status === "running").length;
@@ -91,8 +96,14 @@ export function Overview({ lab, actions }: { lab: Lab; actions: ReactNode }) {
         {actions}
       </PageHeader>
       <Attention lab={lab} />
-      <Widgets lab={lab} />
-      <QuickLinks />
+      <SetupLine
+        widgetsEmpty={setup.widgets}
+        linksEmpty={setup.links}
+        onAddWidget={() => setWidgetEdit((n) => n + 1)}
+        onAddLink={() => setLinkEdit((n) => n + 1)}
+      />
+      <Widgets lab={lab} onEmpty={onWidgetsEmpty} editRequest={widgetEdit} />
+      <QuickLinks onEmpty={onLinksEmpty} editRequest={linkEdit} />
       {!loading && list.length === 0 ? (
         <EmptyState />
       ) : (
@@ -167,6 +178,27 @@ export function Overview({ lab, actions }: { lab: Lab; actions: ReactNode }) {
         </>
       )}
     </>
+  );
+}
+
+/** A fresh Overview: one line that offers widgets and links, instead of two empty cards. */
+function SetupLine({ widgetsEmpty, linksEmpty, onAddWidget, onAddLink }: { widgetsEmpty: boolean; linksEmpty: boolean; onAddWidget: () => void; onAddLink: () => void }) {
+  const t = useT();
+  if (!widgetsEmpty && !linksEmpty) return null;
+  return (
+    <p className="setup-line">
+      <span>{t(widgetsEmpty && linksEmpty ? "overview.setup.both" : widgetsEmpty ? "overview.setup.widgets" : "overview.setup.links")}</span>
+      {widgetsEmpty && (
+        <button type="button" className="btn" onClick={onAddWidget}>
+          + {t("widgets.add")}
+        </button>
+      )}
+      {linksEmpty && (
+        <button type="button" className="btn" onClick={onAddLink}>
+          + {t("links.add")}
+        </button>
+      )}
+    </p>
   );
 }
 
