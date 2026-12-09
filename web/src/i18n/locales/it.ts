@@ -43,6 +43,11 @@ const it: Messages = {
     back: "Indietro",
     cancel: "Annulla",
   },
+  chart: {
+    latest: "Ultimo valore",
+    show: "Mostra {name}",
+    hide: "Nascondi {name}",
+  },
   metric: {
     cpu: "CPU",
     ram: "RAM",

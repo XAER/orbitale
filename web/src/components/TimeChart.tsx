@@ -85,6 +85,12 @@ export function TimeChart({ series, format, yRange, height: fixedHeight, label, 
   const { locale, t } = useI18n();
   const data = useMemo(() => align(series), [series]);
   const shape = series.map((s) => `${s.name}:${s.color}`).join("|");
+  // Index of the point under the cursor, or null for the latest values.
+  const [cursor, setCursor] = useState<number | null>(null);
+  // Series the user switched off, by name, kept across rebuilds.
+  const [hidden, setHidden] = useState<Set<string>>(() => new Set());
+  const hiddenRef = useRef(hidden);
+  hiddenRef.current = hidden;
 
   // (Re)create the chart when the set of series changes.
   useEffect(() => {
@@ -99,7 +105,8 @@ export function TimeChart({ series, format, yRange, height: fixedHeight, label, 
       height,
       padding: [8, 8, 0, 0],
       cursor: { points: { size: 8 }, drag: { x: false, y: false } },
-      legend: { show: true, live: true },
+      legend: { show: false },
+      hooks: { setCursor: [(u) => setCursor(u.cursor.idx ?? null)] },
       scales: {
         // A single sample (e.g. right after adding a host) would otherwise stretch the axis over years.
         x: { time: true, range: (_u, min, max) => (max - min < 60 ? [min - 300, max + 60] : [min, max]) },
@@ -129,6 +136,7 @@ export function TimeChart({ series, format, yRange, height: fixedHeight, label, 
         { label: t("common.time"), value: (_u, v) => (v == null ? "–" : new Date(v * 1000).toLocaleString(locale)) },
         ...series.map((s) => ({
           label: s.name,
+          show: !hiddenRef.current.has(s.name),
           stroke: s.color,
           width: 2,
           points: dots ? { show: true, size: 5, fill: s.color } : { show: false },
@@ -152,5 +160,49 @@ export function TimeChart({ series, format, yRange, height: fixedHeight, label, 
     plot.current?.setData(data);
   }, [data]);
 
-  return <div ref={host} role="img" aria-label={label} style={{ width: "100%", minHeight: height }} />;
+  const toggle = (i: number, name: string) => {
+    const next = new Set(hidden);
+    if (next.has(name)) next.delete(name);
+    else next.add(name);
+    setHidden(next);
+    plot.current?.setSeries(i + 1, { show: !next.has(name) });
+  };
+
+  const ts = data[0];
+  const at = cursor != null && cursor < ts.length ? cursor : null;
+  const when = at != null ? new Date(ts[at]! * 1000).toLocaleString(locale, { weekday: "short", hour: "2-digit", minute: "2-digit" }) : null;
+
+  return (
+    <div className="chart">
+      <div ref={host} role="img" aria-label={label} style={{ width: "100%", minHeight: height }} />
+      <div className="chart-legend">
+        <span className="chart-legend-when" aria-hidden={at == null}>
+          {when ?? t("chart.latest")}
+        </span>
+        {series.map((s, i) => {
+          const col = data[i + 1] as (number | null)[];
+          let v: number | null = null;
+          if (at != null) v = col[at] ?? null;
+          else for (let k = col.length - 1; k >= 0 && v == null; k--) v = col[k] ?? null;
+          const off = hidden.has(s.name);
+          const item = (
+            <>
+              <span className="chart-swatch" style={{ background: s.color }} aria-hidden />
+              <span className="chart-legend-name">{s.name}</span>
+              <span className="chart-legend-value">{off || v == null ? "–" : format(v)}</span>
+            </>
+          );
+          return series.length > 1 ? (
+            <button key={s.name} type="button" className="chart-legend-item" aria-pressed={!off} title={t(off ? "chart.show" : "chart.hide", { name: s.name })} onClick={() => toggle(i, s.name)}>
+              {item}
+            </button>
+          ) : (
+            <span key={s.name} className="chart-legend-item">
+              {item}
+            </span>
+          );
+        })}
+      </div>
+    </div>
+  );
 }

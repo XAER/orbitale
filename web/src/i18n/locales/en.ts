@@ -47,6 +47,11 @@ const en = {
     back: "Back",
     cancel: "Cancel",
   },
+  chart: {
+    latest: "Latest",
+    show: "Show {name}",
+    hide: "Hide {name}",
+  },
   metric: {
     cpu: "CPU",
     ram: "RAM",
