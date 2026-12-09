@@ -2,7 +2,7 @@ import type { HostSnapshot } from "../api";
 import { bitrateText, bytesText, decimal, percent } from "../format";
 import { useDuration, useT } from "../i18n";
 import { Link } from "../router";
-import { CheckIcon, ServerIcon, XIcon } from "./Icons";
+import { CheckIcon, XIcon } from "./Icons";
 
 /** Usage at or above these percentages turns the bar to warning and critical. */
 export const USAGE_WARN = 80;
@@ -51,16 +51,14 @@ export function HostCard({ host, color, now }: { host: HostSnapshot; color: stri
       style={{ padding: 18, display: "flex", flexDirection: "column", gap: 14, opacity: host.online ? 1 : 0.72 }}
     >
       <header style={{ display: "flex", alignItems: "center", gap: 10 }}>
-        <span style={{ width: 36, height: 36, borderRadius: 10, background: "var(--surface-2)", display: "inline-flex", alignItems: "center", justifyContent: "center", color }}>
-          <ServerIcon />
-        </span>
         <div style={{ display: "flex", flexDirection: "column", gap: 2, minWidth: 0 }}>
-          <h3 style={{ margin: 0, fontSize: 15, fontWeight: 600 }}>
+          <h3 style={{ margin: 0, fontSize: 15, fontWeight: 600, display: "flex", alignItems: "center", gap: 8 }}>
+            <span className="host-swatch" aria-hidden="true" style={{ background: color }} />
             <Link href={`/hosts/${encodeURIComponent(host.name)}`} className="row-link">
               {host.name}
             </Link>
           </h3>
-          <span style={{ fontSize: 12, color: "var(--text-muted)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+          <span style={{ fontSize: 12, color: "var(--text-muted)", paddingLeft: 18, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
             {meta}
           </span>
         </div>

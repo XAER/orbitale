@@ -1444,7 +1444,7 @@ body:has(.sidebar-resize[data-dragging]) {
 .swatch {
   width: 28px;
   height: 28px;
-  border-radius: 50%;
+  border-radius: var(--radius-sm);
   border: 2px solid var(--surface-1);
   outline: 1px solid var(--border-strong);
   display: inline-flex;
@@ -1455,7 +1455,7 @@ body:has(.sidebar-resize[data-dragging]) {
   padding: 0;
 }
 .swatch[data-default] {
-  background: conic-gradient(#9887ef 0 50%, #6a4ce2 50% 100%);
+  background: conic-gradient(#36c2d4 0 50%, #0a7483 50% 100%);
 }
 .swatch[aria-checked="true"] {
   outline: 2px solid var(--text-primary);
@@ -2796,4 +2796,13 @@ a.proxy-site:hover {
     margin: 0 -16px;
     padding: 0 16px;
   }
+}
+
+/* Host colour: the same square wherever a host appears (cards, tables, chart legends). */
+.host-swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  flex: none;
+  display: inline-block;
 }

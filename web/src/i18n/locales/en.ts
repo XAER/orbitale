@@ -1031,7 +1031,7 @@ const en = {
     default: "Default",
     custom: "Custom",
     font: "Font",
-    fonts: { inter: "Inter", system: "System", mono: "Monospace" },
+    fonts: { atkinson: "Atkinson Hyperlegible", system: "System", mono: "Monospace" },
     radius: "Corners",
     radii: { sharp: "Sharp", default: "Standard", round: "Round" },
     density: "Density",

@@ -146,7 +146,16 @@ export function HostDetail({ lab, name, actions }: { lab: Lab; name: string; act
 
   return (
     <>
-      <PageHeader title={host.name} subtitle={subtitle} before={back}>
+      <PageHeader
+        title={host.name}
+        subtitle={
+          <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+            <span className="host-swatch" aria-hidden="true" style={{ background: color }} />
+            {subtitle}
+          </span>
+        }
+        before={back}
+      >
         <StatusPill online={host.online} />
         {actions}
       </PageHeader>

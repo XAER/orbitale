@@ -18,7 +18,7 @@ const kvAppearance = "appearance"
 type Appearance struct {
 	Title  string `json:"title,omitempty"`
 	Accent string `json:"accent,omitempty"` // #rrggbb
-	Font   string `json:"font,omitempty"`   // inter, system, mono
+	Font   string `json:"font,omitempty"`   // atkinson, system, mono; inter is the old default
 	Radius string `json:"radius,omitempty"` // sharp, default, round
 	// Density "compact" tightens spacing for wall tablets and small screens.
 	Density string `json:"density,omitempty"`
@@ -44,8 +44,8 @@ func (a *Appearance) validate() error {
 	case len([]rune(a.Title)) > 40:
 		return &integrations.FieldError{Field: "title", Reason: "must be at most 40 characters"}
 	case a.Accent != "" && !hexColor.MatchString(a.Accent):
-		return &integrations.FieldError{Field: "accent", Reason: "must be a colour like #9887ef"}
-	case !oneOf(a.Font, "inter", "system", "mono"):
+		return &integrations.FieldError{Field: "accent", Reason: "must be a colour like #36c2d4"}
+	case !oneOf(a.Font, "atkinson", "inter", "system", "mono"):
 		return &integrations.FieldError{Field: "font", Reason: "unknown font"}
 	case !oneOf(a.Radius, "sharp", "default", "round"):
 		return &integrations.FieldError{Field: "radius", Reason: "unknown corner style"}

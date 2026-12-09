@@ -148,9 +148,9 @@ export function AppearanceEditor({ appearance, onSaved }: { appearance: Appearan
           <span className="field-label">{t("look.font")}</span>
           <Segmented
             label={t("look.font")}
-            value={draft.font ?? "inter"}
-            onChange={(font) => set({ font: font === "inter" ? undefined : font })}
-            options={(["inter", "system", "mono"] as const).map((v) => ({
+            value={!draft.font || draft.font === "inter" ? "atkinson" : draft.font}
+            onChange={(font) => set({ font: font === "atkinson" ? undefined : font })}
+            options={(["atkinson", "system", "mono"] as const).map((v) => ({
               value: v,
               label: t(`look.fonts.${v}` as MessageKey),
             }))}

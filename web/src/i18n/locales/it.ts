@@ -1027,7 +1027,7 @@ const it: Messages = {
     default: "Predefinito",
     custom: "Personalizzato",
     font: "Font",
-    fonts: { inter: "Inter", system: "Di sistema", mono: "Monospazio" },
+    fonts: { atkinson: "Atkinson Hyperlegible", system: "Di sistema", mono: "Monospazio" },
     radius: "Angoli",
     radii: { sharp: "Squadrati", default: "Standard", round: "Arrotondati" },
     density: "Densità",

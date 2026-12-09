@@ -5,7 +5,7 @@
  * deficiency; status is always paired with an icon and a label.
  */
 :root {
-  --font-ui: "Inter Variable", Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-ui: "Atkinson Hyperlegible Next Variable", "Atkinson Hyperlegible Next", system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-num: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, monospace;
 
   --radius-lg: 10px;
@@ -18,9 +18,9 @@
   --space-5: 24px;
   --space-6: 32px;
 
-  --accent: #9887ef;
+  --accent: #36c2d4;
   --accent-ink: #0b0d12;
-  --accent-soft: rgb(152 135 239 / 0.16);
+  --accent-soft: rgb(54 194 212 / 0.14);
 
   color-scheme: dark;
   --surface-0: #0b0d12;
@@ -67,9 +67,9 @@
   --text-secondary: #4a5160;
   --text-muted: #5c6370;
   --grid: #e8eaef;
-  --accent: #6a4ce2;
+  --accent: #0a7483;
   --accent-ink: #ffffff;
-  --accent-soft: rgb(106 76 226 / 0.12);
+  --accent-soft: rgb(10 116 131 / 0.1);
 
   --series-1: #257de0;
   --series-2: #f47230;

@@ -75,7 +75,7 @@ export function Hosts({ lab, actions }: { lab: Lab; actions: ReactNode }) {
                     <tr key={h.name}>
                       <th scope="row" style={{ textAlign: "left", fontWeight: 400, padding: "12px 16px", borderBottom: "1px solid var(--border)" }}>
                         <span style={{ display: "inline-flex", alignItems: "center", gap: 10 }}>
-                          <span aria-hidden="true" style={{ width: 8, height: 8, borderRadius: 2, background: lab.colors.get(h.name) }} />
+                          <span className="host-swatch" aria-hidden="true" style={{ background: lab.colors.get(h.name) }} />
                           <Link href={`/hosts/${encodeURIComponent(h.name)}`} className="row-link">
                             {h.name}
                           </Link>

@@ -120,7 +120,7 @@ export function AppLogo({ name, size = 28 }: { name: string; size?: number }) {
 export function Logo({ size = 28 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden="true">
-      <rect width="32" height="32" rx="9" style={{ fill: "var(--accent-soft)" }} />
+      <rect width="32" height="32" rx="7" style={{ fill: "var(--accent-soft)" }} />
       <circle cx="16" cy="16" r="4.5" style={{ fill: "var(--accent)" }} />
       <ellipse
         cx="16"

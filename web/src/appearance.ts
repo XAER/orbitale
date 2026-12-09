@@ -5,12 +5,13 @@ import { api } from "./api";
 export interface Appearance {
   title?: string;
   accent?: string;
-  font?: "inter" | "system" | "mono";
+  /** "inter" is the old default, kept so saved looks still load; it now shows the default font. */
+  font?: "atkinson" | "inter" | "system" | "mono";
   radius?: "sharp" | "default" | "round";
   density?: "comfortable" | "compact";
 }
 
-export const ACCENT_PRESETS = ["#9887ef", "#338ced", "#00a888", "#0aac23", "#d28e05", "#e76624", "#e24d8b", "#eb6263"];
+export const ACCENT_PRESETS = ["#36c2d4", "#9887ef", "#338ced", "#00a888", "#0aac23", "#d28e05", "#e76624", "#e24d8b", "#eb6263"];
 
 type RGB = [number, number, number];
 
