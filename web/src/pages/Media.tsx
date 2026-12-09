@@ -136,12 +136,19 @@ function DownloadsCard({ m }: { m: Media }) {
         </p>
       ) : (
         <div className="table-wrap">
-          <table className="table">
+          <table className="table torrent-table">
+            <colgroup>
+              <col />
+              <col style={{ width: "16%" }} />
+              <col style={{ width: "21%" }} />
+              <col style={{ width: "14%" }} />
+              <col style={{ width: "13%" }} />
+            </colgroup>
             <thead>
               <tr>
                 <th>{t("media.name")}</th>
                 <th>{t("media.state")}</th>
-                <th style={{ width: "28%" }}>{t("media.progress")}</th>
+                <th>{t("media.progress")}</th>
                 <th className="r">{t("media.down")}</th>
                 <th className="r">{t("media.eta")}</th>
               </tr>

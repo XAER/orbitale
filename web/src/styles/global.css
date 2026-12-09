@@ -1926,24 +1926,30 @@ a.btn {
   font-size: 12px;
   color: var(--text-muted);
 }
+/* Widgets wrap in their saved order and grow to fill each row, so a row
+   never ends in a hole whatever the screen width. Medium is about two
+   small widgets wide, large takes the whole row. */
 .grid-widgets {
   list-style: none;
   margin: 0;
   padding: 0;
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr));
-  grid-auto-flow: row dense;
+  display: flex;
+  flex-wrap: wrap;
   gap: var(--space-3);
 }
+.grid-widgets > li {
+  flex: 1 1 240px;
+  min-width: 0;
+}
 .grid-widgets > li[data-size="m"] {
-  grid-column: span 2;
+  flex: 2 1 492px;
 }
 .grid-widgets > li[data-size="l"] {
-  grid-column: 1 / -1;
+  flex-basis: 100%;
 }
 @media (max-width: 599px) {
   .grid-widgets > li[data-size] {
-    grid-column: 1 / -1;
+    flex-basis: 100%;
   }
 }
 .widget {
@@ -2065,6 +2071,10 @@ textarea.input {
   display: flex;
   flex-direction: column;
   gap: 4px;
+}
+/* A clock beside a taller widget sits in the middle of its tile. */
+.widget[data-type="clock"] {
+  justify-content: center;
 }
 .clock-greeting {
   margin: 0;
@@ -2355,6 +2365,22 @@ textarea.input {
 }
 td.media-cell {
   max-width: 320px;
+}
+/* Fixed columns keep the progress bar readable at tablet widths; long
+   names are cut with an ellipsis and shown whole on hover. */
+.torrent-table {
+  table-layout: fixed;
+  min-width: 560px;
+}
+.torrent-table td.media-cell {
+  max-width: none;
+}
+.torrent-table th,
+.torrent-table td {
+  padding-inline: 10px;
+}
+.torrent-table .meter-bare {
+  grid-template-columns: minmax(0, 1fr) 44px;
 }
 td.media-cell .muted {
   display: block;
