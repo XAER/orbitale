@@ -1358,7 +1358,7 @@ export function Widgets({ lab, onEmpty, editRequest }: { lab: Lab } & SetupProps
       <h2 id="h-widgets" className={editing ? "section-title" : "section-title visually-hidden"}>
         {t("widgets.title_section")}
       </h2>
-      <button type="button" className={editing ? "btn btn-primary" : "btn btn-quiet widgets-edit"} aria-pressed={editing} onClick={() => setEditing(!editing)} style={{ marginLeft: "auto" }}>
+      <button type="button" className={editing ? "btn btn-primary" : "btn btn-quiet section-edit"} aria-pressed={editing} onClick={() => setEditing(!editing)} style={{ marginLeft: "auto" }}>
         {editing ? t("widgets.done") : t("widgets.edit")}
         {!editing && <span className="visually-hidden"> {t("widgets.title_section")}</span>}
       </button>

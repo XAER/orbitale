@@ -282,11 +282,6 @@ button.chart-legend-item[aria-pressed="false"] .chart-swatch {
   font-size: 16px;
   letter-spacing: -0.01em;
 }
-.brand-version {
-  margin-left: auto;
-  font-size: 11px;
-  color: var(--text-muted);
-}
 .nav-list {
   list-style: none;
   margin: 0;
@@ -348,10 +343,10 @@ button.chart-legend-item[aria-pressed="false"] .chart-swatch {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 10px 12px;
-  border-radius: var(--radius-md);
-  border: 1px solid var(--border);
-  background: var(--surface-1);
+  padding: 10px 12px 2px;
+  border-top: 1px solid var(--border);
+  font-size: 12px;
+  color: var(--text-muted);
 }
 .conn-dot {
   flex: none;
@@ -366,16 +361,14 @@ button.chart-legend-item[aria-pressed="false"] .chart-swatch {
 }
 .conn-text {
   display: flex;
-  flex-direction: column;
-  gap: 1px;
+  align-items: baseline;
+  gap: 6px;
+  flex: 1;
   min-width: 0;
-  font-size: 12px;
-  font-weight: 500;
 }
-.conn-text small {
+.conn-version {
+  margin-left: auto;
   font-size: 11px;
-  font-weight: 400;
-  color: var(--text-muted);
 }
 
 /* No max width: on 27" and ultrawide screens the grids add columns instead
@@ -416,7 +409,7 @@ button.chart-legend-item[aria-pressed="false"] .chart-swatch {
 .shell[data-collapsed="true"] .brand {
   padding: 4px;
 }
-.shell[data-collapsed="true"] .sidebar :is(.brand-name, .brand-version, .nav-label, .nav-meta, .nav-dot, .conn-text) {
+.shell[data-collapsed="true"] .sidebar :is(.brand-name, .nav-label, .nav-meta, .nav-dot, .conn-text) {
   display: none;
 }
 .shell[data-collapsed="true"] .sidebar .nav-item {
@@ -478,7 +471,6 @@ body:has(.sidebar-resize[data-dragging]) {
     padding: 4px;
   }
   .brand-name,
-  .brand-version,
   .sidebar .nav-label,
   .sidebar .nav-meta,
   .sidebar .nav-dot,
@@ -1930,11 +1922,16 @@ a.btn {
 .widgets-head:not([data-editing]) {
   margin-bottom: -8px;
 }
-.widgets-edit {
+/* "Edit" next to a section title: the same quiet button for widgets and links. */
+.section-edit {
   min-height: 28px;
   padding: 0 10px;
   font-size: 12px;
-  color: var(--text-muted);
+  color: var(--text-secondary);
+}
+.section-edit:hover {
+  background: var(--surface-2);
+  color: var(--text-primary);
 }
 /* Widgets wrap in their saved order and grow to fill each row, so a row
    never ends in a hole whatever the screen width. Medium is about two

@@ -335,7 +335,7 @@ export function QuickLinks({ onEmpty, editRequest }: SetupProps = {}) {
         <h2 id="h-links" className="section-title">
           {t("links.title_section")}
         </h2>
-        <button type="button" className={editing ? "btn btn-primary" : "btn"} aria-pressed={editing} onClick={() => setEditing(!editing)} style={{ marginLeft: "auto" }}>
+        <button type="button" className={editing ? "btn btn-primary" : "btn btn-quiet section-edit"} aria-pressed={editing} onClick={() => setEditing(!editing)} style={{ marginLeft: "auto" }}>
           {editing ? t("links.done") : t("links.edit")}
         </button>
       </div>

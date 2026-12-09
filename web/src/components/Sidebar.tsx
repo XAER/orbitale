@@ -140,7 +140,6 @@ export function Sidebar({
       <Link href="/" className="brand" aria-label={`${title} · ${t("nav.overview")}`}>
         <Logo size={24} />
         <span className="brand-name">{title}</span>
-        <span className="brand-version num">{version}</span>
       </Link>
       <nav aria-label={t("app.mainNav")}>
         <ul className="nav-list">
@@ -165,10 +164,10 @@ export function Sidebar({
         <div className="conn" role="status" title={`${agents} · ${statusText}`}>
           <span className="conn-dot" data-live={status === "live"} aria-hidden="true" />
           <span className="conn-text" aria-hidden="true">
-            <span>{agents}</span>
-            <small>{statusText}</small>
+            <span>{statusText}</span>
+            <span className="conn-version mono">{version}</span>
           </span>
-          <span className="visually-hidden">{`${agents}, ${statusText}`}</span>
+          <span className="visually-hidden">{`${agents}, ${statusText}, ${version}`}</span>
         </div>
       </div>
       {!collapsed && <ResizeHandle width={width} onResize={onResize} onCollapse={() => onCollapsedChange(true)} />}
