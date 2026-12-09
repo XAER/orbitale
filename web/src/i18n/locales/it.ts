@@ -67,6 +67,13 @@ const it: Messages = {
     title: "Panoramica",
     subtitle: { one: "{count} host · in tempo reale", other: "{count} host · in tempo reale" },
     readings: "Letture del lab",
+    attention: {
+      title: "Da sistemare",
+      critical: "Critico",
+      warning: "Avviso",
+      openServices: "Apri Servizi",
+      openHost: "Apri {name}",
+    },
     labCpu: "CPU del lab",
     hostsOnline: "Host online",
     cpuByHost: "CPU per host",

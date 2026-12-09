@@ -656,6 +656,74 @@ body:has(.sidebar-resize[data-dragging]) {
   stroke-width: 1.5;
   stroke-linejoin: round;
 }
+/* Overview: problems, critical first. A rule in the status colour on the
+   left and an icon whose shape differs by level; no filled banners. */
+.attention[hidden] {
+  display: none;
+}
+.attention-title {
+  margin: 0 0 var(--space-2);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+.attention-title .num {
+  margin-left: 4px;
+  color: var(--text-muted);
+  font-weight: 500;
+}
+.attention ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--border-strong);
+}
+.attention li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  padding: 10px 0 10px 12px;
+  border-bottom: 1px solid var(--border);
+  box-shadow: inset 3px 0 0 var(--attention-color);
+  font-size: 14px;
+}
+.attention li[data-level="critical"] {
+  --attention-color: var(--status-critical);
+}
+.attention li[data-level="warning"] {
+  --attention-color: var(--status-warning);
+}
+.attention-icon {
+  display: inline-flex;
+  color: var(--attention-color);
+}
+.attention li[data-level="critical"] .attention-icon {
+  color: var(--status-critical-ink);
+}
+.attention li[data-level="warning"] .attention-icon {
+  color: var(--status-warning-ink);
+}
+.attention-text {
+  flex: 1 1 280px;
+  min-width: 0;
+}
+.attention-text strong {
+  font-weight: 600;
+}
+.attention-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 24px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-primary);
+  text-decoration: none;
+}
+.attention-link:hover {
+  text-decoration: underline;
+}
 .summary-part[data-tone="critical"] {
   color: var(--status-critical-ink);
 }

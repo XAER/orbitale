@@ -7,7 +7,7 @@ import { Widgets } from "../components/Widgets";
 import { ChartCard, PageHeader, RES_LABEL } from "../components/Page";
 import { TimeChart, type ChartSeries } from "../components/TimeChart";
 import { bitrate, bitrateText, bytes, bytesText, percent } from "../format";
-import { AlertIcon } from "../components/Icons";
+import { AlertIcon, ArrowRightIcon, TriangleIcon } from "../components/Icons";
 import { storageProblems } from "../components/StoragePanel";
 import { decimal } from "../format";
 import { useAuth } from "../auth";
@@ -90,9 +90,7 @@ export function Overview({ lab, actions }: { lab: Lab; actions: ReactNode }) {
       <PageHeader title={t("overview.title")} subtitle={t("overview.subtitle", { count: list.length })}>
         {actions}
       </PageHeader>
-      {offline.length > 0 && <OfflineBanners lab={lab} />}
-      <ServicesDownBanner lab={lab} />
-      <StorageBanners lab={lab} />
+      <Attention lab={lab} />
       <Widgets lab={lab} />
       <QuickLinks />
       {!loading && list.length === 0 ? (
@@ -172,101 +170,76 @@ export function Overview({ lab, actions }: { lab: Lab; actions: ReactNode }) {
   );
 }
 
-/** One banner for every monitor that is down, linking to the Services page. */
-export function ServicesDownBanner({ lab }: { lab: Lab }) {
-  const t = useT();
-  const down = (lab.monitors ?? []).filter((m) => m.status === "down");
-  if (down.length === 0) return null;
-  return (
-    <div
-      role="alert"
-      style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 12, padding: "12px 16px", borderRadius: 12, background: "rgb(220 60 61 / .10)", border: "1px solid rgb(220 60 61 / .35)" }}
-    >
-      <span style={{ color: "var(--status-critical-ink)", display: "inline-flex" }}>
-        <AlertIcon />
-      </span>
-      <strong style={{ fontSize: 14 }}>{t("overview.servicesDownBanner", { count: down.length, names: down.map((m) => m.name).join(", ") })}</strong>
-      <Link href="/services" className="row-link" style={{ fontSize: 13 }}>
-        {t("services.title")}
-      </Link>
-    </div>
-  );
-}
+type Problem = { key: string; level: "critical" | "warning"; text: string; note?: string; href?: string; link: string };
 
-/** A banner for each NAS with a volume or disk that is not healthy. */
-export function StorageBanners({ lab }: { lab: Lab }) {
-  const t = useT();
-  return (
-    <>
-      {(lab.storage ?? []).map((s) => {
-        const names = storageProblems(s);
-        if (names.length === 0) return null;
-        return (
-          <div
-            key={s.instance + s.host}
-            role="alert"
-            style={{
-              display: "flex",
-              flexWrap: "wrap",
-              alignItems: "center",
-              gap: 12,
-              padding: "12px 16px",
-              borderRadius: 12,
-              background: "color-mix(in srgb, var(--status-warning) 12%, transparent)",
-              border: "1px solid color-mix(in srgb, var(--status-warning) 45%, transparent)",
-            }}
-          >
-            <span style={{ color: "var(--status-warning-ink)", display: "inline-flex" }}>
-              <AlertIcon />
-            </span>
-            <strong style={{ fontSize: 14 }}>{t("overview.storageBanner", { count: names.length, host: s.host, names: names.join(", ") })}</strong>
-            <Link href={`/hosts/${encodeURIComponent(s.host)}`} className="row-link" style={{ fontSize: 13 }}>
-              {t("storage.title")}
-            </Link>
-          </div>
-        );
-      })}
-    </>
-  );
-}
-
-export function OfflineBanners({ lab }: { lab: Lab }) {
+/** Everything that needs a look, critical first: hosts offline, services down, storage problems. */
+function useProblems(lab: Lab): Problem[] {
   const t = useT();
   const duration = useDuration();
   const isAdmin = useAuth().status?.authenticated === true;
+  const out: Problem[] = [];
+  for (const h of (lab.hosts ?? []).filter((h) => !h.online)) {
+    out.push({
+      key: `host-${h.name}`,
+      level: "critical",
+      text: t("status.hostOffline", { name: h.name }),
+      note: t("status.noUpdateSince", { ago: duration(lab.now - h.lastSeen) }),
+      href: `/hosts/${encodeURIComponent(h.name)}${isAdmin ? "#remove-host" : ""}`,
+      link: isAdmin ? t("status.removeHost") : t("overview.attention.openHost", { name: h.name }),
+    });
+  }
+  const down = (lab.monitors ?? []).filter((m) => m.status === "down");
+  if (down.length > 0) {
+    out.push({
+      key: "services",
+      level: "critical",
+      text: t("overview.servicesDownBanner", { count: down.length, names: down.map((m) => m.name).join(", ") }),
+      href: "/services",
+      link: t("overview.attention.openServices"),
+    });
+  }
+  for (const s of lab.storage ?? []) {
+    const names = storageProblems(s);
+    if (names.length === 0) continue;
+    const broken = [...s.volumes, ...s.disks].some((x) => x.status === "crashed" || x.status === "failing" || ("smart" in x && x.smart === "failing"));
+    out.push({
+      key: `storage-${s.instance}-${s.host}`,
+      level: broken ? "critical" : "warning",
+      text: t("overview.storageBanner", { count: names.length, host: s.host, names: names.join(", ") }),
+      href: `/hosts/${encodeURIComponent(s.host)}`,
+      link: t("overview.attention.openHost", { name: s.host }),
+    });
+  }
+  return out.sort((a, b) => (a.level === b.level ? 0 : a.level === "critical" ? -1 : 1));
+}
+
+/** One block at the top of Overview listing every problem; hidden when there is none. */
+export function Attention({ lab }: { lab: Lab }) {
+  const t = useT();
+  const problems = useProblems(lab);
   return (
-    <>
-      {(lab.hosts ?? [])
-        .filter((h) => !h.online)
-        .map((h) => (
-          <div
-            key={h.name}
-            role="alert"
-            style={{
-              display: "flex",
-              flexWrap: "wrap",
-              alignItems: "center",
-              gap: 12,
-              padding: "12px 16px",
-              borderRadius: 12,
-              background: "rgb(220 60 61 / .10)",
-              border: "1px solid rgb(220 60 61 / .35)",
-            }}
-          >
-            <span style={{ color: "var(--status-critical-ink)", display: "inline-flex" }}>
-              <AlertIcon />
+    <section className="attention" aria-labelledby="h-attention" hidden={problems.length === 0}>
+      <h2 id="h-attention" className="attention-title">
+        {t("overview.attention.title")} <span className="num">{problems.length}</span>
+      </h2>
+      <ul aria-live="polite">
+        {problems.map((p) => (
+          <li key={p.key} data-level={p.level}>
+            <span className="attention-icon">{p.level === "critical" ? <AlertIcon size={16} /> : <TriangleIcon size={16} />}</span>
+            <span className="visually-hidden">{t(`overview.attention.${p.level}`)}: </span>
+            <span className="attention-text">
+              <strong>{p.text}</strong>
+              {p.note && <span className="muted"> · {p.note}</span>}
             </span>
-            <strong style={{ fontSize: 14 }}>{t("status.hostOffline", { name: h.name })}</strong>
-            <span style={{ fontSize: 12, color: "var(--text-secondary)" }}>
-              {t("status.noUpdateSince", { ago: duration(lab.now - h.lastSeen) })}
-            </span>
-            {isAdmin && (
-              <Link href={`/hosts/${encodeURIComponent(h.name)}#remove-host`} className="row-link" style={{ fontSize: 13, marginLeft: "auto" }}>
-                {t("status.removeHost")}
+            {p.href && (
+              <Link href={p.href} className="attention-link">
+                {p.link}
+                <ArrowRightIcon size={14} />
               </Link>
             )}
-          </div>
+          </li>
         ))}
-    </>
+      </ul>
+    </section>
   );
 }

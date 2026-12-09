@@ -70,6 +70,12 @@ export const AlertIcon = (p: P) => (
   </Icon>
 );
 
+export const TriangleIcon = (p: P) => (
+  <Icon {...p}>
+    <path d="M12 4 2.8 19.5h18.4Z" />
+    <path d="M12 10v4.5M12 17h.01" />
+  </Icon>
+);
 export function Logo({ size = 28 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden="true">

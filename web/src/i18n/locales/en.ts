@@ -71,6 +71,13 @@ const en = {
     title: "Overview",
     subtitle: { one: "{count} host · live", other: "{count} hosts · live" },
     readings: "Lab readings",
+    attention: {
+      title: "Needs attention",
+      critical: "Critical",
+      warning: "Warning",
+      openServices: "Open Services",
+      openHost: "Open {name}",
+    },
     labCpu: "Lab CPU",
     hostsOnline: "Hosts online",
     cpuByHost: "CPU by host",

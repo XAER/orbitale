@@ -172,7 +172,7 @@ function Shell({ settings, update, theme }: { settings: Settings; update: (p: Pa
       />
       <main id="main" className="main" tabIndex={-1}>
         {status === "reconnecting" && (
-          <div role="status" style={{ display: "flex", alignItems: "center", gap: 10, padding: "12px 16px", borderRadius: 12, background: "rgb(251 179 21 / .10)", border: "1px solid rgb(251 179 21 / .35)", color: "var(--status-warning-ink)" }}>
+          <div role="status" className="notice" data-tone="warning">
             <AlertIcon />
             {t("status.reconnecting")}
           </div>
