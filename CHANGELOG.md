@@ -11,11 +11,51 @@ minor version. `:latest` follows `master`.
 
 ## [Unreleased]
 
+A restyle towards an instrument panel: denser, hairlines instead of boxes,
+smaller radii and a tab bar on the phone.
+
+### Added
+
+- Overview: one "Needs attention" block (hosts offline, services down,
+  storage problems), most severe first (#41).
+- Phone: bottom tab bar with labels for Overview, Hosts, Services and
+  Media; More opens the other pages and the theme (#44, #9).
+- Real logos for Radarr, Lidarr, Readarr, Prowlarr and Whisparr, served by
+  Orbitale from `/api/v1/icons/{name}` (#42).
+- Charts have their own legend: host colour, name and the value under the
+  cursor; click a name to hide or show it (#36).
+- Wide tables on phones fade on the side that still has columns (#6).
+
 ### Changed
+
+- Usage bars stay neutral below 80% and turn warning and critical above
+  80% and 92%; progress bars (downloads, imports) never change colour (#37).
+- Numbers use the UI font with tabular figures; monospace is kept for IPs,
+  URLs, images, paths and versions (#38).
+- Data sections sit under a hairline instead of inside cards; radii are
+  smaller (#39).
+- Overview shows one strip of readings instead of KPI tiles; Services and
+  Media show a one-line summary (#40).
+- Tags and badges are coloured text instead of pills (#42).
+- First run shows one setup line instead of empty boxes; load errors say
+  what failed and what to do next (#43).
+- Tablet: widgets fill every row; the qBittorrent table is readable at
+  768px (#45, #8).
+- New look: Atkinson Hyperlegible Next as the UI font (Inter removed),
+  cyan as the default accent with lavender among the presets, a new logo
+  colour, and the same colour square for each host in cards, tables and
+  the host page (#46). Saved looks with the Inter font keep working.
+- Sidebar footer in one line with the connection state and the version;
+  quick links and widgets share the same Edit button (#47).
 
 - Orbitale is now public on GitHub. CI there publishes the image to
   `ghcr.io/xaer/orbitale`, and the READMEs, changelog and compose file point
   to GitHub instead of the private Forgejo instance.
+
+### Fixed
+
+- Server and network errors on the login and setup forms are translated
+  (part of #7; messages from single integrations are still in English).
 
 ## [0.4.1] - 2026-12-01
 
