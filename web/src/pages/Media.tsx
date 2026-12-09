@@ -2,9 +2,8 @@ import { useId, type ReactNode } from "react";
 import type { Media, MediaStream, MediaTorrent } from "../api";
 import { Meter } from "../components/HostCard";
 import { AlertIcon, CheckIcon, DownloadIcon, PlayIcon } from "../components/Icons";
-import { KpiTile } from "../components/KpiTile";
 import { PhotoPanel } from "../components/PhotoPanel";
-import { PageHeader } from "../components/Page";
+import { PageHeader, Summary } from "../components/Page";
 import { bytes, bytesText, decimal } from "../format";
 import { useDuration, useI18n, useT, type MessageKey } from "../i18n";
 import type { Lab } from "../lab";
@@ -283,12 +282,10 @@ export function MediaPage({ lab, actions }: { lab: Lab; actions: ReactNode }) {
   const streams = servers.flatMap((m) => (m.streams ?? []).map((s) => ({ s, server: m.name || m.app })));
   const transcodes = streams.filter((x) => x.s.transcode).length;
   const down = downloads.reduce((a, m) => a + (m.transfer?.downBps ?? 0), 0);
-  const up = downloads.reduce((a, m) => a + (m.transfer?.upBps ?? 0), 0);
   const queued = arrs.reduce((a, m) => a + (m.queue?.length ?? 0), 0);
   const missing = arrs.reduce((a, m) => a + (m.missing ?? 0), 0);
 
   const photoCount = photos.reduce((a, p) => a + p.photos + p.videos, 0);
-  const photoUsage = photos.reduce((a, p) => a + p.usage, 0);
 
   if (!loading && all.length === 0 && photos.length === 0) {
     return (
@@ -302,18 +299,25 @@ export function MediaPage({ lab, actions }: { lab: Lab; actions: ReactNode }) {
   const downB = bytes(down);
   return (
     <>
-      <PageHeader title={t("media.title")} subtitle={loading || servers.length === 0 ? undefined : t("media.subtitle", { count: streams.length })}>
+      <PageHeader
+        title={t("media.title")}
+        subtitle={
+          loading ? undefined : (
+            <Summary
+              parts={[
+                servers.length > 0 && { text: t("media.subtitle", { count: streams.length }) },
+                transcodes > 0 && { text: t("media.summary.transcoding", { count: transcodes }) },
+                downloads.length > 0 && { text: t("media.summary.down", { speed: `${downB.value} ${downB.unit}/s` }) },
+                arrs.length > 0 && { text: t("media.summary.queue", { count: queued }) },
+                missing > 0 && { text: t("media.summary.missing", { count: missing }), tone: "warning" },
+                photos.length > 0 && { text: t("media.summary.photos", { count: photoCount, n: decimal(photoCount, 0) }) },
+              ]}
+            />
+          )
+        }
+      >
         {actions}
       </PageHeader>
-      <section aria-label="KPI" className="grid-kpi">
-        {servers.length > 0 && (
-          <KpiTile label={t("media.kpiStreams")} value={String(streams.length)} sub={t("media.kpiTranscodes", { count: transcodes })} color={lab.palette[0] ?? ""} loading={loading} />
-        )}
-        {downloads.length > 0 && <KpiTile label={t("media.down")} value={downB.value} unit={`${downB.unit}/s`} sub={`↑ ${speed(up)}`} color={lab.palette[1] ?? ""} loading={loading} />}
-        {arrs.length > 0 && <KpiTile label={t("media.kpiQueue")} value={String(queued)} sub={t("media.kpiApps", { count: arrs.length })} color={lab.palette[2] ?? ""} loading={loading} />}
-        {arrs.length > 0 && <KpiTile label={t("media.kpiMissing")} value={String(missing)} color={lab.palette[3] ?? ""} loading={loading} />}
-        {photos.length > 0 && <KpiTile label={t("photos.kpi")} value={decimal(photoCount, 0)} sub={bytesText(photoUsage)} color={lab.palette[4] ?? ""} loading={loading} />}
-      </section>
 
       {servers.length > 0 && (
         <section aria-labelledby="h-streams" style={{ display: "flex", flexDirection: "column", gap: 12 }}>

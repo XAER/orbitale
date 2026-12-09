@@ -593,10 +593,74 @@ body:has(.sidebar-resize[data-dragging]) {
   color: var(--text-primary);
 }
 
-.grid-kpi {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: var(--space-4);
+/* Lab readings: one strip, cells divided by hairlines. The row is pulled
+   left by one cell padding and clipped, so the first cell of every row
+   lines up with the page and loses its divider. */
+.kpi-strip {
+  overflow: hidden;
+  border-top: 1px solid var(--border-strong);
+}
+.kpi-row {
+  display: flex;
+  flex-wrap: wrap;
+  margin: 0 -1px -1px calc(-1 * var(--space-4) - 1px);
+}
+.kpi {
+  flex: 1 1 128px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: var(--space-3) var(--space-4);
+  border-left: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+}
+.kpi-label {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+.kpi-value {
+  font-size: 26px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+.kpi-value[data-tone="critical"] {
+  color: var(--status-critical-ink);
+}
+.kpi-value[data-tone="warning"] {
+  color: var(--status-warning-ink);
+}
+.kpi-unit {
+  margin-left: 4px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+.kpi-sub {
+  font-size: 12px;
+  color: var(--text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kpi-spark {
+  display: block;
+  width: 100%;
+  height: 22px;
+  margin-top: 4px;
+}
+.kpi-spark path {
+  fill: none;
+  stroke: var(--text-secondary);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+.summary-part[data-tone="critical"] {
+  color: var(--status-critical-ink);
+}
+.summary-part[data-tone="warning"] {
+  color: var(--status-warning-ink);
 }
 .grid-charts {
   display: grid;
@@ -1400,11 +1464,6 @@ a.link-tile:hover {
   justify-self: start;
 }
 
-.kpi-value {
-  font-size: 32px;
-  font-weight: 600;
-  letter-spacing: -0.03em;
-}
 
 /* ---------- Quick link sizes ---------- */
 /* Small tiles take one column, medium two, large two by two; dense packing
@@ -1629,13 +1688,12 @@ a.btn {
 }
 
 @media (max-width: 599px) {
-  /* Two KPIs per row on phones: one per row wastes most of the screen. */
-  .grid-kpi {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--space-3);
+  /* Two readings per row on phones: one per row wastes most of the screen. */
+  .kpi {
+    flex-basis: 40%;
   }
   .kpi-value {
-    font-size: 26px;
+    font-size: 22px;
   }
 }
 .link-tile[data-edit] {

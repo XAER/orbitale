@@ -2,7 +2,25 @@ import type { ReactNode } from "react";
 import { RANGES, type RangeKey } from "../api";
 import { useT } from "../i18n";
 
-export function PageHeader({ title, subtitle, before, children }: { title: string; subtitle?: string; before?: ReactNode; children?: ReactNode }) {
+/** Parts of a page subtitle; a tone colours the part that is a problem. */
+export type SummaryPart = { text: string; tone?: "warning" | "critical" } | false | null | undefined | "";
+
+/** Joins the parts of a page subtitle with middle dots. */
+export function Summary({ parts }: { parts: SummaryPart[] }) {
+  const shown = parts.filter((p): p is { text: string; tone?: "warning" | "critical" } => !!p);
+  return (
+    <>
+      {shown.map((p, i) => (
+        <span key={i} className="summary-part" data-tone={p.tone}>
+          {i > 0 && <span aria-hidden="true"> · </span>}
+          {p.text}
+        </span>
+      ))}
+    </>
+  );
+}
+
+export function PageHeader({ title, subtitle, before, children }: { title: string; subtitle?: ReactNode; before?: ReactNode; children?: ReactNode }) {
   return (
     <div className="page-header">
       <div className="page-title">

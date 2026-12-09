@@ -1,7 +1,7 @@
 import { useMemo, type ReactNode } from "react";
 import { avgByTime, sumByTime, useSeries, type SeriesResponse } from "../api";
 import { HostCard } from "../components/HostCard";
-import { KpiTile } from "../components/KpiTile";
+import { Kpi, KpiStrip } from "../components/KpiTile";
 import { QuickLinks } from "../components/QuickLinks";
 import { Widgets } from "../components/Widgets";
 import { ChartCard, PageHeader, RES_LABEL } from "../components/Page";
@@ -53,7 +53,7 @@ function EmptyState() {
 
 export function Overview({ lab, actions }: { lab: Lab; actions: ReactNode }) {
   const t = useT();
-  const { hosts, guests, colors, palette, range, now } = lab;
+  const { hosts, guests, colors, range, now } = lab;
   const guestList = guests ?? [];
   const guestsUp = guestList.filter((g) => g.status === "running").length;
   const monitors = lab.monitors ?? [];
@@ -99,72 +99,53 @@ export function Overview({ lab, actions }: { lab: Lab; actions: ReactNode }) {
         <EmptyState />
       ) : (
         <>
-          <section aria-label="KPI" className="grid-kpi">
-            <KpiTile label={t("overview.labCpu")} value={percent(avgCpu)} unit="%" sub={t("common.cores", { count: cores })} color={palette[0] ?? ""} points={avgByTime(cpu.data)} loading={loading} />
-            <KpiTile
-              label={t("metric.memory")}
-              value={memB.value}
-              unit={memB.unit}
-              sub={t("common.ofTotal", { total: bytesText(memTotal) })}
-              color={palette[1] ?? ""}
-              points={avgByTime(mem.data)}
-              loading={loading}
-            />
-            <KpiTile
-              label={t("metric.network")}
-              value={rxB.value}
-              unit={rxB.unit}
-              sub={`↓ ${bitrateText(rx)} · ↑ ${bitrateText(tx)}`}
-              color={palette[2] ?? ""}
-              points={sumByTime(net.data)}
-              loading={loading}
-            />
-            <KpiTile
+          <KpiStrip label={t("overview.readings")}>
+            <Kpi label={t("overview.labCpu")} value={percent(avgCpu)} unit="%" sub={t("common.cores", { count: cores })} points={avgByTime(cpu.data)} loading={loading} />
+            <Kpi label={t("metric.memory")} value={memB.value} unit={memB.unit} sub={t("common.ofTotal", { total: bytesText(memTotal) })} points={avgByTime(mem.data)} loading={loading} />
+            <Kpi label={t("metric.network")} value={rxB.value} unit={rxB.unit} sub={`↓ ${bitrateText(rx)} · ↑ ${bitrateText(tx)}`} points={sumByTime(net.data)} loading={loading} />
+            <Kpi
               label={t("overview.hostsOnline")}
               value={`${online.length}/${list.length}`}
               sub={offline.length ? offline.map((h) => h.name).join(", ") : t("status.online")}
-              color={palette[5] ?? ""}
+              tone={offline.length ? "critical" : undefined}
               loading={loading}
             />
             {guestList.length > 0 && (
-              <KpiTile
+              <Kpi
                 label={t("overview.guestsRunning")}
                 value={`${guestsUp}/${guestList.length}`}
                 sub={t("overview.guestsSub", { vms: guestList.filter((g) => g.kind === "vm").length, lxc: guestList.filter((g) => g.kind === "lxc").length })}
-                color={palette[3] ?? ""}
                 loading={loading}
               />
             )}
             {monitors.length > 0 && (
-              <KpiTile
+              <Kpi
                 label={t("overview.servicesUp")}
                 value={`${monitors.filter((m) => m.status === "up").length}/${monitors.length}`}
                 sub={servicesDown ? t("overview.servicesDown", { count: servicesDown }) : t("overview.servicesAllUp")}
-                color={palette[4] ?? ""}
+                tone={servicesDown ? "critical" : undefined}
                 loading={loading}
               />
             )}
             {containers.length > 0 && (
-              <KpiTile
+              <Kpi
                 label={t("overview.containersRunning")}
                 value={`${containers.filter((c) => c.state === "running").length}/${containers.length}`}
                 sub={t("overview.containersSub", { count: new Set(containers.map((c) => c.environment)).size })}
-                color={palette[6] ?? ""}
                 loading={loading}
               />
             )}
             {dns && (
-              <KpiTile
+              <Kpi
                 label={t("overview.dnsBlocked")}
                 value={decimal(dns.queries > 0 ? (dns.blocked / dns.queries) * 100 : 0, 1)}
                 unit="%"
                 sub={t("overview.dnsBlockedSub", { queries: decimal(dns.queries, 0) })}
-                color={palette[7] ?? ""}
                 points={(dns.hourlyBlocked ?? []).map((v, i) => ({ t: i, v, min: v, max: v }))}
                 loading={loading}
               />
             )}
-          </section>
+          </KpiStrip>
 
           <div className="grid-charts">
             <ChartCard title={t("overview.cpuByHost")} sub={sub} error={cpu.error} empty={!!cpu.data && cpuSeries.length === 0}>

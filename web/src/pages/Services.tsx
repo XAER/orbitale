@@ -1,9 +1,8 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { useSeries, type Monitor, type Point, type Proxy, type ProxyRoute, type SeriesResponse } from "../api";
 import { CheckCircleIcon, ExternalIcon } from "../components/Icons";
-import { KpiTile } from "../components/KpiTile";
 import { certDaysLeft, certNeedsCare, routeHasIssue } from "../components/ProxyPanel";
-import { PageHeader } from "../components/Page";
+import { PageHeader, Summary } from "../components/Page";
 import { Segmented } from "../components/Segmented";
 import { Spark } from "../components/Spark";
 import { decimal, percent } from "../format";
@@ -190,9 +189,18 @@ export function Services({ lab, actions }: { lab: Lab; actions: ReactNode }) {
     );
   }
 
-  const subtitle = loading
-    ? undefined
-    : [all.length ? t("services.subtitle", { count: all.length }) : "", routes.length ? t("services.proxy.routes", { count: routes.length }) : ""].filter(Boolean).join(" · ");
+  const subtitle = loading ? undefined : (
+    <Summary
+      parts={[
+        all.length > 0 && { text: t("services.summary.up", { up: upCount, count: all.length }) },
+        downCount > 0 && { text: t("services.summary.down", { count: downCount }), tone: "critical" },
+        avg !== null && { text: t("services.summary.avg", { ms: percent(avg) }) },
+        routes.length > 0 && { text: t("services.proxy.routes", { count: routes.length }) },
+        routeIssues.length > 0 && { text: t("services.summary.routeIssues", { count: routeIssues.length }), tone: "warning" },
+        expiringNames.length > 0 && { text: t("services.summary.certs", { count: expiringNames.length }), tone: "warning" },
+      ]}
+    />
+  );
   const filterControl = (
     <Segmented
       label={t("services.filter")}
@@ -210,45 +218,6 @@ export function Services({ lab, actions }: { lab: Lab; actions: ReactNode }) {
       <PageHeader title={t("services.title")} subtitle={subtitle}>
         {actions}
       </PageHeader>
-      <section aria-label="KPI" className="grid-kpi">
-        {all.length > 0 || loading ? (
-          <>
-            <KpiTile label={t("services.up")} value={`${upCount}/${all.length}`} color={lab.palette[3] ?? ""} loading={loading} />
-            <KpiTile
-              label={t("services.down")}
-              value={String(downCount)}
-              sub={
-                downCount
-                  ? all
-                      .filter((m) => m.status === "down")
-                      .map((m) => m.name)
-                      .join(", ")
-                  : t("services.noIssues")
-              }
-              color={lab.palette[5] ?? ""}
-              loading={loading}
-            />
-            <KpiTile label={t("services.avgResponse")} value={avg === null ? "–" : percent(avg)} unit={avg === null ? undefined : "ms"} color={color} loading={loading} />
-          </>
-        ) : (
-          <>
-            <KpiTile label={t("services.proxy.kpiRoutes")} value={String(routes.filter((r) => r.status !== "disabled").length)} sub={t("services.proxy.kpiProxies", { count: proxies.length })} color={lab.palette[3] ?? ""} />
-            <KpiTile
-              label={t("services.proxy.kpiIssues")}
-              value={String(routeIssues.length)}
-              sub={routeIssues.length ? routeIssues.map((r) => r.hosts[0] ?? r.id).join(", ") : t("services.proxy.noIssues")}
-              color={lab.palette[5] ?? ""}
-            />
-          </>
-        )}
-        <KpiTile
-          label={t("services.certsExpiring")}
-          value={String(expiringNames.length)}
-          sub={expiringNames.length ? expiringNames.join(", ") : t("services.certsOk", { days: CERT_WARN_DAYS })}
-          color={lab.palette[2] ?? ""}
-          loading={loading}
-        />
-      </section>
 
       {(all.length > 0 || loading) && (
       <section className="panel table-wrap" aria-labelledby="h-monitors">
@@ -261,7 +230,7 @@ export function Services({ lab, actions }: { lab: Lab; actions: ReactNode }) {
         {loading ? (
           <div className="skeleton" style={{ height: 160, margin: 16 }} />
         ) : shown.length === 0 ? (
-          <p style={{ padding: "8px 16px 16px", margin: 0, color: "var(--text-muted)" }}>{t("services.noIssues")}</p>
+          <p style={{ padding: "8px 0 16px", margin: 0, color: "var(--text-muted)" }}>{t("services.noIssues")}</p>
         ) : (
           <table className="table">
             <thead>

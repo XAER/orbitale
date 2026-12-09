@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { Point } from "../api";
 
 interface Props {
@@ -5,9 +6,10 @@ interface Props {
   value: string;
   unit?: string;
   sub?: string;
-  color: string;
   points?: Point[];
   loading?: boolean;
+  /** Colours the value when it is a problem, e.g. services down. */
+  tone?: "warning" | "critical";
 }
 
 export function sparkPath(points: Point[], w: number, h: number): { line: string; area: string } | null {
@@ -29,37 +31,36 @@ export function sparkPath(points: Point[], w: number, h: number): { line: string
   return { line, area: `${line}L${w} ${h}L0 ${h}Z` };
 }
 
-/** A headline number with a sparkline of its recent history. */
-export function KpiTile({ label, value, unit, sub, color, points, loading }: Props) {
-  // Without points there is no chart area: the tile stays compact, and a
-  // grid row still stretches it to match its neighbours.
-  const spark = points ? sparkPath(points, 240, 52) : null;
+/**
+ * A row of readings on one hairline strip: label, value, a short note and,
+ * where the trend matters, a thin line of its recent history. Readings wrap
+ * and grow to fill each row, so the strip never shows holes.
+ */
+export function KpiStrip({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="card" style={{ padding: points ? "18px 18px 0" : 18, display: "flex", flexDirection: "column", gap: 6, overflow: "hidden" }}>
-      <span style={{ fontSize: 13, color: "var(--text-secondary)", fontWeight: 500 }}>{label}</span>
+    <section aria-label={label} className="kpi-strip">
+      <div className="kpi-row">{children}</div>
+    </section>
+  );
+}
+
+export function Kpi({ label, value, unit, sub, points, loading, tone }: Props) {
+  const spark = points ? sparkPath(points, 240, 22) : null;
+  return (
+    <div className="kpi">
+      <span className="kpi-label">{label}</span>
       {loading ? (
-        <div className="skeleton" style={{ height: 38, width: "60%" }} />
+        <div className="skeleton" style={{ height: 30, width: "60%" }} />
       ) : (
-        <div style={{ display: "flex", alignItems: "baseline", gap: 6 }}>
-          <span className="num kpi-value">
-            {value}
-          </span>
-          {unit && (
-            <span className="num" style={{ fontSize: 13, color: "var(--text-muted)" }}>
-              {unit}
-            </span>
-          )}
-        </div>
+        <span className="kpi-value num" data-tone={tone}>
+          {value}
+          {unit && <span className="kpi-unit">{unit}</span>}
+        </span>
       )}
-      <span style={{ fontSize: 12, color: "var(--text-muted)", minHeight: 16 }}>{sub}</span>
-      {points && (
-        <svg viewBox="0 0 240 56" preserveAspectRatio="none" aria-hidden="true" style={{ width: "calc(100% + 36px)", margin: "6px -18px 0", height: 56, display: "block" }}>
-          {spark && (
-            <>
-              <path d={spark.area} style={{ fill: color, opacity: 0.16 }} />
-              <path d={spark.line} vectorEffect="non-scaling-stroke" style={{ fill: "none", stroke: color, strokeWidth: 2, strokeLinejoin: "round" }} />
-            </>
-          )}
+      {sub && <span className="kpi-sub">{sub}</span>}
+      {spark && (
+        <svg className="kpi-spark" viewBox="0 0 240 24" preserveAspectRatio="none" aria-hidden="true">
+          <path d={spark.line} vectorEffect="non-scaling-stroke" />
         </svg>
       )}
     </div>
