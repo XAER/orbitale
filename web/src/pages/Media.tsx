@@ -33,7 +33,7 @@ function StreamCard({ s, server }: { s: MediaStream; server: string }) {
           {s.paused ? t("media.paused") : t("media.playing")}
         </span>
       </div>
-      <Meter label={t("media.progress")} hideLabel pct={s.progress} text={`${decimal(s.progress, 0)}%`} />
+      <Meter label={t("media.progress")} hideLabel kind="progress" pct={s.progress} text={`${decimal(s.progress, 0)}%`} />
       <div className="media-meta">
         <span>{who}</span>
         <span className="media-tags">
@@ -162,7 +162,7 @@ function DownloadsCard({ m }: { m: Media }) {
                     <TorrentState state={x.state} />
                   </td>
                   <td>
-                    <Meter label={t("media.progress")} hideLabel pct={x.progress} text={`${decimal(x.progress, x.progress < 10 ? 1 : 0)}%`} />
+                    <Meter label={t("media.progress")} hideLabel kind="progress" pct={x.progress} text={`${decimal(x.progress, x.progress < 10 ? 1 : 0)}%`} />
                   </td>
                   <td className="r num">{x.downBps > 0 ? speed(x.downBps) : x.upBps > 0 ? `↑ ${speed(x.upBps)}` : "–"}</td>
                   <td className="r num">{x.eta ? duration(x.eta) : "–"}</td>
@@ -225,7 +225,7 @@ function ArrCard({ m }: { m: Media }) {
                     </span>
                     <span className="muted num">{q.timeLeft}</span>
                   </div>
-                  <Meter label={t("media.progress")} hideLabel pct={q.progress} text={`${decimal(q.progress, 0)}%`} />
+                  <Meter label={t("media.progress")} hideLabel kind="progress" pct={q.progress} text={`${decimal(q.progress, 0)}%`} />
                   {q.problem && (
                     <span className="media-problem">
                       <AlertIcon size={14} />

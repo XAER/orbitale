@@ -176,6 +176,52 @@ button.chart-legend-item[aria-pressed="false"] .chart-swatch {
   font-variant-numeric: tabular-nums;
 }
 
+/* Usage and progress bars */
+.meter {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr) 72px;
+  align-items: center;
+  gap: 10px;
+}
+.meter-bare {
+  grid-template-columns: minmax(0, 1fr) 72px;
+}
+.meter-label {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+.meter-track {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--track);
+  overflow: hidden;
+}
+.meter-fill {
+  height: 100%;
+  transform-origin: left;
+  background: var(--meter-fill);
+  transition: transform 0.4s ease;
+}
+.meter-fill[data-level="progress"] {
+  background: var(--text-secondary);
+}
+.meter-fill[data-level="warning"] {
+  background: var(--status-warning);
+}
+.meter-fill[data-level="critical"] {
+  background: var(--status-critical);
+}
+.meter-text {
+  font-size: 12px;
+  text-align: right;
+}
+.meter-text[data-level="warning"] {
+  color: var(--status-warning-ink);
+}
+.meter-text[data-level="critical"] {
+  color: var(--status-critical-ink);
+}
+
 /* ---------- App shell ----------
  * Desktop: fixed 216px sidebar. Tablet (720–1099px): 72px icon rail.
  * Phone (<720px): top bar with a horizontally scrollable nav.

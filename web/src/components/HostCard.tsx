@@ -4,31 +4,25 @@ import { useDuration, useT } from "../i18n";
 import { Link } from "../router";
 import { CheckIcon, ServerIcon, XIcon } from "./Icons";
 
-/** A labelled bar. hideLabel keeps the label for screen readers only, for tables that already show it. */
-export function Meter({ label, pct, text, hideLabel }: { label: string; pct: number; text: string; hideLabel?: boolean }) {
-  const warn = pct >= 85;
+/** Usage at or above these percentages turns the bar to warning and critical. */
+export const USAGE_WARN = 80;
+export const USAGE_CRITICAL = 92;
+
+/**
+ * A labelled bar. Usage bars stay neutral until a threshold and then take the
+ * status colours; progress bars (kind="progress") never do. hideLabel keeps
+ * the label for screen readers only, for tables that already show it.
+ */
+export function Meter({ label, pct, text, hideLabel, kind = "usage" }: { label: string; pct: number; text: string; hideLabel?: boolean; kind?: "usage" | "progress" }) {
+  const v = Math.min(100, Math.max(0, pct));
+  const level = kind === "progress" ? "progress" : v >= USAGE_CRITICAL ? "critical" : v >= USAGE_WARN ? "warning" : "ok";
   return (
-    <div style={{ display: "grid", gridTemplateColumns: hideLabel ? "minmax(0,1fr) 72px" : "48px minmax(0,1fr) 72px", alignItems: "center", gap: 10 }}>
-      {!hideLabel && <span style={{ fontSize: 12, color: "var(--text-secondary)" }}>{label}</span>}
-      <div
-        role="meter"
-        aria-label={label}
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={Math.round(pct)}
-        style={{ height: 6, borderRadius: 3, background: "var(--track)", overflow: "hidden" }}
-      >
-        <div
-          style={{
-            height: 6,
-            borderRadius: 3,
-            width: `${Math.min(100, Math.max(0, pct))}%`,
-            background: warn ? "var(--status-warning)" : "var(--accent)",
-            transition: "width .4s ease",
-          }}
-        />
+    <div className={hideLabel ? "meter meter-bare" : "meter"}>
+      {!hideLabel && <span className="meter-label">{label}</span>}
+      <div className="meter-track" role="meter" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(v)}>
+        <div className="meter-fill" data-level={level} style={{ transform: `scaleX(${v / 100})` }} />
       </div>
-      <span className="num" style={{ fontSize: 12, textAlign: "right" }}>
+      <span className="meter-text num" data-level={level}>
         {text}
       </span>
     </div>
