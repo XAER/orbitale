@@ -5,6 +5,7 @@ import { useLiveHosts, type HostSnapshot } from "./api";
 import { AlertIcon } from "./components/Icons";
 import { RangePicker, ThemeToggle } from "./components/Page";
 import { Sidebar, TabBar, type NavMeta } from "./components/Sidebar";
+import { useScrollCue } from "./scrollcue";
 import { I18nProvider, resolveLocale, useT } from "./i18n";
 import type { Lab } from "./lab";
 import { GuestDetail } from "./pages/GuestDetail";
@@ -66,6 +67,7 @@ function useHostColors(hosts: HostSnapshot[] | null, palette: string[]): Map<str
 }
 
 function Shell({ settings, update, theme }: { settings: Settings; update: (p: Partial<Settings>) => void; theme: "dark" | "light" }) {
+  useScrollCue();
   const t = useT();
   const route = useRoute();
   const { hosts, guests, monitors, containers, dns, storage, media, values, proxies, tailnets, photos, status, serverOffset } = useLiveHosts();

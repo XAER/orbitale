@@ -828,6 +828,16 @@ body:has(.sidebar-resize[data-dragging]) {
      or it widens the page on phones. */
   position: relative;
 }
+/* Scroll cue (set by useScrollCue): the side with more columns fades out. */
+.table-wrap[data-cue="right"] {
+  mask-image: linear-gradient(to left, transparent, #000 48px);
+}
+.table-wrap[data-cue="left"] {
+  mask-image: linear-gradient(to right, transparent, #000 48px);
+}
+.table-wrap[data-cue="both"] {
+  mask-image: linear-gradient(to right, transparent, #000 48px, #000 calc(100% - 48px), transparent);
+}
 .table {
   width: 100%;
   border-collapse: collapse;
