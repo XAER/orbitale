@@ -40,7 +40,7 @@ export function ThemeToggle({ theme, onToggle }: { theme: "dark" | "light"; onTo
 export function ChartCard({ title, sub, children, error, empty }: { title: string; sub?: string; children: ReactNode; error: string | null; empty: boolean }) {
   const t = useT();
   return (
-    <section className="card" aria-label={title} style={{ padding: 20, display: "flex", flexDirection: "column", gap: 12, minWidth: 0 }}>
+    <section className="panel" aria-label={title} style={{ display: "flex", flexDirection: "column", gap: 12, minWidth: 0 }}>
       <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
         <h2 style={{ margin: 0, fontSize: 16, fontWeight: 600 }}>{title}</h2>
         {sub && <span style={{ fontSize: 12, color: "var(--text-muted)" }}>{sub}</span>}

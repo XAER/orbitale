@@ -81,7 +81,7 @@ export function SpeedtestPanel({ set, range, palette, now }: { set: ValueSet; ra
   const avgLine = (s: { avg: number; min: number } | null, fmt: (v: number) => string) => (s ? t("speedtest.avgMin", { avg: fmt(s.avg), min: fmt(s.min) }) : null);
 
   return (
-    <section className="card speedtest" aria-labelledby={id}>
+    <section className="panel speedtest" aria-labelledby={id}>
       <div className="speedtest-head">
         <div style={{ display: "flex", flexDirection: "column", gap: 2, minWidth: 0 }}>
           <h2 id={id} style={{ margin: 0, fontSize: 16, fontWeight: 600 }}>

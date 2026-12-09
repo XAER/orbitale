@@ -99,7 +99,7 @@ export function DNSPanel({ dns, palette }: { dns: DNSStats; palette: string[] })
   const blockedColor = palette[5] ?? palette[1] ?? "currentColor";
   const period = dns.periodHours >= 48 && dns.periodHours % 24 === 0 ? t("dns.periodDays", { count: dns.periodHours / 24 }) : t("dns.period", { count: dns.periodHours });
   return (
-    <section className="card" aria-labelledby={id} style={{ padding: 20, display: "flex", flexDirection: "column", gap: 18, minWidth: 0 }}>
+    <section className="panel" aria-labelledby={id} style={{ display: "flex", flexDirection: "column", gap: 18, minWidth: 0 }}>
       <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
         <h2 id={id} style={{ margin: 0, fontSize: 16, fontWeight: 600 }}>
           {t("dns.title")}

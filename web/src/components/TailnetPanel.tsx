@@ -51,7 +51,7 @@ export function TailnetPanel({ net, now }: { net: Tailnet; now: number }) {
   const title = /tailscale/i.test(net.name) ? net.name : `Tailscale · ${net.name}`;
 
   return (
-    <section className="card tailnet" aria-labelledby={`${id}-h`}>
+    <section className="panel tailnet" aria-labelledby={`${id}-h`}>
       <div className="proxy-head">
         <div style={{ minWidth: 0 }}>
           <h2 id={`${id}-h`} className="section-title">

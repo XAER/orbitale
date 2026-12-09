@@ -40,7 +40,7 @@ export function Hosts({ lab, actions }: { lab: Lab; actions: ReactNode }) {
         <p style={{ color: "var(--text-muted)" }}>{t("overview.emptyHint")}</p>
       ) : (
         <>
-          <section className="card table-wrap" aria-label={t("hosts.tableLabel")}>
+          <section className="panel table-wrap" aria-label={t("hosts.tableLabel")}>
             <table className="table">
               <thead>
                 <tr>

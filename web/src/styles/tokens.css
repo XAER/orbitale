@@ -8,9 +8,9 @@
   --font-ui: "Inter Variable", Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-num: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, monospace;
 
-  --radius-lg: 16px;
-  --radius-md: 12px;
-  --radius-sm: 8px;
+  --radius-lg: 10px;
+  --radius-md: 8px;
+  --radius-sm: 6px;
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;

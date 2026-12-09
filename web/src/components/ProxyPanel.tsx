@@ -163,7 +163,7 @@ export function ProxyPanel({ proxy, now, issuesOnly }: { proxy: Proxy; now: numb
   const meta = [proxy.version ? `${proxy.app} ${proxy.version}` : proxy.app !== proxy.name ? proxy.app : "", t("services.proxy.routes", { count: routes.length })].filter(Boolean).join(" · ");
 
   return (
-    <section className="card table-wrap" aria-labelledby={`${id}-h`}>
+    <section className="panel table-wrap" aria-labelledby={`${id}-h`}>
       <div className="proxy-head">
         <div style={{ minWidth: 0 }}>
           <h2 id={`${id}-h`} className="section-title">

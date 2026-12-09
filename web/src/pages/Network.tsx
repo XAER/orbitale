@@ -105,8 +105,8 @@ export function Network({ lab, actions }: { lab: Lab; actions: ReactNode }) {
           </ChartCard>
         </div>
         {list.length > 0 && (
-          <section className="card table-wrap" aria-labelledby="h-net-now">
-            <h2 id="h-net-now" className="section-title" style={{ padding: "16px 16px 4px" }}>
+          <section className="panel table-wrap" aria-labelledby="h-net-now">
+            <h2 id="h-net-now" className="section-title" style={{ padding: "14px 0 4px" }}>
               {t("network.current")}
             </h2>
             <table className="table">

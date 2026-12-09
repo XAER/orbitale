@@ -93,7 +93,7 @@ export function GuestDetail({ lab, id, actions }: { lab: Lab; id: string; action
         </p>
       )}
 
-      <section className="card" style={{ padding: 20, display: "flex", flexDirection: "column", gap: 16 }} aria-label={t("host.details")}>
+      <section className="panel" style={{ display: "flex", flexDirection: "column", gap: 16 }} aria-label={t("host.details")}>
         <div style={{ display: "flex", flexDirection: "column", gap: 12, maxWidth: 560 }}>
           <Meter label={t("metric.cpu")} pct={on ? guest.cpuPercent : 0} text={on ? `${percent(guest.cpuPercent)}%` : "–"} />
           <Meter label={t("metric.ram")} pct={on ? memPct : 0} text={on ? bytesText(guest.memUsedBytes) : "–"} />

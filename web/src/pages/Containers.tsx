@@ -58,8 +58,8 @@ function EnvTable({ env, stacks }: { env: string; stacks: { stack: string; items
   const items = stacks.flatMap((s) => s.items);
   const running = items.filter((c) => c.state === "running").length;
   return (
-    <section className="card table-wrap" aria-labelledby={id}>
-      <div style={{ display: "flex", alignItems: "baseline", gap: 10, padding: "16px 16px 4px" }}>
+    <section className="panel table-wrap" aria-labelledby={id}>
+      <div style={{ display: "flex", alignItems: "baseline", gap: 10, padding: "14px 0 4px" }}>
         <h2 id={id} className="section-title">
           {env}
         </h2>

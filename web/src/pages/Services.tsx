@@ -35,8 +35,8 @@ function ProxySummary({ proxies, now }: { proxies: Proxy[]; now: number }) {
   const rows = proxies.flatMap((p) => (p.routes ?? []).filter((r) => routeHasIssue(r, now)).map((r) => ({ p, r })));
   const total = proxies.reduce((n, p) => n + (p.routes ?? []).filter((r) => r.status !== "disabled").length, 0);
   return (
-    <section className="card table-wrap" aria-labelledby="h-proxy-summary">
-      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "baseline", justifyContent: "space-between", gap: 8, padding: "16px 16px 4px" }}>
+    <section className="panel table-wrap" aria-labelledby="h-proxy-summary">
+      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "baseline", justifyContent: "space-between", gap: 8, padding: "14px 0 4px" }}>
         <h2 id="h-proxy-summary" className="section-title">
           {t("services.proxySummary.title")}
         </h2>
@@ -251,8 +251,8 @@ export function Services({ lab, actions }: { lab: Lab; actions: ReactNode }) {
       </section>
 
       {(all.length > 0 || loading) && (
-      <section className="card table-wrap" aria-labelledby="h-monitors">
-        <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 12, padding: "16px 16px 4px" }}>
+      <section className="panel table-wrap" aria-labelledby="h-monitors">
+        <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 12, padding: "14px 0 4px" }}>
           <h2 id="h-monitors" className="section-title">
             {t("services.name")}
           </h2>

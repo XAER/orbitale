@@ -48,8 +48,8 @@ export function StoragePanel({ storage }: { storage: Storage }) {
   const t = useT();
   const id = useId();
   return (
-    <section className="card table-wrap" aria-labelledby={id}>
-      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "baseline", gap: 10, padding: "16px 16px 4px" }}>
+    <section className="panel table-wrap" aria-labelledby={id}>
+      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "baseline", gap: 10, padding: "14px 0 4px" }}>
         <h2 id={id} className="section-title">
           {t("storage.title")}
         </h2>

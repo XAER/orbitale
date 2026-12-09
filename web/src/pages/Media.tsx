@@ -53,7 +53,7 @@ function Libraries({ servers }: { servers: Media[] }) {
   const withLibs = servers.filter((m) => (m.libraries?.length ?? 0) > 0);
   if (withLibs.length === 0) return null;
   return (
-    <section className="card" style={{ padding: 20, display: "flex", flexDirection: "column", gap: 14 }} aria-labelledby="h-libraries">
+    <section className="panel" style={{ display: "flex", flexDirection: "column", gap: 14 }} aria-labelledby="h-libraries">
       <h2 id="h-libraries" className="section-title">
         {t("media.libraries")}
       </h2>
@@ -95,7 +95,7 @@ function DownloadsCard({ m }: { m: Media }) {
   const tr = m.transfer;
   const list: MediaTorrent[] = m.torrents ?? [];
   return (
-    <section className="card" style={{ padding: 20, display: "flex", flexDirection: "column", gap: 14, minWidth: 0 }} aria-labelledby={id}>
+    <section className="panel" style={{ display: "flex", flexDirection: "column", gap: 14, minWidth: 0 }} aria-labelledby={id}>
       <header className="media-card-head">
         <span className="type-icon" aria-hidden="true">
           <DownloadIcon />
@@ -185,7 +185,7 @@ function ArrCard({ m }: { m: Media }) {
   const day = (s: number) => new Date(s * 1000).toLocaleDateString(locale, { weekday: "short", day: "numeric", month: "short" });
   const time = (s: number) => new Date(s * 1000).toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" });
   return (
-    <section className="card" style={{ padding: 20, display: "flex", flexDirection: "column", gap: 14, minWidth: 0 }} aria-labelledby={id}>
+    <section className="panel" style={{ display: "flex", flexDirection: "column", gap: 14, minWidth: 0 }} aria-labelledby={id}>
       <header className="media-card-head">
         <span className="type-icon" aria-hidden="true">
           <span style={{ fontWeight: 700 }}>{m.app.slice(0, 1)}</span>
@@ -321,7 +321,7 @@ export function MediaPage({ lab, actions }: { lab: Lab; actions: ReactNode }) {
             {t("media.nowPlaying")}
           </h2>
           {streams.length === 0 ? (
-            <p className="card muted" style={{ margin: 0, padding: 18, fontSize: 13 }}>
+            <p className="muted" style={{ margin: 0, fontSize: 13 }}>
               {t("media.nothingPlaying")}
             </p>
           ) : (

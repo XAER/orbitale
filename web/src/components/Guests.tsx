@@ -45,8 +45,8 @@ export function GuestTable({ node, guests, color, agentHosts }: { node: string; 
   const running = guests.filter((g) => g.status === "running").length;
 
   return (
-    <section className="card table-wrap" aria-labelledby="h-guests">
-      <div style={{ display: "flex", alignItems: "baseline", gap: 10, padding: "16px 16px 4px" }}>
+    <section className="panel table-wrap" aria-labelledby="h-guests">
+      <div style={{ display: "flex", alignItems: "baseline", gap: 10, padding: "14px 0 4px" }}>
         <h2 id="h-guests" className="section-title">
           {t("guests.title")}
         </h2>

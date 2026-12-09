@@ -167,7 +167,7 @@ export function IntegrationCatalog({
   };
 
   return (
-    <section className="card catalog" aria-labelledby={`${id}-h`}>
+    <section className="panel catalog" aria-labelledby={`${id}-h`}>
       {header}
       <div className="catalog-head">
         <h2 id={`${id}-h`} className="section-title">

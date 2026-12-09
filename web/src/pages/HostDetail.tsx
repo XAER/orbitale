@@ -151,7 +151,7 @@ export function HostDetail({ lab, name, actions }: { lab: Lab; name: string; act
         {actions}
       </PageHeader>
 
-      <section className="card" style={{ padding: 20, display: "flex", flexDirection: "column", gap: 16 }} aria-label={t("host.details")}>
+      <section className="panel" style={{ display: "flex", flexDirection: "column", gap: 16 }} aria-label={t("host.details")}>
         <div style={{ display: "flex", flexDirection: "column", gap: 12, maxWidth: 560 }}>
           <Meter label={t("metric.cpu")} pct={host.noCpu ? 0 : host.cpuPercent} text={host.noCpu ? "–" : `${percent(host.cpuPercent)}%`} />
           <Meter label={t("metric.ram")} pct={host.noMem ? 0 : host.memUsedPercent} text={host.noMem ? "–" : bytesText(host.memUsedBytes)} />
@@ -182,8 +182,8 @@ export function HostDetail({ lab, name, actions }: { lab: Lab; name: string; act
       {storage && <StoragePanel storage={storage} />}
 
       {host.disks.length > 0 && !storage && (
-        <section className="card table-wrap" aria-labelledby="h-disks">
-          <h2 id="h-disks" className="section-title" style={{ padding: "16px 16px 4px" }}>
+        <section className="panel table-wrap" aria-labelledby="h-disks">
+          <h2 id="h-disks" className="section-title" style={{ padding: "14px 0 4px" }}>
             {t("host.disks")}
           </h2>
           <table className="table">

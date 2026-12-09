@@ -89,7 +89,7 @@ export function TopProcesses({ host, range, palette, agent }: { host: string; ra
 
   const title = t("host.procs.title");
   return (
-    <section className="card" aria-labelledby={`${id}-h`} style={{ padding: 20, display: "flex", flexDirection: "column", gap: 12, minWidth: 0 }}>
+    <section className="panel" aria-labelledby={`${id}-h`} style={{ display: "flex", flexDirection: "column", gap: 12, minWidth: 0 }}>
       <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
         <h2 id={`${id}-h`} style={{ margin: 0, fontSize: 16, fontWeight: 600 }}>
           {title}

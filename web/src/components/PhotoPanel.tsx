@@ -48,7 +48,7 @@ export function PhotoPanel({ lib }: { lib: PhotoLibrary }) {
   const title = /immich/i.test(lib.name) ? lib.name : t("photos.title", { name: lib.name });
 
   return (
-    <section className="card photo-panel" aria-labelledby={id}>
+    <section className="panel photo-panel" aria-labelledby={id}>
       <header className="media-card-head" style={{ flexWrap: "wrap" }}>
         <span className="type-icon" aria-hidden="true">
           <PhotoIcon />
