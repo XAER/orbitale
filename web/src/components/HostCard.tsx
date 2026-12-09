@@ -60,7 +60,7 @@ export function HostCard({ host, color, now }: { host: HostSnapshot; color: stri
               {host.name}
             </Link>
           </h3>
-          <span className="num" style={{ fontSize: 11, color: "var(--text-muted)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+          <span style={{ fontSize: 12, color: "var(--text-muted)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
             {meta}
           </span>
         </div>

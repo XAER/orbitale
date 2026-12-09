@@ -99,7 +99,7 @@ function EnvTable({ env, stacks }: { env: string; stacks: { stack: string; items
                 <td>
                   <div style={{ display: "flex", flexDirection: "column", gap: 2, minWidth: 0 }}>
                     <span style={{ fontWeight: 600 }}>{c.name}</span>
-                    <span className="num" style={{ fontSize: 12, color: "var(--text-muted)", wordBreak: "break-all" }}>
+                    <span className="mono" style={{ fontSize: 12, color: "var(--text-muted)", wordBreak: "break-all" }}>
                       {c.image}
                     </span>
                   </div>

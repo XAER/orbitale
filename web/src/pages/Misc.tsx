@@ -79,7 +79,7 @@ export function SettingsPage({
         </h2>
         <div className="field">
           <span className="field-label">{t("settings.version")}</span>
-          <span className="num">{version}</span>
+          <span className="mono">{version}</span>
         </div>
         <div className="field">
           <span className="field-label">{t("settings.license")}</span>

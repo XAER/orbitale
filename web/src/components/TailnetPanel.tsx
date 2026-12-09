@@ -154,7 +154,7 @@ export function TailnetPanel({ net, now }: { net: Tailnet; now: number }) {
                         </div>
                       ) : null}
                     </td>
-                    <td className="num" style={{ fontSize: 13 }} title={d.addresses?.join("\n")}>
+                    <td className="mono" style={{ fontSize: 13 }} title={d.addresses?.join("\n")}>
                       {addr ?? "–"}
                     </td>
                     <td className="hide-sm">{d.os || "–"}</td>

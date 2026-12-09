@@ -98,7 +98,7 @@ function Destination({ r }: { r: ProxyRoute }) {
   const t = useT();
   if (r.kind === "redirect")
     return (
-      <span className="num proxy-dest">
+      <span className="mono proxy-dest">
         <span aria-hidden="true">→ </span>
         <span className="visually-hidden">{t("services.proxy.redirectTo")} </span>
         {r.target || "–"}
@@ -106,11 +106,11 @@ function Destination({ r }: { r: ProxyRoute }) {
     );
   if (r.kind === "files") return <span className="muted">{t("services.proxy.files")}</span>;
   const ups = r.upstreams ?? [];
-  if (ups.length === 0) return <span className="num muted">{r.target || "–"}</span>;
+  if (ups.length === 0) return <span className="mono muted">{r.target || "–"}</span>;
   return (
     <ul className="proxy-ups">
       {ups.map((u) => (
-        <li key={u.address} className="num" data-state={u.status}>
+        <li key={u.address} className="mono" data-state={u.status}>
           {u.status && <span aria-hidden="true" className="proxy-dot" />}
           <span title={u.address}>{u.address.replace(/^https?:\/\//, "")}</span>
           {u.status && <span className="visually-hidden"> ({t(`services.proxy.upstream.${u.status}` as MessageKey)})</span>}

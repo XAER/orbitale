@@ -42,7 +42,7 @@ function EmptyState() {
       <details className="agent-details">
         <summary>{t("overview.agentTitle")}</summary>
         <p style={{ margin: "10px 0", color: "var(--text-secondary)", lineHeight: 1.55 }}>{t("overview.emptyAgentBody")}</p>
-        <pre className="num" style={{ margin: 0, padding: 16, borderRadius: 12, background: "var(--surface-0)", border: "1px solid var(--border)", fontSize: 12, lineHeight: 1.6, overflowX: "auto" }}>
+        <pre className="mono" style={{ margin: 0, padding: 16, borderRadius: 12, background: "var(--surface-0)", border: "1px solid var(--border)", fontSize: 12, lineHeight: 1.6, overflowX: "auto" }}>
           {cmd}
         </pre>
         <p style={{ margin: "10px 0 0", color: "var(--text-muted)", fontSize: 13 }}>{t("overview.emptyHint")}</p>
@@ -276,7 +276,7 @@ export function OfflineBanners({ lab }: { lab: Lab }) {
               <AlertIcon />
             </span>
             <strong style={{ fontSize: 14 }}>{t("status.hostOffline", { name: h.name })}</strong>
-            <span className="num" style={{ fontSize: 12, color: "var(--text-secondary)" }}>
+            <span style={{ fontSize: 12, color: "var(--text-secondary)" }}>
               {t("status.noUpdateSince", { ago: duration(lab.now - h.lastSeen) })}
             </span>
             {isAdmin && (

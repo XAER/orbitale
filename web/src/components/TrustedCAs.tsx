@@ -87,7 +87,7 @@ export function TrustedCAs() {
                     <span className="muted">
                       {c.selfSigned ? t("cas.root") : t("cas.issuedBy", { issuer: c.issuer })} · {t("cas.expires", { date: date(c.notAfter) })}
                     </span>
-                    <span className="num ca-fp">{c.id}</span>
+                    <span className="mono ca-fp">{c.id}</span>
                   </div>
                   <button type="button" className="icon-btn" onClick={() => void remove(c.id)} aria-label={t("cas.remove", { name: c.subject })} title={t("cas.remove", { name: c.subject })}>
                     <TrashIcon size={16} />

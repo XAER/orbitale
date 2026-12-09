@@ -299,14 +299,14 @@ export function Services({ lab, actions }: { lab: Lab; actions: ReactNode }) {
                               href={m.target}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="num target-link"
+                              className="mono target-link"
                               aria-label={`${t("services.open", { name: m.name })} ${t("links.newTab")}`}
                             >
                               {m.target}
                               <ExternalIcon size={12} />
                             </a>
                           ) : (
-                            <span className="num" style={{ fontSize: 12, color: "var(--text-muted)" }}>
+                            <span className="mono" style={{ fontSize: 12, color: "var(--text-muted)" }}>
                               {m.target}
                             </span>
                           ))}

@@ -28,9 +28,14 @@ a {
   outline-offset: 2px;
 }
 
+/* Numbers, units and dates: the UI font with figures of equal width. */
 .num {
-  font-family: var(--font-num);
   font-variant-numeric: tabular-nums;
+}
+/* Technical identifiers: IPs, URLs, image tags, paths, versions, fingerprints. */
+.mono {
+  font-family: var(--font-num);
+  font-size: 0.92em;
 }
 
 .visually-hidden {
@@ -90,7 +95,7 @@ a {
   border: 0;
   background: transparent;
   color: var(--text-secondary);
-  font-family: var(--font-num);
+  font-variant-numeric: tabular-nums;
   font-size: 13px;
   font-weight: 500;
   min-height: 32px;

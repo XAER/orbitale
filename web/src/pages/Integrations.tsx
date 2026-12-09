@@ -318,13 +318,13 @@ function TestOutcome({ res, onTrust }: { res: TestResponse; onTrust: (fp: string
           )}
           <dl className="kv">
             <dt>{t("integrations.fingerprint")}</dt>
-            <dd className="num" style={{ wordBreak: "break-all" }}>
+            <dd className="mono" style={{ wordBreak: "break-all" }}>
               {res.untrustedCert.fingerprint}
             </dd>
             {res.untrustedCert.subject && (
               <>
                 <dt>{t("integrations.subject")}</dt>
-                <dd className="num">{res.untrustedCert.subject}</dd>
+                <dd className="mono">{res.untrustedCert.subject}</dd>
               </>
             )}
           </dl>
@@ -485,7 +485,7 @@ function ConnectForm({ def, item, onDone, onCancel, onBack }: { def: TypeDef; it
           <div className="stack">
             <span className="field-label">{t(fieldKey(def.type, "tls_fingerprint", "label"))}</span>
             <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
-              <code className="num" style={{ fontSize: 12, wordBreak: "break-all" }}>
+              <code className="mono" style={{ fontSize: 12, wordBreak: "break-all" }}>
                 {String(values.tls_fingerprint)}
               </code>
               <button type="button" className="btn" onClick={() => set("tls_fingerprint", "")}>

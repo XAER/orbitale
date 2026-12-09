@@ -201,7 +201,7 @@ export function HostDetail({ lab, name, actions }: { lab: Lab; name: string; act
             <tbody>
               {host.disks.map((d) => (
                 <tr key={d.mount}>
-                  <td className="num">{d.mount}</td>
+                  <td className="mono">{d.mount}</td>
                   <td>
                     <Meter label={d.mount} hideLabel pct={d.usedPercent} text={`${percent(d.usedPercent)}%`} />
                   </td>

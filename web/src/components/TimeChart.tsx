@@ -117,7 +117,7 @@ export function TimeChart({ series, format, yRange, height: fixedHeight, label, 
           stroke: axis,
           grid: { show: false },
           ticks: { show: false },
-          font: `11px ${cssVar("--font-num")}`,
+          font: `11px ${cssVar("--font-ui")}`,
           values: (_u, splits) => {
             const span = (splits.at(-1) ?? 0) - (splits[0] ?? 0);
             return splits.map((s) => (span > 2 * 86400 ? dayFmt : timeFmt).format(new Date(s * 1000)));
@@ -128,7 +128,7 @@ export function TimeChart({ series, format, yRange, height: fixedHeight, label, 
           grid: { stroke: grid, width: 1 },
           ticks: { show: false },
           size: 56,
-          font: `11px ${cssVar("--font-num")}`,
+          font: `11px ${cssVar("--font-ui")}`,
           values: (_u, splits) => splits.map(format),
         },
       ],
