@@ -4,6 +4,8 @@ import (
 	"context"
 	"encoding/json"
 	"net/http"
+	"slices"
+	"strings"
 	"sync"
 	"time"
 
@@ -27,6 +29,31 @@ type typeIcons struct {
 }
 
 func typeIconKey(name string) string { return "typeicon:" + name }
+
+// appIcons are logos of apps that share an integration type with another
+// app (Radarr and Lidarr use the *arr type, whose logo is Sonarr's), so the
+// Media page can show the right one.
+var appIcons = []string{"radarr", "lidarr", "readarr", "prowlarr", "whisparr"}
+
+// iconNames lists every logo the server keeps: one per integration type plus
+// appIcons. Only these names are ever fetched or served.
+func iconNames() []string {
+	seen := map[string]bool{}
+	var out []string
+	for _, d := range integrations.Definitions() {
+		if d.Icon != "" && !seen[d.Icon] {
+			seen[d.Icon] = true
+			out = append(out, d.Icon)
+		}
+	}
+	for _, n := range appIcons {
+		if !seen[n] {
+			seen[n] = true
+			out = append(out, n)
+		}
+	}
+	return out
+}
 
 // cachedTypeIcon returns the logo of a type from memory or the database.
 func (s *Server) cachedTypeIcon(ctx context.Context, name string) (icons.Icon, bool) {
@@ -70,18 +97,15 @@ func (s *Server) warmTypeIcons() {
 		}()
 		ctx := s.runCtx
 		misses := 0
-		for _, d := range integrations.Definitions() {
-			if d.Icon == "" {
-				continue
-			}
-			if _, ok := s.cachedTypeIcon(ctx, d.Icon); ok {
+		for _, name := range iconNames() {
+			if _, ok := s.cachedTypeIcon(ctx, name); ok {
 				continue
 			}
 			fctx, cancel := context.WithTimeout(ctx, 8*time.Second)
-			ic, err := s.icons.FromDashboardIcons(fctx, d.Icon)
+			ic, err := s.icons.FromDashboardIcons(fctx, name)
 			cancel()
 			if err != nil {
-				s.log.Debug("integration icon unavailable", "icon", d.Icon, "err", err)
+				s.log.Debug("integration icon unavailable", "icon", name, "err", err)
 				if misses++; misses >= 3 {
 					return
 				}
@@ -89,13 +113,13 @@ func (s *Server) warmTypeIcons() {
 			}
 			misses = 0
 			if b, err := json.Marshal(ic); err == nil {
-				_ = s.store.SetKV(ctx, typeIconKey(d.Icon), string(b))
+				_ = s.store.SetKV(ctx, typeIconKey(name), string(b))
 			}
 			c.mu.Lock()
 			if c.ok == nil {
 				c.ok = map[string]icons.Icon{}
 			}
-			c.ok[d.Icon] = ic
+			c.ok[name] = ic
 			c.mu.Unlock()
 		}
 	}()
@@ -109,7 +133,24 @@ func (s *Server) handleIntegrationTypeIcon(w http.ResponseWriter, r *http.Reques
 		httpError(w, http.StatusNotFound, "no icon")
 		return
 	}
-	ic, ok := s.cachedTypeIcon(r.Context(), def.Icon)
+	s.serveKeptIcon(w, r, def.Icon)
+}
+
+// handleAppIcon serves a kept logo by name, for the dashboards: product
+// logos are public, so unlike the catalog this needs no login. Names
+// outside iconNames are refused, so a visitor cannot make the server fetch
+// anything else.
+func (s *Server) handleAppIcon(w http.ResponseWriter, r *http.Request) {
+	name := strings.ToLower(r.PathValue("name"))
+	if !slices.Contains(iconNames(), name) {
+		httpError(w, http.StatusNotFound, "no icon")
+		return
+	}
+	s.serveKeptIcon(w, r, name)
+}
+
+func (s *Server) serveKeptIcon(w http.ResponseWriter, r *http.Request, name string) {
+	ic, ok := s.cachedTypeIcon(r.Context(), name)
 	if !ok {
 		s.warmTypeIcons()
 		w.Header().Set("Cache-Control", "no-store")

@@ -1,6 +1,8 @@
 package server
 
 import (
+	"context"
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -67,6 +69,28 @@ func TestIntegrationTypeIcon(t *testing.T) {
 	}
 	if rec := getIcon(srv, "nope"); rec.Code != 404 {
 		t.Fatalf("unknown type %d", rec.Code)
+	}
+}
+
+func TestAppIcon(t *testing.T) {
+	srv, _ := newTestServer(t)
+	get := func(name string) int {
+		req := httptest.NewRequest("GET", "/api/v1/icons/"+name, nil)
+		req.SetPathValue("name", name)
+		rec := httptest.NewRecorder()
+		srv.handleAppIcon(rec, req)
+		return rec.Code
+	}
+	// Known names are served once kept; anything else is refused without a fetch.
+	b, _ := json.Marshal(icons.Icon{Mime: "image/svg+xml", Data: []byte(svgIcon)})
+	if err := srv.store.SetKV(context.Background(), typeIconKey("radarr"), string(b)); err != nil {
+		t.Fatal(err)
+	}
+	if code := get("Radarr"); code != 200 {
+		t.Fatalf("radarr %d", code)
+	}
+	if code := get("not-an-app"); code != 404 {
+		t.Fatalf("unknown name %d", code)
 	}
 }
 

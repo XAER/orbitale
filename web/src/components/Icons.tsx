@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 
 function Icon({ size = 18, children }: { size?: number; children: ReactNode }) {
   return (
@@ -76,6 +76,42 @@ export const TriangleIcon = (p: P) => (
     <path d="M12 10v4.5M12 17h.01" />
   </Icon>
 );
+/**
+ * A product's logo kept by the server (Jellyfin, Sonarr, Immich...), or
+ * nothing when it has none: no letter or glyph in a tinted square.
+ */
+export function AppLogo({ name, size = 28 }: { name: string; size?: number }) {
+  const [state, setState] = useState<"loading" | "ok" | "retry" | "failed">("loading");
+  useEffect(() => setState("loading"), [name]);
+  // The server downloads logos in the background the first time one is
+  // asked for: try once more a little later before giving up.
+  useEffect(() => {
+    if (state !== "retry") return;
+    const timer = window.setTimeout(() => setState("loading"), 5000);
+    return () => window.clearTimeout(timer);
+  }, [state]);
+  const [tried, setTried] = useState(false);
+  if (state === "failed" || state === "retry" || !name) return null;
+  return (
+    <img
+      className="app-logo"
+      src={`/api/v1/icons/${encodeURIComponent(name.toLowerCase())}${tried ? "?retry=1" : ""}`}
+      alt=""
+      width={size}
+      height={size}
+      decoding="async"
+      onLoad={() => setState("ok")}
+      onError={() => {
+        if (tried) setState("failed");
+        else {
+          setTried(true);
+          setState("retry");
+        }
+      }}
+    />
+  );
+}
+
 export function Logo({ size = 28 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden="true">

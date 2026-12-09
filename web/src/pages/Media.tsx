@@ -1,7 +1,7 @@
 import { useId, type ReactNode } from "react";
 import type { Media, MediaStream, MediaTorrent } from "../api";
 import { Meter } from "../components/HostCard";
-import { AlertIcon, CheckIcon, DownloadIcon, PlayIcon } from "../components/Icons";
+import { AlertIcon, AppLogo, CheckIcon, PlayIcon, TriangleIcon } from "../components/Icons";
 import { PhotoPanel } from "../components/PhotoPanel";
 import { PageHeader, Summary } from "../components/Page";
 import { bytes, bytesText, decimal } from "../format";
@@ -36,7 +36,7 @@ function StreamCard({ s, server }: { s: MediaStream; server: string }) {
       <div className="media-meta">
         <span>{who}</span>
         <span className="media-tags">
-          <span className="tag" data-tone={s.transcode ? "warning" : undefined}>
+          <span className="tag">
             {s.transcode ? t("media.transcode") : t("media.direct")}
           </span>
           {s.kbps ? <span className="num">{decimal(s.kbps / 1000, 1)} Mb/s</span> : null}
@@ -96,9 +96,7 @@ function DownloadsCard({ m }: { m: Media }) {
   return (
     <section className="panel" style={{ display: "flex", flexDirection: "column", gap: 14, minWidth: 0 }} aria-labelledby={id}>
       <header className="media-card-head">
-        <span className="type-icon" aria-hidden="true">
-          <DownloadIcon />
-        </span>
+        <AppLogo name={m.source} />
         <div style={{ minWidth: 0 }}>
           <h2 id={id} className="section-title">
             {m.name || m.app}
@@ -186,9 +184,7 @@ function ArrCard({ m }: { m: Media }) {
   return (
     <section className="panel" style={{ display: "flex", flexDirection: "column", gap: 14, minWidth: 0 }} aria-labelledby={id}>
       <header className="media-card-head">
-        <span className="type-icon" aria-hidden="true">
-          <span style={{ fontWeight: 700 }}>{m.app.slice(0, 1)}</span>
-        </span>
+        <AppLogo name={m.app || m.source} />
         <div style={{ minWidth: 0, flex: 1 }}>
           <h2 id={id} className="section-title">
             {m.name || m.app}
@@ -199,6 +195,7 @@ function ArrCard({ m }: { m: Media }) {
         </div>
         {m.missing != null && (
           <span className="tag" data-tone={m.missing > 0 ? "warning" : undefined}>
+            {m.missing > 0 && <TriangleIcon size={14} />}
             {t("media.missing", { count: m.missing })}
           </span>
         )}

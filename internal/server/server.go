@@ -136,6 +136,7 @@ func (s *Server) Handler() http.Handler {
 
 	mux.HandleFunc("GET /api/v1/integrations/types", s.admin(s.handleIntegrationTypes))
 	mux.HandleFunc("GET /api/v1/integrations/types/{type}/icon", s.admin(s.handleIntegrationTypeIcon))
+	mux.HandleFunc("GET /api/v1/icons/{name}", s.handleAppIcon)
 	mux.HandleFunc("GET /api/v1/integrations", s.admin(s.handleIntegrations))
 	mux.HandleFunc("POST /api/v1/integrations/test", s.admin(s.handleIntegrationTest))
 	mux.HandleFunc("POST /api/v1/integrations", s.admin(s.handleIntegrationSave))

@@ -3,7 +3,7 @@ import type { PhotoLibrary } from "../api";
 import { bytesText, decimal } from "../format";
 import { useT, type MessageKey } from "../i18n";
 import { Meter } from "./HostCard";
-import { PhotoIcon } from "./Icons";
+import { AppLogo, TriangleIcon } from "./Icons";
 
 const JOB_NAMES = [
   "thumbnailGeneration",
@@ -50,9 +50,7 @@ export function PhotoPanel({ lib }: { lib: PhotoLibrary }) {
   return (
     <section className="panel photo-panel" aria-labelledby={id}>
       <header className="media-card-head" style={{ flexWrap: "wrap" }}>
-        <span className="type-icon" aria-hidden="true">
-          <PhotoIcon />
-        </span>
+        <AppLogo name={lib.source || "immich"} />
         <div style={{ minWidth: 0, flex: "1 1 160px" }}>
           <h2 id={id} className="section-title">
             {title}
@@ -63,6 +61,7 @@ export function PhotoPanel({ lib }: { lib: PhotoLibrary }) {
         </div>
         {lib.latestVersion && (
           <span className="tag" data-tone="warning">
+            <TriangleIcon size={14} />
             {t("photos.update", { version: lib.latestVersion })}
           </span>
         )}
