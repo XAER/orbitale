@@ -13,7 +13,7 @@ Un solo container. Niente Prometheus, niente Grafana, niente YAML per partire.
 [![React](https://img.shields.io/badge/React-TypeScript-3178C6?style=flat-square&logo=react&logoColor=white)](web/)
 [![SQLite](https://img.shields.io/badge/storage-SQLite-003B57?style=flat-square&logo=sqlite&logoColor=white)](#come-funziona)
 [![Docker](https://img.shields.io/badge/un-container-2496ED?style=flat-square&logo=docker&logoColor=white)](#avvio-rapido)
-[![Release](https://img.shields.io/badge/release-v0.4.1-7c5cff?style=flat-square)](https://github.com/XAER/orbitale/releases)
+[![Release](https://img.shields.io/badge/release-v0.5.0-7c5cff?style=flat-square)](https://github.com/XAER/orbitale/releases)
 [![Build](https://github.com/XAER/orbitale/actions/workflows/build.yml/badge.svg?branch=master)](https://github.com/XAER/orbitale/actions/workflows/build.yml)
 [![Stato](https://img.shields.io/badge/stato-pre--1.0-f59e0b?style=flat-square)](#release)
 
@@ -251,7 +251,7 @@ container come progetto in Container Manager.
 
 <table>
 <tr>
-<td width="50%"><img src="docs/screenshots/it/overview-light.webp" alt="Panoramica in tema chiaro: KPI del lab e grafici di CPU e memoria per host"><br><sub><b>Panoramica</b> · KPI, grafici per host, schede live</sub></td>
+<td width="50%"><img src="docs/screenshots/it/overview-light.webp" alt="Panoramica in tema chiaro: striscia di letture del lab e grafici di CPU e memoria per host"><br><sub><b>Panoramica</b> · letture, grafici per host, schede live</sub></td>
 <td width="50%"><img src="docs/screenshots/it/proxies.webp" alt="Pagina Rete in tema scuro con le rotte di Caddy e Traefik, backend e giorni dei certificati"><br><sub><b>Reverse proxy</b> · rotte, stato dei backend, certificati</sub></td>
 </tr>
 <tr>
@@ -268,7 +268,7 @@ container come progetto in Container Manager.
 </tr>
 <tr>
 <td><img src="docs/screenshots/it/vpn.webp" alt="Pannello Tailscale nella pagina Rete: dispositivi online, indirizzi, chiavi in scadenza e aggiornamenti del client"><br><sub><b>Tailscale</b> · dispositivi, chiavi, aggiornamenti</sub></td>
-<td align="center"><img src="docs/screenshots/it/phone.webp" alt="Panoramica su telefono in tema scuro" width="45%"><br><sub><b>Telefono</b> · la stessa dashboard, su una colonna</sub></td>
+<td align="center"><img src="docs/screenshots/it/phone.webp" alt="Panoramica su telefono in tema scuro" width="45%"><br><sub><b>Telefono</b> · una colonna, tab bar in basso</sub></td>
 </tr>
 </table>
 
@@ -391,7 +391,7 @@ porta 2019 solo all'indirizzo di Orbitale.
 
 | | |
 | --- | --- |
-| Ultima release | **[0.4.1](https://github.com/XAER/orbitale/releases/tag/v0.4.1)** · 1 dicembre 2026 · Icone di Immich, Home Assistant e Plex, nuovi screenshot, sezione sull'AI |
+| Ultima release | **[0.5.0](https://github.com/XAER/orbitale/releases/tag/v0.5.0)** · 9 dicembre 2026 · Nuovo aspetto: layout più denso da pannello strumenti, tab bar su phone, loghi veri delle app, nuovo font e accento |
 | Cosa è cambiato | [CHANGELOG.md](CHANGELOG.md) (in inglese) · [tutte le release](https://github.com/XAER/orbitale/releases) |
 | Problemi noti | [issue aperte](https://github.com/XAER/orbitale/issues) |
 
@@ -404,7 +404,7 @@ Ogni release è un tag `vX.Y.Z` e la CI pubblica l'immagine con tre tag:
 | Tag dell'immagine | Segue | Usalo per |
 | --- | --- | --- |
 | `:0.4` | l'ultima correzione della 0.4 | uno stack da aggiornare in sicurezza |
-| `:0.4.1` | esattamente quella release | fissare una versione o tornare indietro |
+| `:0.5.0` | esattamente quella release | fissare una versione o tornare indietro |
 | `:latest` | `master`, anche tra una release e l'altra | provare le novità |
 
 ## Roadmap

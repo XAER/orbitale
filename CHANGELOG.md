@@ -11,6 +11,8 @@ minor version. `:latest` follows `master`.
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-09
+
 A restyle towards an instrument panel: denser, hairlines instead of boxes,
 smaller radii and a tab bar on the phone.
 
@@ -48,6 +50,7 @@ smaller radii and a tab bar on the phone.
 - Sidebar footer in one line with the connection state and the version;
   quick links and widgets share the same Edit button (#47).
 
+- README screenshots retaken with the new look (EN and IT).
 - Orbitale is now public on GitHub. CI there publishes the image to
   `ghcr.io/xaer/orbitale`, and the READMEs, changelog and compose file point
   to GitHub instead of the private Forgejo instance.
@@ -194,7 +197,8 @@ First versioned release.
   Integrations were off-screen).
 - Phones: the host page no longer scrolls sideways.
 
-[Unreleased]: https://github.com/XAER/orbitale/compare/v0.4.1...master
+[Unreleased]: https://github.com/XAER/orbitale/compare/v0.5.0...master
+[0.5.0]: https://github.com/XAER/orbitale/compare/v0.4.1...v0.5.0
 [0.4.1]: https://github.com/XAER/orbitale/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/XAER/orbitale/compare/v0.3.1...v0.4.0
 [0.3.1]: https://github.com/XAER/orbitale/compare/v0.3.0...v0.3.1
