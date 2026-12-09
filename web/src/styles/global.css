@@ -416,10 +416,10 @@ button.chart-legend-item[aria-pressed="false"] .chart-swatch {
 .shell[data-collapsed="true"] .brand {
   padding: 4px;
 }
-.shell[data-collapsed="true"] :is(.brand-name, .brand-version, .nav-label, .nav-meta, .nav-dot, .conn-text) {
+.shell[data-collapsed="true"] .sidebar :is(.brand-name, .brand-version, .nav-label, .nav-meta, .nav-dot, .conn-text) {
   display: none;
 }
-.shell[data-collapsed="true"] .nav-item {
+.shell[data-collapsed="true"] .sidebar .nav-item {
   justify-content: center;
   width: 48px;
   min-height: 44px;
@@ -479,13 +479,13 @@ body:has(.sidebar-resize[data-dragging]) {
   }
   .brand-name,
   .brand-version,
-  .nav-label,
-  .nav-meta,
-  .nav-dot,
+  .sidebar .nav-label,
+  .sidebar .nav-meta,
+  .sidebar .nav-dot,
   .conn-text {
     display: none;
   }
-  .nav-item {
+  .sidebar .nav-item {
     justify-content: center;
     width: 48px;
     min-height: 44px;
@@ -501,59 +501,121 @@ body:has(.sidebar-resize[data-dragging]) {
   }
 }
 
+/* Phones: no sidebar; a tab bar at the bottom, in thumb reach. */
+.tabbar {
+  display: none;
+}
 @media (max-width: 719px) {
   .shell {
     display: block;
   }
   .sidebar {
-    position: sticky;
-    z-index: 5;
-    height: auto;
-    flex-direction: row;
-    align-items: center;
-    gap: var(--space-2);
-    padding: 8px 12px;
-    border-right: 0;
-    border-bottom: 1px solid var(--border);
-    overflow: visible;
-  }
-  .sidebar nav {
-    flex: 1;
-    min-width: 0;
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
-  .nav-list {
-    flex-direction: row;
-  }
-  .nav-footer {
-    margin: 0;
-    flex-direction: row;
-  }
-  .nav-item {
-    width: 42px;
-    justify-content: center;
-    padding: 0;
-  }
-  .nav-footer .conn {
-    padding: 0 6px;
-    border: 0;
-    background: none;
-  }
-  .main {
-    padding: 20px 16px 40px;
-  }
-}
-/* Phones: every page must stay one tap away, so the brand gives its room
-   to the navigation (the Overview tab already leads home). */
-@media (max-width: 519px) {
-  .sidebar .brand {
     display: none;
   }
-  .sidebar {
-    padding: 6px 8px;
-    gap: 4px;
+  .main {
+    padding: 20px 16px calc(88px + env(safe-area-inset-bottom));
   }
+  /* The theme switch lives under More on phones. */
+  .page-header .theme-toggle {
+    display: none;
+  }
+  .tabbar {
+    display: block;
+    position: fixed;
+    inset: auto 0 0 0;
+    z-index: 10;
+    padding-bottom: env(safe-area-inset-bottom);
+    background: var(--surface-nav);
+    border-top: 1px solid var(--border);
+  }
+  .tabbar > ul {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+}
+.tab {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  width: 100%;
+  min-height: 56px;
+  padding: 4px 2px;
+  border: 0;
+  background: none;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 500;
+  text-decoration: none;
+  cursor: pointer;
+}
+.tab > span:not(.tab-icon) {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (max-width: 359px) {
+  .tab {
+    font-size: 10px;
+    letter-spacing: -0.01em;
+  }
+}
+.tab[aria-current="page"] {
+  color: var(--text-primary);
+}
+.tab[aria-current="page"] .tab-icon {
+  color: var(--accent);
+}
+.tab-icon {
+  position: relative;
+  display: inline-flex;
+}
+.tab-icon[data-alert]::after {
+  content: "";
+  position: absolute;
+  top: -2px;
+  right: -5px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--status-critical);
+  box-shadow: 0 0 0 2px var(--surface-nav);
+}
+.sheet {
+  width: 100%;
+  max-width: 100%;
+  margin: auto 0 0;
+  padding: var(--space-3) var(--space-3) calc(var(--space-3) + env(safe-area-inset-bottom));
+  border: 0;
+  border-top: 1px solid var(--border-strong);
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  background: var(--surface-1);
+  color: var(--text-primary);
+}
+.sheet::backdrop {
+  background: rgb(0 0 0 / 0.45);
+}
+.sheet-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0 0 var(--space-3);
+  padding: 0;
+  list-style: none;
+}
+.sheet .nav-item {
+  width: 100%;
+  min-height: 48px;
+}
+.sheet-close {
+  width: 100%;
+  justify-content: center;
 }
 
 /* ---------- Page pieces ---------- */

@@ -70,6 +70,11 @@ export const AlertIcon = (p: P) => (
   </Icon>
 );
 
+export const MoreIcon = (p: P) => (
+  <Icon {...p}>
+    <path d="M5 12h.01M12 12h.01M19 12h.01" />
+  </Icon>
+);
 export const TriangleIcon = (p: P) => (
   <Icon {...p}>
     <path d="M12 4 2.8 19.5h18.4Z" />

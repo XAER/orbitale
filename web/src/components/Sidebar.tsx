@@ -3,7 +3,7 @@ import type { StreamStatus } from "../api";
 import { useT, type MessageKey } from "../i18n";
 import { Link, type Route } from "../router";
 import { clampSidebar, SIDEBAR_DEFAULT, SIDEBAR_MAX, SIDEBAR_MIN } from "../settings";
-import { BoxIcon, CheckCircleIcon, ChevronsLeftIcon, ChevronsRightIcon, GridIcon, Logo, PlayIcon, PlugIcon, PulseIcon, ServerIcon, SettingsIcon } from "./Icons";
+import { BoxIcon, CheckCircleIcon, ChevronsLeftIcon, ChevronsRightIcon, GridIcon, Logo, MoreIcon, PlayIcon, PlugIcon, PulseIcon, ServerIcon, SettingsIcon } from "./Icons";
 
 interface Item {
   href: string;
@@ -135,10 +135,6 @@ export function Sidebar({
   const t = useT();
   const statusText = status === "live" ? t("status.live") : status === "connecting" ? t("status.connecting") : t("status.reconnecting");
   const agents = t("status.agents", { count: online });
-  // On narrow screens the navigation scrolls sideways: keep the current page in view.
-  useEffect(() => {
-    document.querySelector(".sidebar nav [aria-current=page]")?.scrollIntoView({ block: "nearest", inline: "nearest" });
-  }, [route]);
   return (
     <header className="sidebar">
       <Link href="/" className="brand" aria-label={`${title} · ${t("nav.overview")}`}>
@@ -177,5 +173,73 @@ export function Sidebar({
       </div>
       {!collapsed && <ResizeHandle width={width} onResize={onResize} onCollapse={() => onCollapsedChange(true)} />}
     </header>
+  );
+}
+
+/** Pages on the phone tab bar; the rest are under More. */
+const TABS = ["/", "/hosts", "/services", "/media"];
+
+/**
+ * Phone navigation (under 720px): four labelled tabs at the bottom, in
+ * thumb reach, and More for the other pages and the theme. The sidebar is
+ * hidden there by CSS; this bar is hidden on wider screens.
+ */
+export function TabBar({ route, meta, theme, onToggleTheme }: { route: Route; meta: Record<string, NavMeta | undefined>; theme: "dark" | "light"; onToggleTheme: () => void }) {
+  const t = useT();
+  const sheet = useRef<HTMLDialogElement>(null);
+  const tabs = MAIN.filter((i) => TABS.includes(i.href));
+  const more = [...MAIN.filter((i) => !TABS.includes(i.href)), SETTINGS];
+  const moreCurrent = more.some((i) => i.pages.includes(route.page));
+  const moreAlert = more.some((i) => meta[i.href]?.alert);
+  // Close the sheet when a link inside it changes the page.
+  useEffect(() => {
+    sheet.current?.close();
+  }, [route]);
+  return (
+    <nav className="tabbar" aria-label={t("app.mainNav")}>
+      <ul>
+        {tabs.map((item) => {
+          const current = item.pages.includes(route.page);
+          const m = meta[item.href];
+          return (
+            <li key={item.href}>
+              <Link href={item.href} className="tab" aria-current={current ? "page" : undefined}>
+                <span className="tab-icon" aria-hidden="true" data-alert={m?.alert ? true : undefined}>
+                  {item.icon}
+                </span>
+                <span>{t(item.label)}</span>
+                {m?.alert && <span className="visually-hidden">{m.alert}</span>}
+              </Link>
+            </li>
+          );
+        })}
+        <li>
+          <button type="button" className="tab" aria-haspopup="dialog" aria-current={moreCurrent ? "page" : undefined} onClick={() => sheet.current?.showModal()}>
+            <span className="tab-icon" aria-hidden="true" data-alert={moreAlert || undefined}>
+              <MoreIcon />
+            </span>
+            <span>{t("nav.more")}</span>
+          </button>
+        </li>
+      </ul>
+      <dialog ref={sheet} className="sheet" aria-label={t("nav.more")} onClick={(e) => e.target === e.currentTarget && sheet.current?.close()}>
+        <ul className="sheet-list">
+          {more.map((item) => (
+            <NavLink key={item.href} item={item} route={route} meta={meta[item.href]} />
+          ))}
+          <li>
+            <button type="button" className="nav-item" onClick={onToggleTheme}>
+              <span className="nav-icon" aria-hidden="true">
+                {theme === "dark" ? "☀" : "☾"}
+              </span>
+              <span className="nav-label">{t(theme === "dark" ? "nav.lightTheme" : "nav.darkTheme")}</span>
+            </button>
+          </li>
+        </ul>
+        <button type="button" className="btn sheet-close" onClick={() => sheet.current?.close()}>
+          {t("common.close")}
+        </button>
+      </dialog>
+    </nav>
   );
 }

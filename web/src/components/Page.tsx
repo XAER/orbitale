@@ -50,7 +50,7 @@ export function RangePicker({ value, onChange }: { value: RangeKey; onChange: (r
 export function ThemeToggle({ theme, onToggle }: { theme: "dark" | "light"; onToggle: () => void }) {
   const t = useT();
   return (
-    <button type="button" className="btn" onClick={onToggle} aria-label={t("common.toggleTheme")} title={t("common.toggleTheme")}>
+    <button type="button" className="btn theme-toggle" onClick={onToggle} aria-label={t("common.toggleTheme")} title={t("common.toggleTheme")}>
       <span aria-hidden="true">{theme === "dark" ? "☀" : "☾"}</span>
     </button>
   );

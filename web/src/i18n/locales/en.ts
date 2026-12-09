@@ -18,6 +18,9 @@ const en = {
     media: "Media",
     integrations: "Integrations",
     settings: "Settings",
+    more: "More",
+    lightTheme: "Light theme",
+    darkTheme: "Dark theme",
     planned: "Planned",
     collapse: "Collapse sidebar",
     expand: "Expand sidebar",
@@ -45,6 +48,7 @@ const en = {
     ofTotal: "of {total}",
     time: "Time",
     back: "Back",
+    close: "Close",
     cancel: "Cancel",
   },
   errors: {

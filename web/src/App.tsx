@@ -4,7 +4,7 @@ import { AuthProvider } from "./auth";
 import { useLiveHosts, type HostSnapshot } from "./api";
 import { AlertIcon } from "./components/Icons";
 import { RangePicker, ThemeToggle } from "./components/Page";
-import { Sidebar, type NavMeta } from "./components/Sidebar";
+import { Sidebar, TabBar, type NavMeta } from "./components/Sidebar";
 import { I18nProvider, resolveLocale, useT } from "./i18n";
 import type { Lab } from "./lab";
 import { GuestDetail } from "./pages/GuestDetail";
@@ -179,6 +179,7 @@ function Shell({ settings, update, theme }: { settings: Settings; update: (p: Pa
         )}
         {page}
       </main>
+      <TabBar route={route} meta={navMeta} theme={theme} onToggleTheme={() => update({ theme: theme === "dark" ? "light" : "dark" })} />
     </div>
   );
 }

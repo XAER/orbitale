@@ -14,6 +14,9 @@ const it: Messages = {
     media: "Media",
     integrations: "Integrazioni",
     settings: "Impostazioni",
+    more: "Altro",
+    lightTheme: "Tema chiaro",
+    darkTheme: "Tema scuro",
     planned: "In arrivo",
     collapse: "Comprimi barra laterale",
     expand: "Espandi barra laterale",
@@ -41,6 +44,7 @@ const it: Messages = {
     ofTotal: "su {total}",
     time: "Ora",
     back: "Indietro",
+    close: "Chiudi",
     cancel: "Annulla",
   },
   errors: {
