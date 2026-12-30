@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"os"
 	"runtime"
+	"slices"
 	"strings"
 	"time"
 
@@ -55,6 +56,19 @@ func skipIface(name string) bool {
 
 // skipFS filters pseudo and read-only image filesystems.
 func skipFS(p disk.PartitionStat) bool {
+	return skipFSOn(runtime.GOOS, p)
+}
+
+func skipFSOn(goos string, p disk.PartitionStat) bool {
+	if goos == "darwin" {
+		// macOS mounts many system volumes that share the space of "/", plus
+		// devfs (always 100% full) and simulator images: keep only the root
+		// and writable volumes under /Volumes.
+		if p.Mountpoint == "/" {
+			return false
+		}
+		return !strings.HasPrefix(p.Mountpoint, "/Volumes/") || slices.Contains(p.Opts, "ro")
+	}
 	switch p.Fstype {
 	case "tmpfs", "devtmpfs", "overlay", "squashfs", "proc", "sysfs", "cgroup", "cgroup2", "nsfs", "autofs", "fuse.lxcfs", "efivarfs":
 		return true
