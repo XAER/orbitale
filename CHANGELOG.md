@@ -11,6 +11,15 @@ minor version. `:latest` follows `master`.
 
 ## [Unreleased]
 
+## [0.5.2] - 2026-12-30
+
+### Fixed
+
+- Agent on macOS: it reported `/dev` as a disk that is always 100% full,
+  every system volume as a copy of the main disk, and mounted simulator
+  images. It now reports the main disk and the writable volumes under
+  `/Volumes`.
+
 ## [0.5.1] - 2026-12-09
 
 ### Fixed
@@ -207,7 +216,8 @@ First versioned release.
   Integrations were off-screen).
 - Phones: the host page no longer scrolls sideways.
 
-[Unreleased]: https://github.com/XAER/orbitale/compare/v0.5.1...master
+[Unreleased]: https://github.com/XAER/orbitale/compare/v0.5.2...master
+[0.5.2]: https://github.com/XAER/orbitale/compare/v0.5.1...v0.5.2
 [0.5.1]: https://github.com/XAER/orbitale/compare/v0.5.0...v0.5.1
 [0.5.0]: https://github.com/XAER/orbitale/compare/v0.4.1...v0.5.0
 [0.4.1]: https://github.com/XAER/orbitale/compare/v0.4.0...v0.4.1
